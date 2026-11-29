@@ -6,7 +6,6 @@ import fr.fms.Distopia.dao.ReservationRepository;
 import fr.fms.Distopia.dao.SeanceRepository;
 import fr.fms.Distopia.entities.Cinema;
 import fr.fms.Distopia.entities.Movie;
-import fr.fms.Distopia.entities.Reservation;
 import fr.fms.Distopia.entities.Seance;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -131,16 +130,17 @@ import static org.mockito.Mockito.*;
     }
 
     @Test
-    @DisplayName("save() - rejects unknown cinema")
-    void save_shouldThrowRuntimeExceptionWhenCinemaIdNotFound() {
+    @DisplayName("save() - rejects unknown cinema with IllegalArgumentException")
+    void save_ShouldRejectUnknownCinemaWithSpecificException() {
         when(movieRepository.findById(1L)).thenReturn(Optional.of(movie));
         when(cinemaRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> seanceService.save(null, futureDate, 200, 15.0, 1L, 99L))
-               .isInstanceOf(RuntimeException.class).hasMessage("Cinéma introuvable");
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("Cinéma introuvable");
 
         verify(seanceRepository, never()).save(any(Seance.class));
     }
+
 
     @Test
     @DisplayName("save() - rejects new screening without a movie")

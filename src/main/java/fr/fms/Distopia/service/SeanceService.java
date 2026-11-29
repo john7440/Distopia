@@ -126,6 +126,7 @@ public class SeanceService {
      * @return the saved screening
      * @throws java.util.NoSuchElementException if an existing screening or requested movie cannot be found
      * @throws IllegalStateException if reservation integrity or screening lifecycle rules are violated
+     * @throws IllegalArgumentException if a new screening has no movie or the requested cinema does not exist
      */
     @Transactional
     public Seance save(Long id, LocalDateTime dateTime, int availableSeats, double price, Long movieId, Long cinemaId) {
@@ -145,7 +146,7 @@ public class SeanceService {
             throw new IllegalStateException("Impossible de programmer une séance pour un film supprimé");
         }
 
-        Cinema cinema = cinemaRepository.findById(cinemaId).orElseThrow(() -> new RuntimeException("Cinéma introuvable"));
+        Cinema cinema = cinemaRepository.findById(cinemaId).orElseThrow(() -> new IllegalArgumentException("Cinéma introuvable"));
 
         if (cinema.isDeleted()) {
             throw new IllegalStateException("Impossible de programmer une séance dans un cinéma supprimé");
