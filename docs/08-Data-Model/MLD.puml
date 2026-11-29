@@ -1,0 +1,123 @@
+@startuml
+' Distopia - Modèle logique de données (MLD)
+
+hide circle
+hide methods
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName SansSerif
+skinparam linetype ortho
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam ArrowColor #63758A
+skinparam class {
+    BackgroundColor #F7F9FB
+    BorderColor #385773
+    FontColor #182D45
+    AttributeFontColor #22374C
+}
+skinparam entity {
+    BackgroundColor #F7F9FB
+    BorderColor #385773
+    FontColor #182D45
+    AttributeFontColor #22374C
+}
+
+title Distopia - Modèle logique de données (MLD)
+
+entity "town" as town {
+    * id : BIGINT <<PK>>
+    --
+    * name : VARCHAR(100)
+}
+
+entity "cinema" as cinema {
+    * id : BIGINT <<PK>>
+    --
+    * name : VARCHAR(120)
+    * address : VARCHAR(255)
+    website : VARCHAR(255)
+    latitude : DOUBLE
+    longitude : DOUBLE
+    image_url : VARCHAR(500)
+    department : VARCHAR(3)
+    * deleted : BOOLEAN
+    --
+    town_id : BIGINT <<FK>>
+    --
+    UQ (name, address)
+}
+
+entity "movie" as movie {
+    * id : BIGINT <<PK>>
+    --
+    tmdb_id : BIGINT <<UQ>>
+    * title : VARCHAR(150)
+    description : TEXT
+    * duration : INT
+    genre : VARCHAR(80)
+    image_url : VARCHAR(255)
+    trailer_url : VARCHAR(255)
+    release_date : DATE
+    * deleted : BOOLEAN
+}
+
+entity "cinema_movie" as cinema_movie {
+    * cinema_id : BIGINT <<PK, FK>>
+    * movie_id : BIGINT <<PK, FK>>
+}
+
+entity "seance" as seance {
+    * id : BIGINT <<PK>>
+    --
+    * date_time : DATETIME
+    * available_seats : INT
+    * price : DECIMAL(10,2)
+    * active : BOOLEAN
+    --
+    * movie_id : BIGINT <<FK>>
+    * cinema_id : BIGINT <<FK>>
+    --
+    FK (cinema_id, movie_id) -> cinema_movie
+    UQ (movie_id, cinema_id, date_time)
+}
+
+entity "users" as users {
+    * id : BIGINT <<PK>>
+    --
+    * username : VARCHAR(50) <<UQ>>
+    * email : VARCHAR(120) <<UQ>>
+    * password : VARCHAR(255)
+    * role : VARCHAR(20)
+}
+
+entity "reservation" as reservation {
+    * id : BIGINT <<PK>>
+    --
+    * reserved_at : DATETIME
+    * quantity : INT
+    * unit_price_at_booking : DECIMAL(10,2)
+    --
+    * user_id : BIGINT <<FK>>
+    * seance_id : BIGINT <<FK>>
+    --
+    UQ (user_id, seance_id)
+}
+
+cinema --> town
+cinema_movie --> cinema
+cinema_movie --> movie
+seance --> cinema_movie
+reservation --> seance
+reservation --> users
+
+legend right
+    **Contraintes complémentaires**
+    * = non facultatif
+    CHECK : quantity >= 1, available_seats >= 0, price > 0
+    ON DELETE SET NULL : cinema.town_id
+    ON DELETE RESTRICT : toutes les autres clés étrangères
+    Suppression logique : cinema.deleted, movie.deleted
+endlegend
+
+@enduml

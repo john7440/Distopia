@@ -43,7 +43,7 @@ Pour enrichir l'application et faciliter sa gestion, les fonctionnalités suivan
 - Importation des cinémas à partir d'un fichier CSV
 - Gestion et génération de séances fictives
 - Réservation de plusieurs places et consultation d'un historique personnel
-- Restauration des films et cinémas supprimée
+- Restauration des films et cinémas supprimés
 
 > Ces fonctionnalités complètent le sujet initial et ne sont pas présentées comme des demandes initiales du client
 
