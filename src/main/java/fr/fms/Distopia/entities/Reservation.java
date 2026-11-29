@@ -20,6 +20,8 @@ import java.math.BigDecimal;
  * to automatically generate getters, setters, and constructors
  */
 @Entity
+@Table(name = "reservation", uniqueConstraints =
+@UniqueConstraint(name = "uk_reservation_user_seance", columnNames = {"user_id", "seance_id"}))
 @Getter
 @Setter
 @AllArgsConstructor @NoArgsConstructor

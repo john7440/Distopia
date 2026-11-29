@@ -23,6 +23,8 @@ import java.util.List;
  * and constructors
  */
 @Entity
+@Table(name = "cinema", uniqueConstraints =
+@UniqueConstraint(name = "uk_cinema_name_address", columnNames = {"name", "address"}))
 @Getter
 @Setter
 @AllArgsConstructor @NoArgsConstructor
@@ -38,6 +40,7 @@ public class Cinema implements Serializable {
 
     @NotBlank(message = "L'adresse est obligatoire")
     @Size(max = 255, message = "L'adresse ne doit pas dépasser 255 caractères")
+    @Column(nullable = false)
     private String address;
 
     @Size(max = 255, message = "L'Url du site web ne doit pas dépasser 255 caractères")
