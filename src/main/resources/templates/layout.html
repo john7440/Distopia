@@ -32,7 +32,7 @@
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="mainNavbar">
-        <ul class="navbar-nav me-auto">
+            <ul class="navbar-nav flex-row flex-wrap justify-content-around justify-content-lg-start me-auto">
             <li class="nav-item">
                 <a class="nav-link" th:href="@{/index}">
                     <i class="bi bi-house"></i> Accueil
@@ -53,9 +53,9 @@
             <div class="d-flex gap-2 align-items-center mt-3 mt-lg-0">
 
             <!--utilisateur connecté-->
-            <div sec:authorize="isAuthenticated()" class="dropdown">
-                <button class="btn btn-dark btn-sm dropdown-toggle"
-                        type="button" data-bs-toggle="dropdown">
+                <div sec:authorize="isAuthenticated()" class="dropdown flex-fill flex-lg-grow-0">
+                    <button class="btn btn-dark btn-sm dropdown-toggle w-100"
+                            type="button" data-bs-toggle="dropdown">
                     <i class="bi bi-person-circle"></i>
                     <span sec:authentication="name"></span>
                 </button>
@@ -113,16 +113,16 @@
             </div>
 
             <!--visiteur -->
-            <div sec:authorize="!isAuthenticated()" class="d-flex gap-2">
-                <button class="btn btn-dark btn-sm"
-                        data-bs-toggle="modal" data-bs-target="#loginModal">
-                    <i class="bi bi-box-arrow-in-right"></i> Connexion
-                </button>
-                <button class="btn btn-outline-dark btn-sm"
-                        data-bs-toggle="modal" data-bs-target="#registerModal">
-                    <i class="bi bi-person-plus"></i> S'inscrire
-                </button>
-            </div>
+                <div sec:authorize="!isAuthenticated()" class="d-flex gap-2 flex-fill flex-lg-grow-0">
+                    <button class="btn btn-dark btn-sm flex-fill flex-lg-grow-0"
+                            data-bs-toggle="modal" data-bs-target="#loginModal">
+                        <i class="bi bi-box-arrow-in-right"></i> Connexion
+                    </button>
+                    <button class="btn btn-outline-dark btn-sm flex-fill flex-lg-grow-0"
+                            data-bs-toggle="modal" data-bs-target="#registerModal">
+                        <i class="bi bi-person-plus"></i> S'inscrire
+                    </button>
+                </div>
 
         </div>
         </div>
