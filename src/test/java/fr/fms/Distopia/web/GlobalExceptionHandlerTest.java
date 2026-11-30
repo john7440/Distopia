@@ -8,6 +8,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+import java.io.IOException;
 
 import java.util.Set;
 
@@ -92,6 +95,18 @@ class GlobalExceptionHandlerTest {
 
         assertThat(view).isEqualTo("redirect:/index");
         verify(ra).addFlashAttribute("error", "Requête invalide : paramètre manquant ou incorrect");
+    }
+
+    //--------------------test for handleNotFound()-----------------
+    @Test
+    @DisplayName("handleNotFound() - should send a 404 status")
+    void handleNotFound_ShouldSendNotFoundStatus() throws IOException {
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        NoResourceFoundException exception = mock(NoResourceFoundException.class);
+
+        handler.handleNotFound(exception, response);
+
+        verify(response).sendError(HttpServletResponse.SC_NOT_FOUND);
     }
 
     //--------------------test for  handleGenericException()-----------------
