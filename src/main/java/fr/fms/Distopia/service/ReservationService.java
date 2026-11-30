@@ -132,7 +132,7 @@ public class ReservationService {
         reservation.setSeance(seance);
         reservation.setUser(user);
         reservation.setQuantity(quantity);
-        reservation.setUnitPriceAtBooking(BigDecimal.valueOf(seance.getPrice()).setScale(2, RoundingMode.HALF_UP));
+        reservation.setUnitPriceAtBooking(seance.getPrice().setScale(2, RoundingMode.HALF_UP));
 
         logger.info("Reservation created: userId={}, seanceId={}, quantity={}", userId, seanceId, quantity);
 

@@ -32,6 +32,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -374,7 +375,7 @@ class MariaDbReservationConcurrencyIntegrationTest {
         seance.setCinema(cinema);
         seance.setDateTime(LocalDateTime.now().plusDays(2));
         seance.setAvailableSeats(1);
-        seance.setPrice(9.50);
+        seance.setPrice(new BigDecimal("9.50"));
         seance.setActive(true);
 
         return seanceRepository.saveAndFlush(seance).getId();

@@ -20,6 +20,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.ObjectError;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -72,7 +73,7 @@ class SeanceControllerTest {
         seance = new Seance();
         seance.setId(1L);
         seance.setAvailableSeats(120);
-        seance.setPrice(9.50);
+        seance.setPrice(new BigDecimal("9.50"));
         seance.setMovie(movie);
         seance.setCinema(cinema);
     }
@@ -84,7 +85,7 @@ class SeanceControllerTest {
         form.setId(null);
         form.setDateTime(LocalDateTime.of(2026,5,26,14,0));
         form.setAvailableSeats(100);
-        form.setPrice(9.50);
+        form.setPrice(new BigDecimal("9.50"));
         form.setMovieId(1L);
         form .setCinemaId(1L);
 
@@ -199,7 +200,7 @@ class SeanceControllerTest {
 
         assertThat(view).isEqualTo("redirect:/admin/seances");
         verify(seanceService).save(null, LocalDateTime.of(2026, 5, 26, 14, 0),
-                100, 9.50, 1L, 1L);
+                100, new BigDecimal("9.50"), 1L, 1L);
         verify(redirectAttributes, never()).addFlashAttribute(eq("error"), any());
     }
 
@@ -210,7 +211,7 @@ class SeanceControllerTest {
 
         form.setId(1L);
         form.setAvailableSeats(57);
-        form.setPrice(12.0);
+        form.setPrice(new BigDecimal("12.00"));
         form.setMovieId(99L);
         form.setCinemaId(2L);
 
@@ -219,7 +220,7 @@ class SeanceControllerTest {
 
         assertThat(view).isEqualTo("redirect:/admin/seances");
         verify(seanceService).save(1L, LocalDateTime.of(2026, 5, 26, 14, 0),
-                57, 12.0, 99L, 2L);
+                57, new BigDecimal("12.00"), 99L, 2L);
     }
 
     @Test
@@ -236,7 +237,7 @@ class SeanceControllerTest {
 
         assertThat(view).isEqualTo("redirect:/admin/seances");
         verify(redirectAttributes).addFlashAttribute("error", "error test");
-        verify(seanceService, never()).save(any(),any(),anyInt(),anyDouble(),any(),any());
+        verify(seanceService, never()).save(any(),any(),anyInt(),any(BigDecimal.class),any(),any());
     }
 
 

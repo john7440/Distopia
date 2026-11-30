@@ -19,6 +19,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,7 +65,7 @@ import static org.mockito.Mockito.*;
         seance.setId(1L);
         seance.setDateTime(futureDate);
         seance.setAvailableSeats(100);
-        seance.setPrice(12.0);
+        seance.setPrice(new BigDecimal("12.00"));
         seance.setMovie(movie);
         seance.setCinema(cinema);
         seance.setReservations(new ArrayList<>());
@@ -96,10 +97,10 @@ import static org.mockito.Mockito.*;
         when(cinemaRepository.findById(1L)).thenReturn(Optional.of(cinema));
         when(seanceRepository.save(any(Seance.class))).thenAnswer(i -> i.getArgument(0));
 
-        Seance result = seanceService.save(null, futureDate, 100, 10.0,1L,1L);
+        Seance result = seanceService.save(null, futureDate, 100, new BigDecimal("10.00"),1L,1L);
 
         assertThat(result.getAvailableSeats()).isEqualTo(100);
-        assertThat(result.getPrice()).isEqualTo(10.0);
+        assertThat(result.getPrice()).isEqualByComparingTo("10.00");
         assertThat(result.getCinema()).isEqualTo(cinema);
         assertThat(result.getMovie()).isEqualTo(movie);
         verify(seanceRepository).save(any(Seance.class));
@@ -113,10 +114,10 @@ import static org.mockito.Mockito.*;
         when(cinemaRepository.findById(1L)).thenReturn(Optional.of(cinema));
         when(seanceRepository.save(any(Seance.class))).thenAnswer(i -> i.getArgument(0));
 
-        Seance result = seanceService.save(1L, futureDate, 200, 15.0,1L,1L);
+        Seance result = seanceService.save(1L, futureDate, 200, new BigDecimal("15.00"),1L,1L);
 
         assertThat(result.getAvailableSeats()).isEqualTo(200);
-        assertThat(result.getPrice()).isEqualTo(15.0);
+        assertThat(result.getPrice()).isEqualByComparingTo("15.00");
         verify(seanceRepository).save(seance);
     }
 
@@ -125,7 +126,7 @@ import static org.mockito.Mockito.*;
     void save_shouldThrowNoSuchElementExceptionWhenMovieIdNotFound() {
         when(movieRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> seanceService.save(null, futureDate, 200, 15.0,99L,1L))
+        assertThatThrownBy(() -> seanceService.save(null, futureDate, 200, new BigDecimal("15.00"),99L,1L))
             .isInstanceOf(NoSuchElementException.class);
     }
 
@@ -135,7 +136,7 @@ import static org.mockito.Mockito.*;
         when(movieRepository.findById(1L)).thenReturn(Optional.of(movie));
         when(cinemaRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> seanceService.save(null, futureDate, 200, 15.0, 1L, 99L))
+        assertThatThrownBy(() -> seanceService.save(null, futureDate, 200, new BigDecimal("15.00"), 1L, 99L))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("Cinéma introuvable");
 
         verify(seanceRepository, never()).save(any(Seance.class));
@@ -145,7 +146,7 @@ import static org.mockito.Mockito.*;
     @Test
     @DisplayName("save() - rejects new screening without a movie")
     void save_ShouldRejectCreatingScreeningWithoutMovie() {
-        assertThatThrownBy(() -> seanceService.save(null, futureDate, 200, 15.0, null, 1L
+        assertThatThrownBy(() -> seanceService.save(null, futureDate, 200, new BigDecimal("15.00"), null, 1L
         )).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("film");
 
         verify(seanceRepository, never()).save(any(Seance.class));
@@ -161,7 +162,7 @@ import static org.mockito.Mockito.*;
         when(reservationRepository.countBySeanceIds(List.of(1L))).thenReturn(1L);
 
         assertThatThrownBy(() ->
-                seanceService.save(1L, futureDate, 200, 12.0, 1L, 1L))
+                seanceService.save(1L, futureDate, 200, new BigDecimal("12.00"), 1L, 1L))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("places");
 
@@ -177,11 +178,10 @@ import static org.mockito.Mockito.*;
         when(cinemaRepository.findById(1L)).thenReturn(Optional.of(cinema));
         when(seanceRepository.save(any(Seance.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Seance result = seanceService.save(
-                1L, futureDate, 100, 15.0, 1L, 1L);
+        Seance result = seanceService.save(1L, futureDate, 100, new BigDecimal("15.00"), 1L, 1L);
 
         assertThat(result.getAvailableSeats()).isEqualTo(100);
-        assertThat(result.getPrice()).isEqualTo(15.0);
+        assertThat(result.getPrice()).isEqualByComparingTo("15.00");
     }
 
 
@@ -473,7 +473,7 @@ import static org.mockito.Mockito.*;
         when(cinemaRepository.findById(1L)).thenReturn(Optional.of(cinema));
 
         assertThatThrownBy(() ->
-                seanceService.save(1L, futureDate, 100, 12.0, 1L, 1L))
+                seanceService.save(1L, futureDate, 100, new BigDecimal("12.00"), 1L, 1L))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("cinéma");
 
@@ -497,7 +497,7 @@ import static org.mockito.Mockito.*;
                 .thenAnswer(inv -> inv.getArgument(0));
 
         Seance result = seanceService.save(
-                1L, futureDate, 100, 12.0, 1L, 1L);
+                1L, futureDate, 100, new BigDecimal("12.00"), 1L, 1L);
 
         assertThat(result.isActive()).isTrue();
         assertThat(result.getDateTime()).isEqualTo(futureDate);
@@ -514,10 +514,10 @@ import static org.mockito.Mockito.*;
         when(cinemaRepository.findById(1L)).thenReturn(Optional.of(cinema));
         when(seanceRepository.save(any(Seance.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Seance result = seanceService.save(1L, futureDate, 100, 15.0, 1L, 1L);
+        Seance result = seanceService.save(1L, futureDate, 100, new BigDecimal("15.00"), 1L, 1L);
 
         assertThat(result.isActive()).isFalse();
-        assertThat(result.getPrice()).isEqualTo(15.0);
+        assertThat(result.getPrice()).isEqualByComparingTo("15.00");
     }
 
 
@@ -529,7 +529,7 @@ import static org.mockito.Mockito.*;
         when(movieRepository.findById(1L)).thenReturn(Optional.of(movie));
 
         assertThatThrownBy(() ->
-                seanceService.save(null, futureDate, 100, 12.0, 1L, 1L))
+                seanceService.save(null, futureDate, 100, new BigDecimal("12.00"), 1L, 1L))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("film supprimé");
 
@@ -546,7 +546,7 @@ import static org.mockito.Mockito.*;
         when(reservationRepository.countBySeanceIds(List.of(1L))).thenReturn(1L);
 
         assertThatThrownBy(() ->
-                seanceService.save(1L, futureDate, 100, 15.0, 1L, 1L))
+                seanceService.save(1L, futureDate, 100, new BigDecimal("15.00"), 1L, 1L))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("réservations");
 
@@ -562,7 +562,7 @@ import static org.mockito.Mockito.*;
         when(reservationRepository.countBySeanceIds(List.of(1L))).thenReturn(1L);
 
         assertThatThrownBy(() ->
-                seanceService.save(1L, futureDate.plusDays(1), 100, 12.0, 1L, 1L))
+                seanceService.save(1L, futureDate.plusDays(1), 100, new BigDecimal("12.00"), 1L, 1L))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("réservations");
 
@@ -582,7 +582,7 @@ import static org.mockito.Mockito.*;
         when(cinemaRepository.findById(1L)).thenReturn(Optional.of(cinema));
         when(reservationRepository.countBySeanceIds(List.of(1L))).thenReturn(1L);
 
-        assertThatThrownBy(() -> seanceService.save(1L, futureDate, 100, 12.0, 2L, 1L))
+        assertThatThrownBy(() -> seanceService.save(1L, futureDate, 100, new BigDecimal("12.00"), 2L, 1L))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("réservations");
 
@@ -603,7 +603,7 @@ import static org.mockito.Mockito.*;
         when(cinemaRepository.findById(2L)).thenReturn(Optional.of(otherCinema));
         when(reservationRepository.countBySeanceIds(List.of(1L))).thenReturn(1L);
 
-        assertThatThrownBy(() -> seanceService.save(1L, futureDate, 100, 12.0, 1L, 2L))
+        assertThatThrownBy(() -> seanceService.save(1L, futureDate, 100, new BigDecimal("12.00"), 1L, 2L))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("réservations");
 

@@ -10,6 +10,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.data.domain.Sort;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -48,7 +49,7 @@ class MovieRepositoryIntegrationTest {
         seance.setCinema(cinema);
         seance.setDateTime(LocalDateTime.now().plusDays(2));
         seance.setAvailableSeats(80);
-        seance.setPrice(9.50);
+        seance.setPrice(new BigDecimal("9.50"));
         seance.setActive(true);
 
         seanceRepository.saveAndFlush(seance);
@@ -76,7 +77,7 @@ class MovieRepositoryIntegrationTest {
         seance.setCinema(cinema);
         seance.setDateTime(LocalDateTime.now().plusDays(2));
         seance.setAvailableSeats(80);
-        seance.setPrice(9.50);
+        seance.setPrice(new BigDecimal("9.50"));
         seance.setActive(true);
 
         seanceRepository.saveAndFlush(seance);

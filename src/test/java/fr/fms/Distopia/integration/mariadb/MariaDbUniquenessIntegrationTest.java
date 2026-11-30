@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -231,7 +232,7 @@ class MariaDbUniquenessIntegrationTest {
         seance.setCinema(cinema);
         seance.setDateTime(slot);
         seance.setAvailableSeats(100);
-        seance.setPrice(9.50);
+        seance.setPrice(new BigDecimal("9.50"));
         seance.setActive(active);
 
         return seanceRepository.saveAndFlush(seance).getId();

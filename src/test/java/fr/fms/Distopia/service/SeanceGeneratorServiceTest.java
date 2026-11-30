@@ -14,6 +14,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -183,7 +184,7 @@ class SeanceGeneratorServiceTest {
 
         assertThat(count).isEqualTo(21);
         verify(seanceService, times(21)).save(isNull(), any(LocalDateTime.class), eq(150),
-                anyDouble(), eq(1L),eq(1L));
+                any(BigDecimal.class), eq(1L),eq(1L));
     }
 
     @Test
@@ -198,7 +199,7 @@ class SeanceGeneratorServiceTest {
         int count = seanceGeneratorService.generateSeancesForMovieAndCinema(movie,cinema,START_DATE);
 
         assertThat(count).isEqualTo(20);
-        verify(seanceService, times(20)).save(any(), any(), anyInt(), anyDouble(), anyLong(), anyLong());
+        verify(seanceService, times(20)).save(any(), any(), anyInt(), any(BigDecimal.class), anyLong(), anyLong());
     }
 
     @Test
@@ -210,7 +211,7 @@ class SeanceGeneratorServiceTest {
         int count = seanceGeneratorService.generateSeancesForMovieAndCinema(movie, cinema,START_DATE);
 
         assertThat(count).isZero();
-        verify(seanceService, never()).save(any(), any(), anyInt(), anyDouble(), anyLong(), anyLong());
+        verify(seanceService, never()).save(any(), any(), anyInt(),any(BigDecimal.class), anyLong(), anyLong());
     }
 
     @Test
@@ -221,9 +222,9 @@ class SeanceGeneratorServiceTest {
         seanceGeneratorService.generateSeancesForMovieAndCinema(movie,cinema,START_DATE);
 
         // Note: 7 days x each price once per day
-        verify(seanceService, times(7)).save(isNull(), any(), eq(150), eq(9.00),  eq(1L), eq(1L));
-        verify(seanceService, times(7)).save(isNull(), any(), eq(150), eq(10.50), eq(1L), eq(1L));
-        verify(seanceService, times(7)).save(isNull(), any(), eq(150), eq(12.00), eq(1L), eq(1L));
+        verify(seanceService, times(7)).save(isNull(), any(), eq(150), eq(new BigDecimal("9.00")),  eq(1L), eq(1L));
+        verify(seanceService, times(7)).save(isNull(), any(), eq(150), eq(new BigDecimal("10.50")), eq(1L), eq(1L));
+        verify(seanceService, times(7)).save(isNull(), any(), eq(150), eq(new BigDecimal("12.00")), eq(1L), eq(1L));
     }
 
     //------------------tests for generateForMovie() ---------------------------
@@ -322,7 +323,7 @@ class SeanceGeneratorServiceTest {
         assertThat(result.seancesCreated()).isEqualTo(21);
 
         verify(seanceService, times(21)).save(isNull(), any(LocalDateTime.class),
-                eq(150), anyDouble(), eq(1L), eq(1L));
+                eq(150), any(BigDecimal.class), eq(1L), eq(1L));
 
         verify(seanceService, never()).getExistingForGeneration(eq(1L), eq(2L), any(LocalDateTime.class), any(LocalDateTime.class));
     }
@@ -433,7 +434,7 @@ class SeanceGeneratorServiceTest {
         doThrow(new DataIntegrityViolationException("Duplicate slot"))
                 .when(seanceService)
                 .save(isNull(), eq(slot), eq(150),
-                        eq(9.0), eq(1L), eq(1L));
+                        eq(new BigDecimal("9.00")), eq(1L), eq(1L));
 
         int count = seanceGeneratorService
                 .generateSeancesForMovieAndCinema(
@@ -443,7 +444,7 @@ class SeanceGeneratorServiceTest {
 
         verify(seanceService, times(21))
                 .save(isNull(), any(LocalDateTime.class),
-                        eq(150), anyDouble(), eq(1L), eq(1L));
+                        eq(150), any(BigDecimal.class), eq(1L), eq(1L));
     }
 
 
@@ -458,7 +459,7 @@ class SeanceGeneratorServiceTest {
         DataIntegrityViolationException exception =
                 new DataIntegrityViolationException("Other constraint");
 
-        doThrow(exception).when(seanceService).save(isNull(), eq(slot), eq(150), eq(9.0), eq(1L), eq(1L));
+        doThrow(exception).when(seanceService).save(isNull(), eq(slot), eq(150), eq(new BigDecimal("9.00")), eq(1L), eq(1L));
 
         assertThatThrownBy(() -> seanceGeneratorService.generateSeancesForMovieAndCinema(movie, cinema, START_DATE)).isSameAs(exception);
 

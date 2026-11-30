@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 /**
  * Form object used to validate seance creation and edition input
@@ -37,8 +38,9 @@ public class SeanceForm {
     /**
      * The ticket price for the seance
      */
+    @NotNull(message = "Le prix est obligatoire")
     @DecimalMin(value = "0.01", message = "Le prix doit être supérieur à 0")
-    private double price;
+    private BigDecimal price;
 
     /**
      * The movie identifier associated with the seance

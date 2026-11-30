@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -48,7 +49,9 @@ public class SeanceGeneratorService {
 
     private static final int[]    HOURS  = {14, 17, 20};
     private static final int[]    MINS   = {0,  30, 45};
-    private static final double[] PRICES = {9.00, 10.50, 12.00};
+    private static final BigDecimal[] PRICES = {
+            new BigDecimal("9.00"), new BigDecimal("10.50"), new BigDecimal("12.00")
+    };
 
 
     // ----------------------- point d'entrée principal--------------------------

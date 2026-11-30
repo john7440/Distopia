@@ -14,6 +14,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -129,10 +131,12 @@ public class SeanceService {
      * @throws IllegalArgumentException if a new screening has no movie or the requested cinema does not exist
      */
     @Transactional
-    public Seance save(Long id, LocalDateTime dateTime, int availableSeats, double price, Long movieId, Long cinemaId) {
+    public Seance save(Long id, LocalDateTime dateTime, int availableSeats, BigDecimal price, Long movieId, Long cinemaId) {
         if (id == null && movieId == null) {
             throw new IllegalArgumentException("Un film est obligatoire pour créer une séance");
         }
+
+        BigDecimal roundedPrice = price.setScale(2, RoundingMode.HALF_UP);
 
         Seance seance = (id != null) ? seanceRepository.findByIdForUpdate(id).orElseThrow() : new Seance();
 
@@ -161,7 +165,7 @@ public class SeanceService {
         }
 
 
-        if (id != null && (!Objects.equals(seance.getDateTime(), dateTime) || Double.compare(seance.getPrice(), price) != 0)
+        if (id != null && (!Objects.equals(seance.getDateTime(), dateTime) || !samePrice(seance.getPrice(), roundedPrice))
                 && reservationRepository.countBySeanceIds(List.of(id)) > 0) {
             throw new IllegalStateException("Impossible de modifier la date ou le prix d'une séance ayant déjà des réservations");
         }
@@ -180,7 +184,7 @@ public class SeanceService {
         seance.setDateTime(dateTime);
         seance.setActive(active);
         seance.setAvailableSeats(availableSeats);
-        seance.setPrice(price);
+        seance.setPrice(roundedPrice);
 
         if (movieId != null) {
             seance.setMovie(movie);
@@ -376,5 +380,15 @@ public class SeanceService {
      */
     public void syncSeanceActivityStatus() {
         seanceRepository.archivePastSeances(LocalDateTime.now(ZoneId.systemDefault()));
+    }
+
+    /**
+     * Compares two prices by value, ignoring the scale (10.0 and 10.00 are the same price)
+     */
+    private static boolean samePrice(BigDecimal a, BigDecimal b) {
+        if (a == null || b == null) {
+            return a == b;
+        }
+        return a.compareTo(b) == 0;
     }
 }

@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.dao.DataIntegrityViolationException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -67,7 +68,7 @@ class SeanceGeneratorIntegrationTest {
         existing.setCinema(cinema);
         existing.setDateTime(screeningDate);
         existing.setAvailableSeats(100);
-        existing.setPrice(9.0);
+        existing.setPrice(new BigDecimal("9.00"));
         existing.setActive(false);
 
         existing = seanceRepository.saveAndFlush(existing);
@@ -102,7 +103,7 @@ class SeanceGeneratorIntegrationTest {
         first.setCinema(cinema);
         first.setDateTime(slot);
         first.setAvailableSeats(150);
-        first.setPrice(10.0);
+        first.setPrice(new BigDecimal("10.0"));
 
         seanceRepository.saveAndFlush(first);
 
@@ -111,7 +112,7 @@ class SeanceGeneratorIntegrationTest {
         duplicate.setCinema(cinema);
         duplicate.setDateTime(slot);
         duplicate.setAvailableSeats(150);
-        duplicate.setPrice(10.0);
+        duplicate.setPrice(new BigDecimal("10.0"));
 
         assertThatThrownBy(() -> seanceRepository.saveAndFlush(duplicate)).isInstanceOf(DataIntegrityViolationException.class);
     }

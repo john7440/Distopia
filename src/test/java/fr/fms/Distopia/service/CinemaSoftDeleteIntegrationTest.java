@@ -13,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -63,7 +64,7 @@ class CinemaSoftDeleteIntegrationTest {
         seance.setCinema(cinema);
         seance.setDateTime(LocalDateTime.now().plusDays(2));
         seance.setAvailableSeats(80);
-        seance.setPrice(9.50);
+        seance.setPrice(new BigDecimal("9.50"));
         seance.setActive(true);
 
         seance = seanceRepository.saveAndFlush(seance);
@@ -98,7 +99,7 @@ class CinemaSoftDeleteIntegrationTest {
         seance.setCinema(cinema);
         seance.setDateTime(LocalDateTime.now().plusDays(3));
         seance.setAvailableSeats(85);
-        seance.setPrice(10.00);
+        seance.setPrice(new BigDecimal("10.00"));
         seance.setActive(true);
         seance = seanceRepository.saveAndFlush(seance);
 

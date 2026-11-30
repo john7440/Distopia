@@ -54,7 +54,7 @@ class ReservationServiceTest {
         seance.setId(1L);
         seance.setMovie(movie);
         seance.setAvailableSeats(availableSeats);
-        seance.setPrice(9.50);
+        seance.setPrice(new BigDecimal("9.50"));
         seance.setDateTime(LocalDateTime.now().plusDays(1));
         seance.setActive(true);
         seance.setCinema(cinema);
