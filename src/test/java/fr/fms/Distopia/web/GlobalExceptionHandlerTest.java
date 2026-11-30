@@ -6,6 +6,8 @@ import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.Set;
 
@@ -62,6 +64,34 @@ class GlobalExceptionHandlerTest {
         assertThat(view).isEqualTo("redirect:/my-reservations");
 
         verify(ra).addFlashAttribute("error", "Plus de places disponibles");
+    }
+
+    //--------------------tests handleInvalidRequestParameter()-----------------
+
+    @Test
+    @DisplayName("handleInvalidRequestParameter() - should add error message and redirect to index when a parameter is missing")
+    void handleInvalidRequestParameter_ShouldAddErrorMessageAndRedirectToIndexWhenParameterIsMissing() {
+        RedirectAttributes ra = mock(RedirectAttributes.class);
+
+        MissingServletRequestParameterException exception = new MissingServletRequestParameterException("id", "Long");
+
+        String view = handler.handleInvalidRequestParameter(exception, ra);
+
+        assertThat(view).isEqualTo("redirect:/index");
+        verify(ra).addFlashAttribute("error", "Requête invalide : paramètre manquant ou incorrect");
+    }
+
+    @Test
+    @DisplayName("handleInvalidRequestParameter() - should add error message and redirect to index when a parameter has the wrong type")
+    void handleInvalidRequestParameter_ShouldAddErrorMessageAndRedirectToIndexWhenParameterHasWrongType() {
+        RedirectAttributes ra = mock(RedirectAttributes.class);
+
+        MethodArgumentTypeMismatchException exception = mock(MethodArgumentTypeMismatchException.class);
+
+        String view = handler.handleInvalidRequestParameter(exception, ra);
+
+        assertThat(view).isEqualTo("redirect:/index");
+        verify(ra).addFlashAttribute("error", "Requête invalide : paramètre manquant ou incorrect");
     }
 
     //--------------------test for  handleGenericException()-----------------
