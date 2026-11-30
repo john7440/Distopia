@@ -7,7 +7,9 @@ import lombok.*;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Represents a Movie entity in the application
@@ -60,7 +62,7 @@ public class Movie implements Serializable {
     private LocalDate releaseDate;
 
     @ManyToMany(mappedBy = "movies")
-    private List<Cinema> cinemas =  new ArrayList<>();
+    private Set<Cinema> cinemas =  new LinkedHashSet<>();
 
     @OneToMany(mappedBy = "movie", cascade = CascadeType.ALL)
     private List<Seance> seances = new ArrayList<>();

@@ -8,7 +8,9 @@ import java.io.Serializable;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Represents a Cinema entity in the application
@@ -72,7 +74,7 @@ public class Cinema implements Serializable {
     @JoinTable(name = "cinema_movie",
             joinColumns = @JoinColumn(name = "cinema_id"),
             inverseJoinColumns = @JoinColumn(name = "movie_id"))
-    private List<Movie> movies = new ArrayList<>();
+    private Set<Movie> movies = new LinkedHashSet<>();
 
     @OneToMany(mappedBy = "cinema")
     private List<Seance> seances = new ArrayList<>();

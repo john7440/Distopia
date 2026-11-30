@@ -19,10 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.NoSuchElementException;
+import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -64,7 +61,7 @@ class MovieServiceTest {
         movie.setTitle("Movie Test");
         movie.setDeleted(false);
         movie.setSeances(new ArrayList<>(List.of(seance)));
-        movie.setCinemas(new ArrayList<>(List.of(cinema)));
+        movie.setCinemas(new LinkedHashSet<>(List.of(cinema)));
         movie.setReleaseDate(date);
     }
 

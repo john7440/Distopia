@@ -16,8 +16,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
@@ -245,7 +247,7 @@ class SeanceGeneratorServiceTest {
         movie.setCinemas(null);
         Movie linkedMovie = new Movie();
         linkedMovie.setId(1L);
-        linkedMovie.setCinemas(List.of(cinema));
+        linkedMovie.setCinemas(Set.of(cinema));
 
         when(cinemaService.getAll()).thenReturn(List.of(cinema));
         when(movieService.save(eq(1L), any(),any(), any(), anyInt(), any(), any(), any(),
@@ -262,7 +264,7 @@ class SeanceGeneratorServiceTest {
     @Test
     @DisplayName("generateForMovie() - does not re-link movie when cinemas already assigned")
     void generateForMovie_ShouldNotRelinkWhenMovieAlreadyHasCinemas() {
-        movie.setCinemas(List.of(cinema));
+        movie.setCinemas(Set.of(cinema));
 
         when(cinemaService.getAll()).thenReturn(List.of(cinema));
         when(seanceService.getExistingForGeneration(eq(1L), eq(1L), any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(List.of());
@@ -278,7 +280,7 @@ class SeanceGeneratorServiceTest {
         Cinema cinema2 = new Cinema();
         cinema2.setId(2L);
         cinema2.setName("Cinema 2");
-        movie.setCinemas(List.of(cinema,cinema2));
+        movie.setCinemas(new LinkedHashSet<>(List.of(cinema, cinema2)));
 
         when(cinemaService.getAll()).thenReturn(List.of(cinema,cinema2));
         when(seanceService.getExistingForGeneration(eq(1L), anyLong(), any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(List.of());
@@ -293,7 +295,7 @@ class SeanceGeneratorServiceTest {
     @Test
     @DisplayName("generateForMovie() - returns no errors on successful generation")
     void generateForMovie_ShouldReturnNoErrorsOnSuccess() {
-        movie.setCinemas(List.of(cinema));
+        movie.setCinemas(Set.of(cinema));
 
         when(cinemaService.getAll()).thenReturn(List.of(cinema));
         when(seanceService.getExistingForGeneration(eq(1L), eq(1L), any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(List.of());
@@ -312,7 +314,7 @@ class SeanceGeneratorServiceTest {
         otherCinema.setId(2L);
         otherCinema.setName("Other Cinema");
 
-        movie.setCinemas(List.of(cinema));
+        movie.setCinemas(Set.of(cinema));
 
         when(cinemaService.getAll()).thenReturn(List.of(cinema, otherCinema));
 
@@ -336,7 +338,7 @@ class SeanceGeneratorServiceTest {
         otherCinema.setId(2L);
         otherCinema.setName("Other Cinema");
 
-        movie.setCinemas(List.of(cinema));
+        movie.setCinemas(Set.of(cinema));
 
         when(cinemaService.getAll()).thenReturn(List.of(cinema, otherCinema));
         when(tmdbClient.getNowPlaying()).thenReturn(List.of(tmdbMovieDto));
@@ -361,7 +363,7 @@ class SeanceGeneratorServiceTest {
         inactiveCinema.setName("Inactive Cinema");
         inactiveCinema.setDeleted(true);
 
-        movie.setCinemas(List.of(inactiveCinema));
+        movie.setCinemas(Set.of(inactiveCinema));
 
         when(cinemaService.getAll()).thenReturn(List.of(cinema));
 

@@ -17,10 +17,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.NoSuchElementException;
+import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -60,7 +57,7 @@ class CinemaServiceTest {
         cinema.setImageUrl("testImage");
         cinema.setDepartment("74");
         cinema.setDeleted(false);
-        cinema.setMovies(new ArrayList<>());
+        cinema.setMovies(new LinkedHashSet<>());
         cinema.setSeances(new ArrayList<>());
     }
 
