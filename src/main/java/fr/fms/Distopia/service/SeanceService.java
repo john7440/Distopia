@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -301,6 +302,9 @@ public class SeanceService {
      *
      * <p>Matching screenings are locked in ascending identifier order before checking their reservations and performing
      * the bulk deletion</p>
+
+     * <p>The transaction uses READ_COMMITTED so that the reservation check, executed after the locks are acquired,
+     * sees reservations committed while waiting for the locks</p>
      *
      * @param keyword the search keyword used in the admin page
      * @param cinemaId the selected cinema identifier, or null
@@ -309,7 +313,7 @@ public class SeanceService {
      * @throws NoSuchElementException if a selected screening no longer exists
      * @throws IllegalStateException if one or more screenings have existing reservations
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public int deleteByAdminFilters(String keyword, Long cinemaId, boolean showArchived) {
 
         syncSeanceActivityStatus();
