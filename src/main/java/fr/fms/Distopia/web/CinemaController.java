@@ -183,6 +183,8 @@ public class CinemaController {
                     form.getLatitude(), form.getLongitude(), form.getImageUrl(), form.getDepartment());
         } catch (NoSuchElementException e) {
             ra.addFlashAttribute(ERROR, "Ce cinéma n'existe pas ou a été supprimé");
+        } catch (IllegalStateException e) {
+            ra.addFlashAttribute(ERROR, e.getMessage());
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute(ERROR, "La ville sélectionnée n'existe pas"
             );

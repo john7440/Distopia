@@ -307,6 +307,28 @@ class CinemaControllerTest {
                 43.48, -1.57, "image.jpg", "64");
     }
 
+    @Test
+    @DisplayName("/admin/saveCinema - handles duplicate name and address")
+    void adminSaveCinema_ShouldHandleDuplicateNameAndAddress() throws Exception {
+        when(cinemaService.save(null, "UGC", "26 rue du test", 1L, "https://ugc.fr", 43.48, -1.57,
+                "image.jpg", "64")).thenThrow(new IllegalStateException("Un cinéma avec ce nom et cette adresse existe déjà"));
+
+        mockMvc.perform(post("/admin/saveCinema")
+                        .with(csrf())
+                        .with(user("admin").roles("ADMIN"))
+                        .param("name", "UGC")
+                        .param("address", "26 rue du test")
+                        .param("townId", "1")
+                        .param("website", "https://ugc.fr")
+                        .param("latitude", "43.48")
+                        .param("longitude", "-1.57")
+                        .param("imageUrl", "image.jpg")
+                        .param("department", "64"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/cinemas"))
+                .andExpect(flash().attribute("error", "Un cinéma avec ce nom et cette adresse existe déjà"));
+    }
+
     //----------tests for delete()----------------------------------
     @Test
     @DisplayName("/admin/deleteCinema - Should delete cinema")

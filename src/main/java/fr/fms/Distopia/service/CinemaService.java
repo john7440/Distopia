@@ -179,6 +179,7 @@ public class CinemaService {
      * @return the saved or updated {@link Cinema} entity
      * @throws java.util.NoSuchElementException if the provided identifier does not match an existing cinema
      * @throws IllegalArgumentException if the requested town identifier does not match an existing town
+     * @throws IllegalStateException if another cinema already uses the same name and address
      */
     public Cinema save(Long id, String name, String address, Long townId, String website, Double latitude, Double longitude,
                        String imageUrl, String department) {
@@ -189,6 +190,14 @@ public class CinemaService {
 
         if (townId != null) {
             selectedTown = townRepository.findById(townId).orElseThrow(() -> new IllegalArgumentException("La ville sélectionnée n'existe pas"));
+        }
+
+        Optional<Cinema> sameNameAndAddress = cinemaRepository.findByNameAndAddress(name, address);
+
+        if (sameNameAndAddress.isPresent() && !sameNameAndAddress.get().getId().equals(id)) {
+            throw new IllegalStateException(sameNameAndAddress.get().isDeleted()
+                    ? "Un cinéma supprimé porte déjà ce nom et cette adresse : restaurez-le plutôt que d'en créer un nouveau"
+                    : "Un cinéma avec ce nom et cette adresse existe déjà");
         }
 
         cinema.setName(name);

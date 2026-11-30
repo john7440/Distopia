@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * JPA repository used to manage {@link Cinema} entities
@@ -53,6 +54,15 @@ public interface CinemaRepository extends JpaRepository<Cinema,Long> {
      * @return true if a matching cinema exists, including deleted ones
      */
     boolean existsByNameAndAddress(String name, String address);
+
+    /**
+     * Finds the cinema with the given name and address, regardless of its soft-delete status
+     *
+     * @param name the cinema name
+     * @param address the cinema address
+     * @return the matching cinema, or empty if none exists
+     */
+    Optional<Cinema> findByNameAndAddress(String name, String address);
 
 
     /**

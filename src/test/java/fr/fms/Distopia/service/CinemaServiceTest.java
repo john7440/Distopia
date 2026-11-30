@@ -205,6 +205,47 @@ class CinemaServiceTest {
         verify(cinemaRepository, never()).save(any(Cinema.class));
     }
 
+    @Test
+    @DisplayName("save() - rejects creation when another cinema has the same name and address")
+    void save_ShouldRejectCreationWhenNameAndAddressAlreadyUsed() {
+        when(cinemaRepository.findByNameAndAddress("Gaumont", "1 rue de la Paix")).thenReturn(Optional.of(cinema));
+
+        assertThatThrownBy(() -> cinemaService.save(null, "Gaumont", "1 rue de la Paix", null,
+                "https://example.com", 1D, 1D, "image.jpg", "74"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("existe déjà");
+
+        verify(cinemaRepository, never()).save(any(Cinema.class));
+    }
+
+    @Test
+    @DisplayName("save() - accepts update of a cinema that keeps its own name and address")
+    void save_ShouldAcceptUpdateWhenSameNameAndAddressBelongToSameCinema() {
+        when(cinemaRepository.findById(1L)).thenReturn(Optional.of(cinema));
+        when(cinemaRepository.findByNameAndAddress("Gaumont", "1 rue de la Paix")).thenReturn(Optional.of(cinema));
+        when(cinemaRepository.save(any(Cinema.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Cinema result = cinemaService.save(1L, "Gaumont", "1 rue de la Paix", null,
+                "https://new-site.com", 1D, 1D, "image.jpg", "74");
+
+        assertThat(result.getWebsite()).isEqualTo("https://new-site.com");
+        verify(cinemaRepository).save(cinema);
+    }
+
+    @Test
+    @DisplayName("save() - suggests restoration when the duplicate is a deleted cinema")
+    void save_ShouldSuggestRestorationWhenDuplicateIsDeleted() {
+        cinema.setDeleted(true);
+        when(cinemaRepository.findByNameAndAddress("Gaumont", "1 rue de la Paix")).thenReturn(Optional.of(cinema));
+
+        assertThatThrownBy(() -> cinemaService.save(null, "Gaumont", "1 rue de la Paix", null,
+                "https://example.com", 1D, 1D, "image.jpg", "74"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("restaurez-le");
+
+        verify(cinemaRepository, never()).save(any(Cinema.class));
+    }
+
     //---------------------------tests du delete()---------------------------
     @Test
     @DisplayName("delete() - soft-deletes cinema")
