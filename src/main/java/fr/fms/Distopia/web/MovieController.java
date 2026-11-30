@@ -152,7 +152,8 @@ public class MovieController {
 
         } catch (NoSuchElementException e) {
             redirectAttributes.addFlashAttribute(ERROR, "Ce film n'existe pas ou a été supprimé");
-
+        } catch (IllegalStateException e) {
+            redirectAttributes.addFlashAttribute(ERROR, e.getMessage());
         } catch (IllegalArgumentException e) {
             String errorMessage;
             if ("Le cinéma sélectionné est supprimé".equals(e.getMessage())) {

@@ -297,6 +297,26 @@ class MovieControllerTest {
         verify(redirectAttributes, never()).addFlashAttribute(eq("message"), any());
     }
 
+    @Test
+    @DisplayName("saveMovie() - shows the service message when a cinema association cannot be removed")
+    void saveMovie_ShouldShowServiceMessageWhenCinemaAssociationCannotBeRemoved() {
+        authenticate(adminUser);
+
+        MovieForm form = validMovieForm();
+        form.setId(1L);
+
+        when(movieService.save(form.getId(), form.getTmdbId(), form.getTitle(), form.getDescription(), form.getDuration(),
+                form.getGenre(), form.getImageUrl(), form.getTrailerUrl(), form.getCinemaIds(), form.getReleaseDate()
+        )).thenThrow(new IllegalStateException("Impossible de retirer le cinéma « Cinema Test » : ce film y a déjà des séances"));
+
+        String view = movieController.saveMovie(form, bindingResult, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/movies");
+        verify(redirectAttributes).addFlashAttribute("error",
+                "Impossible de retirer le cinéma « Cinema Test » : ce film y a déjà des séances");
+        verify(redirectAttributes, never()).addFlashAttribute(eq("message"), any());
+    }
+
     //---------------------------tests for deleteMovie()--------------------------
     @Test
     @DisplayName("deleteMovie() - soft-delete movie and redirects for admin user")

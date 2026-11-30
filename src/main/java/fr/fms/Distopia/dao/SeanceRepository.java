@@ -186,9 +186,13 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
     void archivePastSeances(@Param("now") LocalDateTime now);
 
     /**
-    * Checks if at least one seance is linked to the given cinema<p>
-    * @param cinemaId the unique identifier of the cinema to check
-    * @return {@code true} if at least one seance exists for the cinema, otherwise {@code false}
-    */
-    boolean existsByCinemaId(Long cinemaId);
+     * Checks if at least one screening of the given movie exists in the given cinema, whatever its date or status
+     *
+     * <p>Used to protect the movie/cinema association: it cannot be removed while screenings rely on it</p>
+     *
+     * @param movieId the movie identifier
+     * @param cinemaId the cinema identifier
+     * @return true if at least one screening exists for this movie in this cinema
+     */
+    boolean existsByMovieIdAndCinemaId(Long movieId, Long cinemaId);
 }

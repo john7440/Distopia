@@ -354,6 +354,47 @@ class MovieServiceTest {
         verify(movieRepository).save(any(Movie.class));
     }
 
+    @Test
+    @DisplayName("save() - refuses to remove a cinema association when the movie has screenings there")
+    void save_ShouldRefuseRemovingCinemaAssociationWithExistingSeances() {
+        Cinema otherCinema = new Cinema();
+        otherCinema.setId(2L);
+
+        when(movieRepository.findById(1L)).thenReturn(Optional.of(movie));
+        when(cinemaRepository.findById(2L)).thenReturn(Optional.of(otherCinema));
+        when(seanceRepository.existsByMovieIdAndCinemaId(1L, 1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> movieService.save(1L, null, "Modified title", "desc", 148, "Thriller",
+                "img.jpg", "trailer", List.of(2L), date))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Cinema Test");
+
+        assertThat(movie.getTitle()).isEqualTo("Movie Test");
+        assertThat(movie.getCinemas()).containsExactly(cinema);
+        verify(movieRepository, never()).save(any(Movie.class));
+    }
+
+    @Test
+    @DisplayName("save() - keeps the association with a soft-deleted cinema")
+    void save_ShouldKeepAssociationWithSoftDeletedCinema() {
+        cinema.setDeleted(true);
+        cinema.getMovies().add(movie);
+
+        Cinema activeCinema = new Cinema();
+        activeCinema.setId(2L);
+
+        when(movieRepository.findById(1L)).thenReturn(Optional.of(movie));
+        when(cinemaRepository.findById(2L)).thenReturn(Optional.of(activeCinema));
+        when(movieRepository.save(any(Movie.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Movie result = movieService.save(1L, null, "Movie Test", "desc", 148, "Thriller",
+                "img.jpg", "trailer", List.of(2L), date);
+
+        assertThat(result.getCinemas()).containsExactlyInAnyOrder(cinema, activeCinema);
+        assertThat(cinema.getMovies()).contains(movie);
+        verifyNoInteractions(seanceRepository);
+    }
+
     //------------------tests for searchAdmin() ---------------------------
     @Test
     @DisplayName("searchAdmin() - returns paged movies sorted ascending")

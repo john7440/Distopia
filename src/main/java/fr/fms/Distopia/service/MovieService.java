@@ -17,6 +17,8 @@ import org.springframework.data.domain.Page;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Service responsible for movie business operations.
@@ -70,10 +72,8 @@ public class MovieService {
      * along with its cinema associations
      * <p>
      * <strong>Association Handling:</strong>
-     * When updating, all previous movie/cinema relations
-     * are cleared before adding the new ones provided
-     * in {@code cinemaIds}
-
+     * only the differences are applied; associations with soft-deleted cinemas are kept;
+     * removing an association that still has screenings is refused
      * <p>Soft-delete lifecycle:</p>
      * <ul>
      *     <li>New movies are active by default</li>
@@ -102,6 +102,7 @@ public class MovieService {
      * @return the saved movie entity
      * @throws java.util.NoSuchElementException if the provided identifier does not match an existing movie
      * @throws IllegalArgumentException if any requested cinema identifier does not match an existing cinema
+     * @throws IllegalStateException
      */
     @Transactional
     public Movie save(Long id, Long tmdbId, String title, String description, int duration, String genre, String imageUrl,
@@ -110,6 +111,7 @@ public class MovieService {
         Movie movie = (id != null) ? movieRepository.findById(id).orElseThrow() : new Movie();
 
         List<Cinema> selectedCinemas = null;
+        List<Cinema> removedCinemas = List.of();
 
         if (cinemaIds != null) {
             selectedCinemas = cinemaIds.stream()
@@ -118,6 +120,7 @@ public class MovieService {
                             throw new IllegalArgumentException("Le cinéma sélectionné est supprimé");
                         }
                         return selectedCinema;}).toList();
+                        removedCinemas = findRemovedCinemas(movie, selectedCinemas);
         }
 
         movie.setTitle(title);
@@ -130,12 +133,15 @@ public class MovieService {
         movie.setTmdbId(tmdbId);
 
         if (selectedCinemas != null) {
-            movie.getCinemas().forEach(cinema -> cinema.getMovies().remove(movie));
-            movie.getCinemas().clear();
+            removedCinemas.forEach(cinema -> {
+                cinema.getMovies().remove(movie);
+                movie.getCinemas().remove(cinema);
+            });
 
             selectedCinemas.forEach(cinema -> {
-                cinema.getMovies().add(movie);
-                movie.getCinemas().add(cinema);
+                if (movie.getCinemas().add(cinema)) {
+                    cinema.getMovies().add(movie);
+                }
             });
         }
         return movieRepository.save(movie);
@@ -276,5 +282,33 @@ public class MovieService {
     public List<Movie> getByCinemaWithUpcomingSeances(Long cinemaId, Sort sort) {
         seanceService.syncSeanceActivityStatus();
         return movieRepository.findMoviesWithUpcomingSeancesByCinemaId(cinemaId, sort);
+    }
+
+    /**
+     * Determines which existing cinema associations an update removes
+     *
+     * <p>Associations with soft-deleted cinemas are kept, because the administration form only lists active cinemas
+     * An association cannot be removed while the movie still has screenings in that cinema</p>
+     *
+     * @param movie the movie being updated
+     * @param selectedCinemas the cinemas requested by the administrator
+     * @return the cinemas whose association with the movie must be removed
+     * @throws IllegalStateException if a removed association still has screenings
+     */
+    private List<Cinema> findRemovedCinemas(Movie movie, List<Cinema> selectedCinemas) {
+        Set<Long> selectedIds = selectedCinemas.stream().map(Cinema::getId).collect(Collectors.toSet());
+
+        List<Cinema> removed = movie.getCinemas().stream()
+                .filter(cinema -> !cinema.isDeleted())
+                .filter(cinema -> !selectedIds.contains(cinema.getId()))
+                .toList();
+
+        for (Cinema cinema : removed) {
+            if (seanceRepository.existsByMovieIdAndCinemaId(movie.getId(), cinema.getId())) {
+                throw new IllegalStateException("Impossible de retirer le cinéma « " + cinema.getName()
+                        + " » : ce film y a déjà des séances");
+            }
+        }
+        return removed;
     }
 }
