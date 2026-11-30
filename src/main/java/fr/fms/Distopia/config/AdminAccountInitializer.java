@@ -45,7 +45,6 @@ public class AdminAccountInitializer implements ApplicationRunner {
 
     /**
      * Creates the administrator account when it is configured and does not exist yet
-     *
      * @param args the application arguments, not used
      */
     @Override
