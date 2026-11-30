@@ -135,85 +135,79 @@
 </main>
 
 <!-- footer-->
-<footer class="bg-dark text-white pt-5 pb-3 mt-auto border-top border-secondary">
+<footer class="bg-body text-body pt-5 pb-3 mt-auto border-top" data-bs-theme="dark">
     <div class="container">
         <div class="row">
 
             <div class="col-lg-3 col-md-6 mb-4">
-                <h5 class="fw-bold text-uppercase text-primary mb-3"><i class="bi bi-camera-reels"></i> Distopia</h5>
-                <p class="text-secondary small">La référence du cinéma en France</p>
+                <h2 class="h5 fw-bold text-uppercase text-primary-emphasis mb-3">
+                    <i class="bi bi-camera-reels" aria-hidden="true"></i> Distopia
+                </h2>
+                <p class="text-body-secondary small">La référence du cinéma en France</p>
                 <div class="d-flex gap-3 mt-3">
-                    <a href="#" class="text-white"><i class="bi bi-facebook"></i></a>
-                    <a href="#" class="text-white"><i class="bi bi-twitter"></i></a>
-                    <a href="#" class="text-white"><i class="bi bi-instagram"></i></a>
+                    <a href="#" class="text-body" aria-label="Facebook"><i class="bi bi-facebook" aria-hidden="true"></i></a>
+                    <a href="#" class="text-body" aria-label="Twitter"><i class="bi bi-twitter" aria-hidden="true"></i></a>
+                    <a href="#" class="text-body" aria-label="Instagram"><i class="bi bi-instagram" aria-hidden="true"></i></a>
                 </div>
             </div>
 
             <div class="col-lg-3 col-md-6 mb-4">
-                <h5 class="fw-bold text-uppercase mb-3">Navigation</h5>
+                <h2 class="h5 fw-bold text-uppercase mb-3">Navigation</h2>
                 <ul class="list-unstyled">
                     <li class="mb-2">
-                        <a th:href="@{/index}"
-                           class="text-secondary text-decoration-none">Accueil</a>
+                        <a th:href="@{/index}" class="text-body-secondary text-decoration-none">Accueil</a>
                     </li>
                     <li class="mb-2">
-                        <a th:href="@{/cinemas}"
-                           class="text-secondary text-decoration-none">Cinémas</a>
+                        <a th:href="@{/cinemas}" class="text-body-secondary text-decoration-none">Cinémas</a>
                     </li>
                     <li class="mb-2">
-                        <a th:href="@{/movies}"
-                           class="text-secondary text-decoration-none">Films</a>
+                        <a th:href="@{/movies}" class="text-body-secondary text-decoration-none">Films</a>
                     </li>
                 </ul>
             </div>
 
             <div class="col-lg-3 col-md-6 mb-4">
-                <h5 class="fw-bold text-uppercase mb-3">Infos légales</h5>
+                <h2 class="h5 fw-bold text-uppercase mb-3">Infos légales</h2>
                 <ul class="list-unstyled">
                     <li class="mb-2">
-                        <a href="#" class="text-secondary text-decoration-none">
-                            Conditions Générales
-                        </a>
+                        <a href="#" class="text-body-secondary text-decoration-none">Conditions Générales</a>
                     </li>
                     <li class="mb-2">
-                        <a href="#" class="text-secondary text-decoration-none">
-                            Politique de confidentialité
-                        </a>
+                        <a href="#" class="text-body-secondary text-decoration-none">Politique de confidentialité</a>
                     </li>
                     <li class="mb-2">
-                        <a href="#" class="text-secondary text-decoration-none">
-                            Mentions légales
-                        </a>
+                        <a href="#" class="text-body-secondary text-decoration-none">Mentions légales</a>
                     </li>
                 </ul>
             </div>
 
             <div class="col-lg-3 col-md-6 mb-4">
-                <h5 class="fw-bold text-uppercase mb-3">Newsletter</h5>
-                <p class="text-secondary small">
+                <h2 class="h5 fw-bold text-uppercase mb-3">Newsletter</h2>
+                <p class="text-body-secondary small">
                     Abonnez-vous pour recevoir nos nouveautés !
                 </p>
                 <div class="input-group mb-3">
-                    <label for="sendingEmail" class="visually-hidden">Envoyer votre email</label>
+                    <label for="sendingEmail" class="visually-hidden">Votre adresse email</label>
                     <input id="sendingEmail" type="email" class="form-control"
-                           placeholder="Votre email...">
-                    <button class="btn btn-primary" type="button">
-                        <i class="bi bi-send"></i>
+                           placeholder="Votre email..." autocomplete="email">
+                    <button class="btn btn-primary" type="button" aria-label="S'abonner à la newsletter">
+                        <i class="bi bi-send" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
 
         </div>
 
-        <hr class="border-secondary my-4">
+        <hr class="my-4">
 
-        <p class="small text-secondary text-center mb-0">
-            &copy; 2026 <strong>Distopia</strong> - Designed by <a href="https://github.com/john7440" class="text-primary text-decoration-none">Jonathan Maier</a>
+        <p class="small text-body-secondary text-center mb-0">
+            &copy; 2026 <strong class="text-body">Distopia</strong> - Designed by
+            <a href="https://github.com/john7440"
+               class="text-primary-emphasis text-decoration-underline">Jonathan Maier</a>
         </p>
 
     </div>
 </footer>
-
 <!---------------------------------------MODAL LOGIN ---------------------------------->
 <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
