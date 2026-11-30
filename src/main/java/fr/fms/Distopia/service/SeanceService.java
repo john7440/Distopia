@@ -117,6 +117,7 @@ public class SeanceService {
      *     <li>Past screenings are inactive.</li>
      *     <li>Inactive future screenings remain inactive.</li>
      *     <li>Rescheduling a past screening to the future explicitly reactivates it</li>
+     *     <li>the movie must be offered by the cinema </li>
      * </ul>
      *
      * @param id the screening ID, or null when creating a screening
@@ -155,7 +156,6 @@ public class SeanceService {
         if (cinema.isDeleted()) {
             throw new IllegalStateException("Impossible de programmer une séance dans un cinéma supprimé");
         }
-
         if (id != null && (!Objects.equals(seance.getMovie() != null ? seance.getMovie().getId() : null,
                 movie != null ? movie.getId() : null) || !Objects.equals(seance.getCinema() != null ? seance.getCinema().getId() : null,
                 cinema.getId())) && reservationRepository.countBySeanceIds(List.of(id)) > 0) {
@@ -163,11 +163,12 @@ public class SeanceService {
             throw new IllegalStateException(
                     "Impossible de modifier le film ou le cinéma d'une séance ayant déjà des réservations");
         }
-
-
         if (id != null && (!Objects.equals(seance.getDateTime(), dateTime) || !samePrice(seance.getPrice(), roundedPrice))
                 && reservationRepository.countBySeanceIds(List.of(id)) > 0) {
             throw new IllegalStateException("Impossible de modifier la date ou le prix d'une séance ayant déjà des réservations");
+        }
+        if (movie != null && !cinemaRepository.existsByIdAndMovies_Id(cinema.getId(), movie.getId())) {
+            throw new IllegalStateException("Impossible de programmer une séance : ce film n'est pas associé à ce cinéma");
         }
 
         LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());

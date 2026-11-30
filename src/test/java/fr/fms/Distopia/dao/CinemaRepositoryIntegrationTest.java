@@ -1,6 +1,7 @@
 package fr.fms.Distopia.dao;
 
 import fr.fms.Distopia.entities.Cinema;
+import fr.fms.Distopia.entities.Movie;
 import fr.fms.Distopia.entities.Town;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,8 @@ class CinemaRepositoryIntegrationTest {
 
     @Autowired
     private TownRepository townRepository;
+    @Autowired
+    private MovieRepository movieRepository;
 
     @Test
     @DisplayName("existsByNameAndTown_Name() - includes deleted cinemas")
@@ -44,5 +47,26 @@ class CinemaRepositoryIntegrationTest {
         assertThat(cinemaRepository.existsByNameAndTown_Name("Cinema Test", "Dax")).isTrue();
         assertThat(cinemaRepository.existsByNameAndTown_NameAndDeletedFalse("Cinema Test", "Dax")).isFalse();
         assertThat(cinemaRepository.existsByNameAndTown_Name("Cinema Test", "Bayonne")).isFalse();
+    }
+
+    @Test
+    @DisplayName("existsByIdAndMovies_Id() - true only for movies associated with the cinema")
+    void existsByIdAndMovies_ShouldOnlyMatchAssociatedMovie() {
+        Movie offered = new Movie();
+        offered.setTitle("Offered movie");
+        offered = movieRepository.saveAndFlush(offered);
+
+        Movie other = new Movie();
+        other.setTitle("Other movie");
+        other = movieRepository.saveAndFlush(other);
+
+        Cinema cinema = new Cinema();
+        cinema.setName("Cinema Test");
+        cinema.setAddress("10 avenue du test");
+        cinema.getMovies().add(offered);
+        cinema = cinemaRepository.saveAndFlush(cinema);
+
+        assertThat(cinemaRepository.existsByIdAndMovies_Id(cinema.getId(), offered.getId())).isTrue();
+        assertThat(cinemaRepository.existsByIdAndMovies_Id(cinema.getId(), other.getId())).isFalse();
     }
 }

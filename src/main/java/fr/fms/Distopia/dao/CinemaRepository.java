@@ -56,6 +56,17 @@ public interface CinemaRepository extends JpaRepository<Cinema,Long> {
     boolean existsByNameAndAddress(String name, String address);
 
     /**
+     * Checks whether a cinema offers a movie, using the cinema_movie association table
+     *
+     * <p>Used to ensure that a screening is only scheduled for a movie the cinema actually offers</p>
+     *
+     * @param cinemaId the cinema identifier
+     * @param movieId the movie identifier
+     * @return true if the movie is associated with the cinema
+     */
+    boolean existsByIdAndMovies_Id(Long cinemaId, Long movieId);
+
+    /**
      * Finds the cinema with the given name and address, regardless of its soft-delete status
      *
      * @param name the cinema name

@@ -69,6 +69,7 @@ import static org.mockito.Mockito.*;
         seance.setMovie(movie);
         seance.setCinema(cinema);
         seance.setReservations(new ArrayList<>());
+        lenient().when(cinemaRepository.existsByIdAndMovies_Id(1L, 1L)).thenReturn(true);
     }
 
     //--------------------test getByMovieAndCinema() ------------------------------
@@ -184,6 +185,18 @@ import static org.mockito.Mockito.*;
         assertThat(result.getPrice()).isEqualByComparingTo("15.00");
     }
 
+    @Test
+    @DisplayName("save() - rejects a screening when the cinema does not offer the movie")
+    void save_shouldRejectSeanceWhenCinemaDoesNotOfferMovie() {
+        when(movieRepository.findById(1L)).thenReturn(Optional.of(movie));
+        when(cinemaRepository.findById(1L)).thenReturn(Optional.of(cinema));
+        when(cinemaRepository.existsByIdAndMovies_Id(1L, 1L)).thenReturn(false);
+
+        assertThatThrownBy(() -> seanceService.save(null, futureDate, 100, new BigDecimal("10.00"), 1L, 1L))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("n'est pas associé à ce cinéma");
+
+        verify(seanceRepository, never()).save(any(Seance.class));
+    }
 
     //---------------------test de la méthode delete()--------------------
     @Test
