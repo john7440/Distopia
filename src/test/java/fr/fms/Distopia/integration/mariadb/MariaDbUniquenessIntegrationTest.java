@@ -101,6 +101,7 @@ class MariaDbUniquenessIntegrationTest {
         Cinema cinema = new Cinema();
         cinema.setName("Screening uniqueness cinema");
         cinema.setAddress("1 rue du test");
+        cinema.getMovies().add(savedMovie);
 
         Cinema savedCinema = cinemaRepository.saveAndFlush(cinema);
 

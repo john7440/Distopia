@@ -368,6 +368,7 @@ class MariaDbReservationConcurrencyIntegrationTest {
         Cinema cinema = new Cinema();
         cinema.setName("Concurrency test cinema " + UUID.randomUUID());
         cinema.setAddress("1 rue du test");
+        cinema.getMovies().add(movie);
         cinema = cinemaRepository.saveAndFlush(cinema);
 
         Seance seance = new Seance();
