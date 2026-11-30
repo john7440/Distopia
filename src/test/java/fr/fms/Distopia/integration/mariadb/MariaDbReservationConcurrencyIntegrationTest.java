@@ -34,6 +34,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -364,7 +365,7 @@ class MariaDbReservationConcurrencyIntegrationTest {
         movie = movieRepository.saveAndFlush(movie);
 
         Cinema cinema = new Cinema();
-        cinema.setName("Concurrency test cinema");
+        cinema.setName("Concurrency test cinema " + UUID.randomUUID());
         cinema.setAddress("1 rue du test");
         cinema = cinemaRepository.saveAndFlush(cinema);
 
