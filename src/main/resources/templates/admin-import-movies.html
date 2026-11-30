@@ -5,6 +5,7 @@
       layout:decorate="~{layout}">
 <head>
     <title>Distopia — Import TMDB</title>
+    <link rel="stylesheet" th:href="@{/css/movies.css}" />
 </head>
 <body>
 <section layout:fragment="content">
@@ -101,15 +102,12 @@
                         <img th:if="${film.posterPath != null}"
                              th:src="${imgBase + film.posterPath}"
                              th:alt="${film.title}"
-                             class="card-img-top"
-                             style="object-fit:cover; height:280px;"
-                             loading="lazy"
-                             alt="">
+                             class="card-img-top poster-frame"
+                             loading="lazy">
                         <div th:if="${film.posterPath == null}"
-                             class="bg-secondary d-flex align-items-center
-                                justify-content-center text-white"
-                             style="height:280px;">
-                            <i class="bi bi-film" style="font-size:3rem;"></i>
+                             class="poster-frame bg-secondary d-flex align-items-center
+                                justify-content-center text-white">
+                            <i class="bi bi-film" style="font-size:3rem;" aria-hidden="true"></i>
                         </div>
 
                         <!-- Infos -->
