@@ -55,7 +55,7 @@ class CinemaCsvImporterTest {
         Town town = new Town();
         town.setName("Dax");
 
-        when(cinemaRepository.existsByNameAndTown_Name("Cinema Test", "Dax")).thenReturn(false);
+        when(cinemaRepository.existsByNameAndAddress("Cinema Test", "12 rue test, 40100 Dax")).thenReturn(false);
         when(townRepository.findByName("Dax")).thenReturn(Optional.of(town));
 
         CinemaCsvImporter.ImportResult result = cinemaCsvImporter.importFromCsv();
@@ -75,7 +75,7 @@ class CinemaCsvImporterTest {
                 """;
 
         setCsvFile(csv);
-        when(cinemaRepository.existsByNameAndTown_Name("Cinema Dax", "Dax")).thenReturn(false);
+        when(cinemaRepository.existsByNameAndAddress("Cinema Dax", "10 avenue test, 40100 Dax")).thenReturn(false);
         when(townRepository.findByName("Dax")).thenReturn(Optional.empty());
         when(townRepository.save(any(Town.class))).thenAnswer(i-> i.getArgument(0));
 
@@ -113,7 +113,7 @@ class CinemaCsvImporterTest {
                 """;
         setCsvFile(csv);
 
-        when(cinemaRepository.existsByNameAndTown_Name("Cinema Test", "Dax")).thenReturn(true);
+        when(cinemaRepository.existsByNameAndAddress("Cinema Test", "10 avenue test, 40100 Dax")).thenReturn(true);
 
         CinemaCsvImporter.ImportResult result = cinemaCsvImporter.importFromCsv();
 
@@ -134,7 +134,7 @@ class CinemaCsvImporterTest {
         Town town = new Town();
         town.setName("Dax");
 
-        when(cinemaRepository.existsByNameAndTown_Name("Cinema Test", "Dax")).thenReturn(false);
+        when(cinemaRepository.existsByNameAndAddress("Cinema Test", "10 avenue test, 40100 Dax")).thenReturn(false);
         when(townRepository.findByName("Dax")).thenReturn(Optional.of(town));
 
         cinemaCsvImporter.importFromCsv();
@@ -158,7 +158,7 @@ class CinemaCsvImporterTest {
         Town town = new Town();
         town.setName("Dax");
 
-        when(cinemaRepository.existsByNameAndTown_Name("Cinema Test", "Dax")).thenReturn(false);
+        when(cinemaRepository.existsByNameAndAddress("Cinema Test", "10 avenue test, 40100 Dax")).thenReturn(false);
         when(townRepository.findByName("Dax")).thenReturn(Optional.of(town));
 
         cinemaCsvImporter.importFromCsv();
@@ -219,7 +219,7 @@ class CinemaCsvImporterTest {
 
         setCsvFile(csv);
 
-        when(cinemaRepository.existsByNameAndTown_Name("Cinema Test", "Dax")).thenReturn(true);
+        when(cinemaRepository.existsByNameAndAddress("Cinema Test", "10 avenue test, 40100 Dax")).thenReturn(true);
 
         CinemaCsvImporter.ImportResult result = cinemaCsvImporter.importFromCsv();
 

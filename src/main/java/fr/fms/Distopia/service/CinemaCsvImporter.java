@@ -98,7 +98,7 @@ public class CinemaCsvImporter {
                 String comNom = parseTownFromAddress(address);
 
                 if (name == null || name.isBlank() || address == null || address.isBlank()
-                        || cinemaRepository.existsByNameAndTown_Name(name, comNom)) {
+                        || cinemaRepository.existsByNameAndAddress(name, address)) {
                     skipped++;
                     continue;
                 }

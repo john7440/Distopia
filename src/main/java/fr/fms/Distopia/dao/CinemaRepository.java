@@ -42,6 +42,18 @@ public interface CinemaRepository extends JpaRepository<Cinema,Long> {
      */
     boolean existsByNameAndTown_Name(String name, String townName);
 
+    /**
+     * Checks whether a cinema already exists with the given name and address, regardless of its soft-delete status
+     *
+     * <p>Matches the database unique constraint (name, address). Including deleted cinemas prevents CSV
+     * imports from recreating soft-deleted cinemas; restoration must remain an explicit administrator operation</p>
+     *
+     * @param name the cinema name
+     * @param address the cinema address
+     * @return true if a matching cinema exists, including deleted ones
+     */
+    boolean existsByNameAndAddress(String name, String address);
+
 
     /**
      * Retrieves all non-deleted cinemas
