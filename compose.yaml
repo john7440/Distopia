@@ -15,6 +15,7 @@ services:
 
     volumes:
       - mariadb-data:/var/lib/mysql
+      - ./docs/08-Data-Model/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
 
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
