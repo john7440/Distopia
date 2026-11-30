@@ -22,6 +22,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -128,7 +129,7 @@ class ReservationFlowSeleniumTest {
         loginModal.findElement(By.cssSelector("form"))
                 .submit();
 
-        wait.until(ExpectedConditions.urlContains("/"));
+        wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("form[action='/logout']")));
     }
 
     /**
@@ -182,7 +183,7 @@ class ReservationFlowSeleniumTest {
         seance.setCinema(cinema);
         seance.setDateTime(LocalDateTime.now().plusDays(1));
         seance.setAvailableSeats(50);
-        seance.setPrice(9.50);
+        seance.setPrice(new BigDecimal("9.50"));
         seanceRepository.save(seance);
     }
 

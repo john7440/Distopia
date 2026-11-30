@@ -88,7 +88,7 @@ class RegisterFlowSeleniumTest {
         registerModal.findElement(By.name("password")).sendKeys("password123");
         registerModal.findElement(By.cssSelector("form")).submit();
 
-        wait.until(ExpectedConditions.urlContains("/"));
+        wait.until(ExpectedConditions.textToBePresentInElementLocated(By.tagName("body"), "Compte créé"));
 
         assertThat(userRepository.findByUsername("newuser")).isPresent();
         assertThat(driver.getPageSource()).contains("Compte créé");

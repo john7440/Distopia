@@ -133,7 +133,7 @@ class AdminNavigationSeleniumTest {
 
         loginModal.findElement(By.cssSelector("form")).submit();
 
-        wait.until(ExpectedConditions.urlContains("/"));
+        wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("form[action='/logout']")));
     }
 
     private String url(String path) {
