@@ -88,6 +88,14 @@ class HomePageSeleniumTest {
         assertThat(driver.getCurrentUrl()).contains("/movies");
     }
 
+    @Test
+    @DisplayName("home page - should display empty state when TMDB has no movies")
+    void home_page_ShouldDisplayEmptyStateWhenTmdbHasNoMovies() {
+        driver.get("http://localhost:" + port + "/");
+
+        assertThat(driver.findElement(By.tagName("body")).getText()).contains("momentanément indisponibles");
+    }
+
     /**
      *  Used to clear the database easily before the test
      */

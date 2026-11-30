@@ -43,6 +43,14 @@
 
     <div class="container-fluid px-4 py-2">
 
+        <!-- aucun film TMDB (clé absente, service indisponible ou liste vide) -->
+        <div th:if="${#lists.isEmpty(nowPlaying) and #lists.isEmpty(upcoming)}"
+             class="text-center py-5 text-muted">
+            <i class="bi bi-film fs-1 d-block mb-3"></i>
+            <h2 class="h4">Les films à l'affiche sont momentanément indisponibles</h2>
+            <p class="mb-0">Le catalogue et les cinémas restent consultables avec les boutons ci-dessus</p>
+        </div>
+
         <!-- à l'affiche -->
         <div th:if="${not #lists.isEmpty(nowPlaying)}"
              class="movie-section mb-5">
