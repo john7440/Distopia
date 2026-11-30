@@ -5,6 +5,9 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description"
+          content="Distopia : consultez les films à l'affiche, trouvez votre cinéma et réservez vos séances en ligne">
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <title>Distopia</title>
@@ -17,11 +20,18 @@
 <body class="d-flex flex-column min-vh-100">
 
 <!-- navbar -->
-<nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm sticky-top">
+<nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm sticky-top" aria-label="Navigation principale">
     <div class="container">
         <a class="navbar-brand fw-bold fs-3" th:href="@{/index}">
             <i class="bi bi-camera-reels"></i> Distopia
         </a>
+        <button class="navbar-toggler" type="button"
+                data-bs-toggle="collapse" data-bs-target="#mainNavbar"
+                aria-controls="mainNavbar" aria-expanded="false"
+                aria-label="Afficher ou masquer le menu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNavbar">
         <ul class="navbar-nav me-auto">
             <li class="nav-item">
                 <a class="nav-link" th:href="@{/index}">
@@ -40,7 +50,7 @@
             </li>
         </ul>
 
-        <div class="d-flex gap-2 align-items-center">
+            <div class="d-flex gap-2 align-items-center mt-3 mt-lg-0">
 
             <!--utilisateur connecté-->
             <div sec:authorize="isAuthenticated()" class="dropdown">
@@ -114,6 +124,7 @@
                 </button>
             </div>
 
+        </div>
         </div>
     </div>
 </nav>
