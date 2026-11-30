@@ -359,45 +359,43 @@
 <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 9999">
 
     <!-- login error -->
-    <div id="toastLoginError" class="toast align-items-center text-bg-danger border-0" role="alert">
+    <div id="toastLoginError" class="toast align-items-center text-bg-danger border-0"
+         role="alert" aria-live="assertive" aria-atomic="true">
         <div class="d-flex">
             <div class="toast-body">
-                <i class="bi bi-exclamation-triangle me-2"></i>
+                <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
                 Identifiants incorrects
             </div>
             <button type="button" class="btn-close btn-close-white me-2 m-auto"
-                    data-bs-dismiss="toast"></button>
+                    data-bs-dismiss="toast" aria-label="Fermer"></button>
         </div>
     </div>
 
     <!-- register error -->
     <div id="toastRegisterError"
          class="toast align-items-center text-bg-danger border-0"
-         role="alert"
+         role="alert" aria-live="assertive" aria-atomic="true"
          th:if="${error}">
         <div class="d-flex">
             <div class="toast-body">
-                <i class="bi bi-exclamation-triangle me-2"></i>
-                <span th:text="${error}">
-                Erreur lors de l'inscription
-            </span>
+                <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
+                <span th:text="${error}">Erreur lors de l'inscription</span>
             </div>
-            <button type="button"
-                    class="btn-close btn-close-white me-2 m-auto"
-                    data-bs-dismiss="toast">
-            </button>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto"
+                    data-bs-dismiss="toast" aria-label="Fermer"></button>
         </div>
     </div>
 
     <!-- register success -->
-    <div id="toastRegistered" class="toast align-items-center text-bg-success border-0" role="alert">
+    <div id="toastRegistered" class="toast align-items-center text-bg-success border-0"
+         role="alert" aria-live="assertive" aria-atomic="true">
         <div class="d-flex">
             <div class="toast-body">
-                <i class="bi bi-check-circle me-2"></i>
+                <i class="bi bi-check-circle me-2" aria-hidden="true"></i>
                 Compte créé ! Vous pouvez vous connecter
             </div>
             <button type="button" class="btn-close btn-close-white me-2 m-auto"
-                    data-bs-dismiss="toast"></button>
+                    data-bs-dismiss="toast" aria-label="Fermer"></button>
         </div>
     </div>
 

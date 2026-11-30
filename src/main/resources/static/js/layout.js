@@ -16,11 +16,27 @@ document.addEventListener('DOMContentLoaded', function () {
         bootstrap.Modal.getOrCreateInstance(el).show();
     }
 
+    //section de la navbar qui correspond à l'URL courante
+    function navSection(path) {
+        if (path === '/') return '/index';
+        if (path.startsWith('/movie') || path.startsWith('/seances')) return '/movies';
+        return path;
+    }
+
     if (params.has('loginError'))    { showModal('loginModal');    showToast('toastLoginError'); }
     if (params.has('openLogin'))     { showModal('loginModal'); }
     if (params.has('registerError')) { showModal('registerModal'); showToast('toastRegisterError'); }
     if (params.has('openRegister'))  { showModal('registerModal'); }
     if (params.has('registered'))    { showModal('loginModal');    showToast('toastRegistered'); }
+
+    // lien nav actif
+    const currentSection = navSection(globalThis.location.pathname);
+    document.querySelectorAll('#mainNavbar .nav-link').forEach(function (link) {
+        if (new URL(link.href).pathname === currentSection) {
+            link.classList.add('active');
+            link.setAttribute('aria-current', 'page');
+        }
+    });
 
     if (ONE_SHOT_PARAMS.some(name => params.has(name))) {
         ONE_SHOT_PARAMS.forEach(name => params.delete(name));
