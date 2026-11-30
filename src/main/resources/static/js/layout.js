@@ -38,6 +38,30 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
+    // Alertes à fermeture automatique
+    // le minuteur est suspendu tant que la souris ou le clavier est sur l'alerte
+    document.querySelectorAll('.alert[data-auto-dismiss]').forEach(function (alertEl) {
+        const delay = Number.parseInt(alertEl.dataset.autoDismiss, 10) || 8000;
+        let timer = null;
+
+        function start() {
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+                bootstrap.Alert.getOrCreateInstance(alertEl).close();
+            }, delay);
+        }
+
+        function stop() {
+            clearTimeout(timer);
+        }
+
+        alertEl.addEventListener('mouseenter', stop);
+        alertEl.addEventListener('mouseleave', start);
+        alertEl.addEventListener('focusin', stop);
+        alertEl.addEventListener('focusout', start);
+        start();
+    });
+
     if (ONE_SHOT_PARAMS.some(name => params.has(name))) {
         ONE_SHOT_PARAMS.forEach(name => params.delete(name));
         const query = params.toString();

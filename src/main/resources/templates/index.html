@@ -43,6 +43,13 @@
 
     <div class="container-fluid px-4 py-2">
 
+        <!-- message d'erreur -->
+        <div th:if="${error != null and param.registerError == null}"
+             class="alert alert-danger alert-dismissible fade show" role="alert" data-auto-dismiss="8000">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+        </div>
+
         <!-- aucun film TMDB (clé absente, service indisponible ou liste vide) -->
         <div th:if="${#lists.isEmpty(nowPlaying) and #lists.isEmpty(upcoming)}"
              class="text-center py-5 text-muted">
