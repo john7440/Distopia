@@ -59,6 +59,20 @@ class TmdbClientTest {
         assertThat(ReflectionTestUtils.getField(requestFactory, "readTimeout")).isEqualTo(5000);
     }
 
+    @Test
+    @DisplayName("TMDB client - returns empty results without calling TMDB when API key is blank")
+    void tmdbClient_ShouldReturnEmptyResultsWithoutCallingTmdbWhenApiKeyIsBlank() {
+        ReflectionTestUtils.setField(tmdbClient, "apiKey", "");
+
+        assertThat(tmdbClient.search("Inception")).isEmpty();
+        assertThat(tmdbClient.getNowPlaying()).isEmpty();
+        assertThat(tmdbClient.getUpcoming()).isEmpty();
+        assertThat(tmdbClient.getDetail(1L)).isNull();
+        assertThat(tmdbClient.getTrailerUrl(1L)).isNull();
+
+        verifyNoInteractions(restTemplate);
+    }
+
     //-----------------tests for search()-----------------
     @Test
     @DisplayName("search() - returns a list of movies when TMDB responds")

@@ -8,6 +8,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -27,6 +30,19 @@ import java.util.List;
 @Service
 public class TmdbClient {
 
+    private static final Logger logger = LoggerFactory.getLogger(TmdbClient.class);
+
+    private boolean isConfigured() {
+        return apiKey != null && !apiKey.isBlank();
+    }
+
+    @PostConstruct
+    void warnIfNotConfigured() {
+        if (!isConfigured()) {
+            logger.warn("TMDB API key is not configured (TMDB_API_KEY): TMDB features are disabled");
+        }
+    }
+
     @Value("${tmdb.api.key}")
     private String apiKey;
 
@@ -44,9 +60,12 @@ public class TmdbClient {
      * Searches movies on TMDB using a title keyword<p>
      * Results are retrieved in French language
      * @param query the movie title keyword
-     * @return the list of matching TMDB movies
+     * @return the list of matching TMDB movies / Returns an empty list when the API key is not configured
      */
     public List<TmdbMovieDto> search(String query){
+        if (!isConfigured()) {
+            return List.of();
+        }
         String encoded =  URLEncoder.encode(query, StandardCharsets.UTF_8);
         String url = BASE_URL + "search/movie?api_key=" + apiKey + "&query=" + encoded + "&language=fr-FR&page=1";
         TmdbSearchResponse response = restTemplate.getForObject(url, TmdbSearchResponse.class);
@@ -66,9 +85,12 @@ public class TmdbClient {
      *     <li>release date</li>
      * </ul>
      * @param tmdbId the TMDB movie identifier
-     * @return the detailed TMDB movie information
+     * @return the detailed TMDB movie information or null when the API key is not configured
      */
     public TmdbMovieDto getDetail(Long tmdbId){
+        if (!isConfigured()) {
+            return null;
+        }
         String url =  BASE_URL + "movie/" + tmdbId + "?api_key=" + apiKey + "&language=fr-FR";
         return restTemplate.getForObject(url, TmdbMovieDto.class);
     }
@@ -81,9 +103,12 @@ public class TmdbClient {
      * the first video where the site is YouTube and the type is Trailer
      *
      * @param tmdbId the TMDB movie identifier
-     * @return the embeddable YouTube trailer URL, or null if no trailer is found
+     * @return the embeddable YouTube trailer URL, or null if no trailer is found /API key not configured
      */
     public String getTrailerUrl(Long tmdbId){
+        if (!isConfigured()) {
+            return null;
+        }
         String url = BASE_URL + "movie/" + tmdbId + "/videos?api_key=" + apiKey;
         TmdbVideosResponse response = restTemplate.getForObject(url, TmdbVideosResponse.class);
         if (response == null || response.getResults() == null){
@@ -100,9 +125,13 @@ public class TmdbClient {
     /**
      * Retrieves movies currently playing in French cinemas from TMDB
      *
-     * @return a list of movies currently playing in France, or an empty list if no response is returned
+     * @return a list of movies currently playing in France, or an empty list if no response is returned or
+     *          Returns an empty list when the API key is not configured
      */
     public List<TmdbMovieDto> getNowPlaying(){
+        if (!isConfigured()) {
+            return List.of();
+        }
         String url = BASE_URL + "movie/now_playing?api_key=" + apiKey +  "&language=fr-FR&region=FR&page=1";
         TmdbSearchResponse response = restTemplate.getForObject(url, TmdbSearchResponse.class);
         return response !=null ? response.getResults() : List.of();
@@ -112,9 +141,13 @@ public class TmdbClient {
     /**
      * Retrieves upcoming movies in France from TMDB
      *
-     * @return a list of upcoming movies, or an empty list if no response is returned
+     * @return a list of upcoming movies, or an empty list if no response is returned or Returns an empty list when the
+     * API key is not configured
      */
     public List<TmdbMovieDto> getUpcoming() {
+        if (!isConfigured()) {
+            return List.of();
+        }
         String url = BASE_URL + "movie/upcoming?api_key=" + apiKey
                 + "&language=fr-FR&region=FR&page=1";
         TmdbSearchResponse response = restTemplate.getForObject(url, TmdbSearchResponse.class);
@@ -133,7 +166,6 @@ public class TmdbClient {
         if (movies == null || movies.isEmpty()) {
             return List.of();
         }
-
         return movies.stream()
                 .map(movie -> {
                     try {
