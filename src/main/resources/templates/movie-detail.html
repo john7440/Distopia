@@ -11,7 +11,7 @@
 <section layout:fragment="content">
     <div class="container py-5" th:if="${movie != null}">
 
-        <a href="javascript:history.back()" class="btn btn-outline-danger mb-4">
+        <a th:href="@{/movies}" id="backButton" class="btn btn-outline-danger mb-4">
             <i class="bi bi-arrow-left"></i> Retour
         </a>
         <div class="row g-4 mb-5">
@@ -170,7 +170,7 @@
                 </div>
             </div>
 
-            <nav th:if="${seancePage.totalPages > 1}" class="mt-5">
+            <nav th:if="${seancePage.totalPages > 1}" id="seancePagination" class="mt-5">
                 <ul class="pagination justify-content-center flex-wrap">
 
                     <!-- first page -->
@@ -269,6 +269,7 @@
         <a th:href="@{/cinemas}" class="btn btn-outline-primary">Retour aux cinémas</a>
     </div>
 </div>
+    <script th:src="@{/js/movie-detail.js}"></script>
 </section>
 </body>
 </html>

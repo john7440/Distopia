@@ -1,25 +1,32 @@
 document.addEventListener('DOMContentLoaded', function () {
-        const params = new URLSearchParams(globalThis.location.search);
+    const params = new URLSearchParams(globalThis.location.search);
 
-        function showToast(id, delay = 4000) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            new bootstrap.Toast(el, { delay }).show();
-        }
+    // paramètres à usage unique
+    const ONE_SHOT_PARAMS = ['loginError', 'openLogin', 'registerError', 'openRegister', 'registered'];
 
-        function showModal(id) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            bootstrap.Modal.getOrCreateInstance(el).show();
-        }
+    function showToast(id, delay = 4000) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        new bootstrap.Toast(el, { delay }).show();
+    }
 
-        if (params.has('loginError'))    { showModal('loginModal');    showToast('toastLoginError'); }
-        if (params.has('openLogin'))     { showModal('loginModal'); }
-        if (params.has('registerError')) { showModal('registerModal'); showToast('toastRegisterError'); }
-        if (params.has('openRegister'))  { showModal('registerModal'); }
-        if (params.has('registered'))    { showModal('loginModal');    showToast('toastRegistered'); }
+    function showModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        bootstrap.Modal.getOrCreateInstance(el).show();
+    }
 
-        if (params.toString()) {
-            globalThis.history.replaceState(null, '', globalThis.location.pathname);
-        }
-    });
+    if (params.has('loginError'))    { showModal('loginModal');    showToast('toastLoginError'); }
+    if (params.has('openLogin'))     { showModal('loginModal'); }
+    if (params.has('registerError')) { showModal('registerModal'); showToast('toastRegisterError'); }
+    if (params.has('openRegister'))  { showModal('registerModal'); }
+    if (params.has('registered'))    { showModal('loginModal');    showToast('toastRegistered'); }
+
+    if (ONE_SHOT_PARAMS.some(name => params.has(name))) {
+        ONE_SHOT_PARAMS.forEach(name => params.delete(name));
+        const query = params.toString();
+        globalThis.history.replaceState(null, '', globalThis.location.pathname
+            + (query ? '?' + query : '')
+            + globalThis.location.hash);
+    }
+});
