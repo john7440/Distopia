@@ -73,6 +73,23 @@ public class TmdbMovieDto {
         }
     }
 
+
+    /**
+     * Returns a short release date for compact cards, for example "4 déc. 2026"
+     *
+     * @return the short release date, or "À venir" when unavailable
+     */
+    public String getShortReleaseDate() {
+        if (releaseDate == null || releaseDate.isBlank()) {
+            return "À venir";
+        }
+        try {
+            return java.time.LocalDate.parse(releaseDate).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.FRENCH));
+        } catch (java.time.format.DateTimeParseException e) {
+            return "À venir";
+        }
+    }
+
     /**
      * Returns a readable runtime for display
      *

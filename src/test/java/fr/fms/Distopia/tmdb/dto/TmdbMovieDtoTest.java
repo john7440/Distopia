@@ -78,6 +78,36 @@ class TmdbMovieDtoTest {
         assertThat(result).isEqualTo("A venir");
     }
 
+    //--------------------tests for getShortReleaseDate() ------------------
+    @ParameterizedTest(name = "Test release date= {0} -> {1}")
+    @CsvSource({
+            "2026-12-04, 4 déc. 2026",
+            "2026-05-26, 26 mai 2026",
+            "2026-01-01, 1 janv. 2026"
+    })
+    @DisplayName("getShortReleaseDate() - should return a short french release date")
+    void getShortReleaseDate_ShouldReturnShortFrenchReleaseDate(String releaseDate, String expected) {
+        TmdbMovieDto movie = new TmdbMovieDto();
+        movie.setReleaseDate(releaseDate);
+
+        String result = movie.getShortReleaseDate();
+
+        assertThat(result).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", " ", "invalide-date"})
+    @DisplayName("getShortReleaseDate() - should return À venir when release date is null, blank or invalid")
+    void getShortReleaseDate_ShouldReturnAVenirWhenReleaseDateIsNullBlankOrInvalid(String releaseDate) {
+        TmdbMovieDto movie = new TmdbMovieDto();
+        movie.setReleaseDate(releaseDate);
+
+        String result = movie.getShortReleaseDate();
+
+        assertThat(result).isEqualTo("À venir");
+    }
+
     //--------------------tests getFormattedRuntime()----------------------------
 
     @ParameterizedTest(name = "Test runtime= {0} -> {1}")
