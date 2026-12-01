@@ -45,7 +45,7 @@
             </div>
         </div>
 
-        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 poster-grid g-3">
             <div class="col" th:each="movie : ${movies}">
                 <a th:href="@{/movie(id=${movie.id})}"
                    class="text-decoration-none movie-card-link">

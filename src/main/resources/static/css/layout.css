@@ -1,0 +1,20 @@
+
+/* pour écrans large*/
+@media (min-width: 1600px) {
+    .container {
+        max-width: min(90vw, 1800px);
+    }
+}
+
+/* Grille à 6 colonnes à partir de 1600 px */
+@media (min-width: 1600px) {
+    .poster-grid > * {
+        flex: 0 0 auto;
+        width: 16.66666667%;
+    }
+}
+
+/* Largeur de lecture : évite les lignes de texte trop longues sur grand écran */
+.reading-width {
+    max-width: 75ch;
+}
