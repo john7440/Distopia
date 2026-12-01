@@ -9,8 +9,18 @@
     --dp-line: rgba(15, 17, 23, .12);
     --dp-text: #12141a;
     --dp-muted: #565d6d;
-    --dp-accent: #d62839;
-    --dp-accent-text: #b81d2d;
+    --dp-accent: #5b5bd6;
+    --dp-accent-rgb: 91, 91, 214;
+    --dp-accent-hover: #4a4ac0;
+    --dp-accent-active: #3f3fa8;
+    --dp-accent-text: #4338ca;
+
+    --bs-primary: var(--dp-accent);
+    --bs-primary-rgb: 91, 91, 214;
+    --bs-link-color: var(--dp-accent-text);
+    --bs-link-color-rgb: 67, 56, 202;
+    --bs-link-hover-color: #3730a3;
+    --bs-link-hover-color-rgb: 55, 48, 163;
 
     --bs-body-bg: var(--dp-bg);
     --bs-body-bg-rgb: 244, 245, 249;
@@ -32,8 +42,18 @@
     --dp-line: rgba(255, 255, 255, .10);
     --dp-text: #f3f4f6;
     --dp-muted: #a8aebb;
-    --dp-accent: #d62839;
-    --dp-accent-text: #ff6b73;
+    --dp-accent: #5b5bd6;
+    --dp-accent-rgb: 91, 91, 214;
+    --dp-accent-hover: #4a4ac0;
+    --dp-accent-active: #3f3fa8;
+    --dp-accent-text: #a5a8ff;
+
+    --bs-primary: var(--dp-accent);
+    --bs-primary-rgb: 91, 91, 214;
+    --bs-link-color: var(--dp-accent-text);
+    --bs-link-color-rgb: 165, 168, 255;
+    --bs-link-hover-color: #c7c9ff;
+    --bs-link-hover-color-rgb: 199, 201, 255;
 
     --bs-body-bg: var(--dp-bg);
     --bs-body-bg-rgb: 15, 17, 23;
@@ -117,6 +137,95 @@
 
 main:focus {
     outline: none;
+}
+
+/* ==========================================================================
+   Marque : accent, barre de navigation
+   ========================================================================== */
+.text-primary {
+    color: var(--dp-accent-text) !important;
+}
+
+/* Bouton principal à la couleur de la marque (texte blanc : contraste 5,37:1) */
+.btn-primary {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--dp-accent);
+    --bs-btn-border-color: var(--dp-accent);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--dp-accent-hover);
+    --bs-btn-hover-border-color: var(--dp-accent-hover);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--dp-accent-active);
+    --bs-btn-active-border-color: var(--dp-accent-active);
+    --bs-btn-focus-shadow-rgb: var(--dp-accent-rgb);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--dp-accent);
+    --bs-btn-disabled-border-color: var(--dp-accent);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--dp-accent-text);
+    --bs-btn-border-color: var(--dp-accent-text);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--dp-accent);
+    --bs-btn-hover-border-color: var(--dp-accent);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--dp-accent-active);
+    --bs-btn-active-border-color: var(--dp-accent-active);
+    --bs-btn-focus-shadow-rgb: var(--dp-accent-rgb);
+    --bs-btn-disabled-color: var(--dp-accent-text);
+    --bs-btn-disabled-border-color: var(--dp-accent-text);
+}
+
+/* Champs de formulaire : focus et cases cochées à la couleur de la marque */
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--dp-accent-text);
+    box-shadow: 0 0 0 .25rem rgba(var(--dp-accent-rgb), .25);
+}
+
+.form-check-input:checked {
+    background-color: var(--dp-accent);
+    border-color: var(--dp-accent);
+}
+
+.navbar {
+    --bs-navbar-color: var(--bs-secondary-color);
+    --bs-navbar-hover-color: var(--bs-body-color);
+    --bs-navbar-active-color: var(--bs-body-color);
+    --bs-navbar-toggler-border-color: var(--bs-secondary-color);
+}
+
+.navbar-brand .bi {
+    color: var(--dp-accent-text);
+}
+
+.navbar .nav-link {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 2.75rem;
+    font-weight: 500;
+    border-bottom: 3px solid transparent;
+}
+
+.navbar .nav-link.active {
+    font-weight: 600;
+    border-bottom-color: var(--dp-accent);
+}
+
+.navbar .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-height: 2.75rem;
+    font-weight: 600;
+}
+
+#themeToggle {
+    width: 2.75rem;
+    padding-inline: 0;
 }
 
 /* ==========================================================================

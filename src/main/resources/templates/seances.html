@@ -11,7 +11,7 @@
 <section layout:fragment="content">
     <div class="container py-5">
 
-        <a th:href="@{/movies(cinemaId=${cinemaId})}" class="btn btn-outline-danger mb-4">
+        <a th:href="@{/movies(cinemaId=${cinemaId})}" class="btn btn-outline-primary mb-4">
             <i class="bi bi-arrow-left"></i> Retour aux films
         </a>
 
@@ -121,7 +121,7 @@
 
                 <div class="modal-footer">
                     <a th:href="@{/seances(movieId=${movieId}, cinemaId=${cinemaId})}"
-                       class="btn btn-outline-danger">Annuler
+                       class="btn btn-outline-secondary">Annuler
                     </a>
 
                     <!--renvoie le POST avec confirmed=true -->

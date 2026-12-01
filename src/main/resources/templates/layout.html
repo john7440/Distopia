@@ -57,14 +57,14 @@
             <div class="d-flex gap-2 align-items-center mt-3 mt-lg-0">
 
                 <!--thème clair / sombre-->
-                <button id="themeToggle" type="button" class="btn btn-outline-dark btn-sm"
+                <button id="themeToggle" type="button" class="btn btn-outline-dark"
                         aria-label="Changer de thème">
                     <i class="bi bi-moon-stars" aria-hidden="true"></i>
                 </button>
 
             <!--utilisateur connecté-->
                 <div sec:authorize="isAuthenticated()" class="dropdown flex-fill flex-lg-grow-0">
-                    <button class="btn btn-dark btn-sm dropdown-toggle w-100"
+                    <button class="btn btn-outline-dark dropdown-toggle w-100"
                             type="button" data-bs-toggle="dropdown">
                     <i class="bi bi-person-circle"></i>
                     <span sec:authentication="name"></span>
@@ -124,11 +124,11 @@
 
             <!--visiteur -->
                 <div sec:authorize="!isAuthenticated()" class="d-flex gap-2 flex-fill flex-lg-grow-0">
-                    <button class="btn btn-dark btn-sm flex-fill flex-lg-grow-0"
+                    <button class="btn btn-outline-dark flex-fill flex-lg-grow-0"
                             data-bs-toggle="modal" data-bs-target="#loginModal">
                         <i class="bi bi-box-arrow-in-right"></i> Connexion
                     </button>
-                    <button class="btn btn-outline-dark btn-sm flex-fill flex-lg-grow-0"
+                    <button class="btn btn-primary flex-fill flex-lg-grow-0"
                             data-bs-toggle="modal" data-bs-target="#registerModal">
                         <i class="bi bi-person-plus"></i> S'inscrire
                     </button>
@@ -150,7 +150,7 @@
         <div class="row">
 
             <div class="col-lg-3 col-md-6 mb-4">
-                <h2 class="h5 fw-bold text-uppercase text-primary-emphasis mb-3">
+                <h2 class="h5 fw-bold text-uppercase text-primary mb-3">
                     <i class="bi bi-camera-reels" aria-hidden="true"></i> Distopia
                 </h2>
                 <p class="text-body-secondary small">La référence du cinéma en France</p>
@@ -213,7 +213,7 @@
         <p class="small text-body-secondary text-center mb-0">
             &copy; 2026 <strong class="text-body">Distopia</strong> - Designed by
             <a href="https://github.com/john7440"
-               class="text-primary-emphasis text-decoration-underline">Jonathan Maier</a>
+               class="text-primary text-decoration-underline">Jonathan Maier</a>
         </p>
 
     </div>
@@ -255,8 +255,8 @@
                         </div>
                     </div>
                     <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-success w-50">Se connecter</button>
-                        <button type="button" class="btn btn-danger w-50"
+                        <button type="submit" class="btn btn-primary w-50">Se connecter</button>
+                        <button type="button" class="btn btn-outline-secondary w-50"
                                 data-bs-dismiss="modal">Annuler</button>
                     </div>
                 </form>
@@ -345,7 +345,7 @@
                             S'inscrire
                         </button>
                         <button type="button"
-                                class="btn btn-danger w-50"
+                                class="btn btn-outline-secondary w-50"
                                 data-bs-dismiss="modal">
                             Annuler
                         </button>
