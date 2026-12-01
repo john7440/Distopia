@@ -11,13 +11,76 @@
 <body>
 <section layout:fragment="content">
 
-    <!-- hero -->
-    <div class="py-5 text-center bg-dark text-white mb-5 hero-banner">
+    <!-- hero : carrousel des films à la une -->
+    <div th:if="${not #lists.isEmpty(heroMovies)}" class="container mt-4 mb-5">
+        <h1 class="visually-hidden">Bienvenue sur Distopia</h1>
+
+        <section id="heroCarousel" class="carousel slide hero-carousel rounded-4 overflow-hidden"
+                 aria-roledescription="carousel" aria-label="Films à l'affiche">
+
+            <div class="carousel-indicators">
+                <button th:each="m, stat : ${heroMovies}"
+                        type="button"
+                        data-bs-target="#heroCarousel"
+                        th:attr="data-bs-slide-to=${stat.index},aria-label=${'Film ' + (stat.index + 1)}"
+                        th:classappend="${stat.first} ? 'active'"></button>
+            </div>
+
+            <div class="carousel-inner">
+                <div th:each="m, stat : ${heroMovies}"
+                     class="carousel-item hero-slide"
+                     th:classappend="${stat.first} ? 'active'"
+                     role="group" aria-roledescription="slide"
+                     th:attr="aria-label=${(stat.index + 1) + ' sur ' + #lists.size(heroMovies)}">
+
+                    <img th:src="${backdropBase + m.backdropPath}"
+                         th:attr="loading=${stat.first} ? null : 'lazy'"
+                         alt="" class="hero-backdrop">
+
+                    <div class="hero-caption">
+                        <h2 class="hero-title" th:text="${m.title}">Titre du film</h2>
+
+                        <p class="hero-meta">
+                            <span th:if="${not #lists.isEmpty(m.displayGenres)}"
+                                  th:text="${#strings.listJoin(m.displayGenres, ', ')}">Aventure</span>
+                            <span th:if="${not #lists.isEmpty(m.displayGenres)}" aria-hidden="true">·</span>
+                            <span class="text-nowrap" th:text="${m.formattedRuntime}">1h 48min</span>
+                        </p>
+
+                        <p class="hero-overview" th:if="${not #strings.isEmpty(m.overview)}"
+                           th:text="${m.overview}">Synopsis du film</p>
+
+                        <a th:href="@{/movie/tmdb/{tmdbId}(tmdbId=${m.id})}"
+                           class="btn btn-primary w-100 d-flex align-items-center justify-content-between">
+                            Voir la fiche
+                            <span class="visually-hidden" th:text="' de ' + ${m.title}"></span>
+                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <button class="carousel-control-prev" type="button"
+                    data-bs-target="#heroCarousel" data-bs-slide="prev">
+                <span class="hero-arrow"><i class="bi bi-chevron-left" aria-hidden="true"></i></span>
+                <span class="visually-hidden">Film précédent</span>
+            </button>
+            <button class="carousel-control-next" type="button"
+                    data-bs-target="#heroCarousel" data-bs-slide="next">
+                <span class="hero-arrow"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                <span class="visually-hidden">Film suivant</span>
+            </button>
+        </section>
+    </div>
+
+    <!-- hero de repli : aucun film avec image de fond -->
+    <div th:if="${#lists.isEmpty(heroMovies)}"
+         class="py-5 text-center bg-dark text-white mb-5 hero-banner">
 
         <div class="container">
 
             <h1 class="display-4 fw-bold mb-3">
-               Bienvenue sur Distopia
+                Bienvenue sur Distopia
             </h1>
 
             <p class="lead text-white-50 mb-4">
@@ -41,7 +104,7 @@
         </div>
     </div>
 
-    <div class="container-fluid px-4 py-2">
+    <div class="container py-2">
 
         <!-- message d'erreur -->
         <div th:if="${error != null and param.registerError == null}"

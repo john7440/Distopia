@@ -96,6 +96,29 @@ class IndexControllerTest {
     }
 
     @Test
+    @DisplayName("index() - features at most 5 now playing movies that have a backdrop")
+    void index_ShouldFeatureAtMostFiveMoviesWithBackdrop() {
+        List<TmdbMovieDto> movies = IntStream.rangeClosed(1, 8)
+                .mapToObj(i -> {
+                    TmdbMovieDto movie = new TmdbMovieDto();
+                    movie.setId((long) i);
+                    movie.setTitle("Movie " + i);
+                    movie.setBackdropPath(i == 1 ? null : "/backdrop" + i + ".jpg");
+                    return movie;
+                }).toList();
+
+        when(tmdbClient.getNowPlaying()).thenReturn(movies);
+        when(tmdbClient.getUpcoming()).thenReturn(List.of());
+        when(tmdbClient.enrichWithDetails(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        indexController.index(model);
+
+        verify(model).addAttribute(eq("heroMovies"), argThat(value ->
+                value instanceof List<?> list && list.size() == 5 && Long.valueOf(2L).equals(((TmdbMovieDto) list.get(0)).getId())
+        ));
+    }
+
+    @Test
     @DisplayName("index() - adds empty lists when tmdb client throws exception")
     void index_ShouldAddEmptyListsWhenTmdbClientThrowsException() {
         when(tmdbClient.getNowPlaying()).thenThrow(new RuntimeException("tmdb error"));
@@ -107,6 +130,7 @@ class IndexControllerTest {
         verify(model).addAttribute("imgBase", TmdbClient.IMG_BASE);
         verify(model).addAttribute("nowPlaying", List.of());
         verify(model).addAttribute("upcoming", List.of());
+        verify(model).addAttribute("heroMovies", List.of());
 
         verify(tmdbClient).getNowPlaying();
         verify(tmdbClient, never()).getUpcoming();

@@ -228,6 +228,10 @@ main:focus {
     padding-inline: 0;
 }
 
+[data-bs-theme] .hero-carousel .carousel-indicators [data-bs-target] {
+    background-color: #fff;
+}
+
 /* ==========================================================================
    Écrans larges
    ========================================================================== */

@@ -17,6 +17,7 @@ import java.util.List;
 public class IndexController {
 
     private static final Logger logger = LoggerFactory.getLogger(IndexController.class);
+    private static final int HERO_MOVIES_LIMIT = 5;
 
     private final TmdbClient tmdbClient;
 
@@ -43,21 +44,37 @@ public class IndexController {
         model.addAttribute("backdropBase", TmdbClient.BACKDROP_BASE);
 
         try {
-            List<TmdbMovieDto> nowPlaying = tmdbClient.getNowPlaying().stream()
-                    .limit(8).toList();
+            List<TmdbMovieDto> nowPlaying = tmdbClient.getNowPlaying().stream().limit(8).toList();
 
-            List<TmdbMovieDto> upcoming = tmdbClient.getUpcoming()
-                    .stream().limit(8).toList();
+            List<TmdbMovieDto> upcoming = tmdbClient.getUpcoming().stream().limit(8).toList();
 
-            model.addAttribute("nowPlaying", tmdbClient.enrichWithDetails(nowPlaying));
+            List<TmdbMovieDto> enrichedNowPlaying = tmdbClient.enrichWithDetails(nowPlaying);
+
+            model.addAttribute("nowPlaying", enrichedNowPlaying);
             model.addAttribute("upcoming", tmdbClient.enrichWithDetails(upcoming));
+            model.addAttribute("heroMovies", selectHeroMovies(enrichedNowPlaying));
 
         } catch (Exception e) {
             logger.error("tmdb error while loading homepage", e);
             model.addAttribute("nowPlaying", List.of());
             model.addAttribute("upcoming", List.of());
+            model.addAttribute("heroMovies", List.of());
         }
 
         return "index";
+    }
+
+    /**
+     * Selects the movies featured in the home page carousel
+     * <p>
+     * Only movies with a backdrop image can be featured, and the carousel is limited to
+     * {@value #HERO_MOVIES_LIMIT} slides
+     *
+     * @param movies the now playing movies
+     * @return the movies to feature, in their original order
+     */
+    private List<TmdbMovieDto> selectHeroMovies(List<TmdbMovieDto> movies) {
+        return movies.stream().filter(movie -> movie.getBackdropPath() != null && !movie.getBackdropPath().isBlank())
+                .limit(HERO_MOVIES_LIMIT).toList();
     }
 }
