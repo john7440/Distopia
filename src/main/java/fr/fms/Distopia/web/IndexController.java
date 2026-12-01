@@ -40,6 +40,7 @@ public class IndexController {
     @GetMapping({"/", "/index"})
     public String index(Model model) {
         model.addAttribute("imgBase", TmdbClient.IMG_BASE);
+        model.addAttribute("backdropBase", TmdbClient.BACKDROP_BASE);
 
         try {
             List<TmdbMovieDto> nowPlaying = tmdbClient.getNowPlaying().stream()

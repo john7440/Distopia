@@ -25,6 +25,9 @@ public class TmdbMovieDto {
     @JsonProperty("poster_path")
     private String posterPath;
 
+    @JsonProperty("backdrop_path")
+    private String backdropPath;
+
     @JsonProperty("release_date")
     private String releaseDate;
 

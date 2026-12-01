@@ -52,6 +52,7 @@ class IndexControllerTest {
         assertThat(view).isEqualTo("index");
 
         verify(model).addAttribute("imgBase", TmdbClient.IMG_BASE);
+        verify(model).addAttribute("backdropBase", TmdbClient.BACKDROP_BASE);
         verify(model).addAttribute("nowPlaying", enrichedMovies);
         verify(model).addAttribute("upcoming", enrichedMovies);
 

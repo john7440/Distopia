@@ -54,6 +54,7 @@ public class TmdbClient {
 
     private static final String BASE_URL = "https://api.themoviedb.org/3/";
     public static final String IMG_BASE= "https://image.tmdb.org/t/p/w500";
+    public static final String BACKDROP_BASE = "https://image.tmdb.org/t/p/w1280";
 
     //----------Recherche par titre-------------------
     /**

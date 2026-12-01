@@ -10,8 +10,23 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 class TmdbMovieDtoTest {
+
+    //--------------------tests for JSON mapping--------------------------------
+    @Test
+    @DisplayName("JSON mapping - should map poster_path and backdrop_path and ignore unknown fields")
+    void jsonMapping_ShouldMapPosterAndBackdropPaths() throws Exception {
+        String json = """
+                {"id": 1, "title": "Inception", "poster_path": "/poster.jpg",
+                 "backdrop_path": "/backdrop.jpg", "unknown_field": true}""";
+
+        TmdbMovieDto movie = new ObjectMapper().readValue(json, TmdbMovieDto.class);
+
+        assertThat(movie.getPosterPath()).isEqualTo("/poster.jpg");
+        assertThat(movie.getBackdropPath()).isEqualTo("/backdrop.jpg");
+    }
 
     //--------------------tests for getReleaseYear()----------------------------
     @Test
