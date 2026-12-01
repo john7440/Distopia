@@ -47,7 +47,7 @@
                 <!-- YouTube trailer -->
                 <div th:if="${movie.trailerUrl != null and !movie.trailerUrl.isBlank()}"
                      class="ratio ratio-16x9 mt-4" style="max-width: 640px;">
-                    <iframe th:src="${movie.trailerUrl}"
+                    <iframe th:src="${#strings.replace(movie.trailerUrl, 'www.youtube.com', 'www.youtube-nocookie.com')}"
                             title="Bande-annonce"
                             allowfullscreen
                             allow="accelerometer; autoplay; clipboard-write;

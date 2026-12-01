@@ -78,8 +78,8 @@
                 <!-- trailer -->
                 <div th:if="${trailerUrl != null}"
                      class="ratio ratio-16x9 mt-4 mb-4 trailer-container">
-                    <iframe title="trailer"
-                            th:src="${trailerUrl}"
+                    <iframe title="Bande-annonce"
+                            th:src="${#strings.replace(trailerUrl, 'www.youtube.com', 'www.youtube-nocookie.com')}"
                             allowfullscreen
                             class="rounded-4 shadow">
                     </iframe>
