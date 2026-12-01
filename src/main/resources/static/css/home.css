@@ -1,11 +1,7 @@
 .hero-banner {
-    background:
-    linear-gradient(
-        135deg,
-        #1a1a2e,
-        #16213e);
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
     border-radius: 0 0 2rem 2rem;
- }
+}
 
 /* ----- Hero : carrousel des films à la une ----- */
 /* Sur grand écran : l'image garde son format 16:9 d'origine (pas de recadrage)
@@ -96,6 +92,7 @@
     justify-content: center;
     gap: .6rem;
 }
+
 
 .hero-carousel .hero-actions .btn {
     display: inline-flex;
@@ -202,7 +199,6 @@
 }
 
 @media (max-width: 991.98px) {
-    /* sur mobile et tablette, les flèches gênent : le balayage tactile suffit */
     .hero-carousel .carousel-control-prev,
     .hero-carousel .carousel-control-next {
         display: none;
@@ -223,250 +219,190 @@
     }
 }
 
-.section-header {
-   margin-bottom: 1.5rem;
-}
-
+/* ----- Accueil : onglets et grille d'affiches ----- */
 .enhanced-header {
-   display: flex;
-   justify-content: space-between;
-   align-items: center;
-   gap: 1rem;
-   border-bottom: 1px solid var(--bs-border-color);
-   padding-bottom: .9rem;
-}
-
-.section-subtitle {
-    color: var(--dp-accent-text);
-    text-transform: uppercase;
-    font-weight: 700;
-    letter-spacing: .08em;
-    font-size: .85rem;
-}
-
-.section-title {
-   font-weight: 800;
-   margin-bottom: 0;
-   font-size: 2rem;
-   color: var(--bs-body-color);
-}
-
-.section-actions {
-   display: flex;
-   align-items: center;
-   gap: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    column-gap: 1rem;
+    border-bottom: 1px solid var(--bs-border-color);
 }
 
 .see-all-link {
-   text-decoration: none;
-   color: var(--bs-secondary-color);
-   font-size: .85rem;
-   font-weight: 700;
-   text-transform: uppercase;
-   letter-spacing: .05em;
-   transition: color .2s ease;
-   white-space: nowrap;
+    padding-bottom: .9rem;
+    text-decoration: none;
+    color: var(--bs-secondary-color);
+    font-size: .85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    transition: color .2s ease;
+    white-space: nowrap;
 }
 
 .see-all-link:hover {
     color: var(--bs-body-color);
 }
 
-.slider-controls {
-    display: flex;
-    gap: .6rem;
+/* onglets : de grands titres, l'onglet actif est souligné à la couleur de la marque */
+.home-tabs.nav {
+    --bs-nav-link-color: var(--bs-secondary-color);
+    --bs-nav-link-hover-color: var(--bs-body-color);
+    --bs-nav-link-padding-x: 0;
+    --bs-nav-link-padding-y: .35rem;
+    flex-wrap: nowrap;
+    gap: 1.75rem;
 }
 
-.slider-btn {
-   width: 46px;
-   height: 46px;
-   border-radius: 50%;
-   border: 2px solid var(--bs-body-color);
-   background: var(--dp-surface);
-   color: var(--bs-body-color);
-   display: flex;
-   align-items: center;
-   justify-content: center;
-   font-size: 1.25rem;
-   transition:
-          background .25s ease,
-          color .25s ease,
-          transform .25s ease,
-          box-shadow .25s ease;
+.home-tabs .nav-link {
+    min-height: 2.75rem;
+    margin-bottom: -1px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    font-size: clamp(1.25rem, 4.6vw, 1.75rem);
+    font-weight: 800;
 }
 
-.slider-btn:hover {
-   background: var(--bs-body-color);
-   color: var(--bs-body-bg);
-   transform: translateY(-1px);
-   box-shadow: 0 .4rem 1rem rgba(0,0,0,.15);
+.home-tabs .nav-link.active {
+    color: var(--bs-body-color);
+    border-bottom-color: var(--dp-accent);
 }
 
-.movie-slider {
-    display: flex;
-    gap: 1.6rem;
-    overflow-x: auto;
-    padding-top: .2rem;
-    padding-bottom: .8rem;
-    scroll-snap-type: x mandatory;
+.tab-content > .tab-pane {
+    padding-top: 1.5rem;
 }
 
-.custom-slider {
-   scroll-behavior: smooth;
-   scrollbar-width: none;
+/* petits écrans : les deux onglets et « Voir tout » tiennent sur la même ligne */
+@media (max-width: 575.98px) {
+    .home-tabs.nav {
+        gap: 1.25rem;
+    }
+
+    .home-tabs .nav-link {
+        font-size: 1.15rem;
+    }
 }
 
-.custom-slider::-webkit-scrollbar {
-    display: none;
-}
-
-.movie-item {
-    min-width: 260px;
-    max-width: 260px;
-    scroll-snap-align: start;
-}
-
+/* cartes d'affiche */
 .movie-card {
     border-radius: 1.5rem;
     overflow: hidden;
     background: var(--dp-surface);
     transition:
-        transform .35s ease,
-        box-shadow .35s ease;
+            transform .35s ease,
+            box-shadow .35s ease;
 }
 
 .movie-card:hover {
     transform: translateY(-8px);
     box-shadow: 0 1.2rem 2.5rem rgba(0,0,0,.14);
- }
-
-.movie-poster-wrapper {
-    position: relative;
-    overflow: hidden;
-    height: 380px;
 }
 
 .movie-poster {
-   width: 100%;
-   height: 100%;
-   object-fit: cover;
-   transition: transform .45s ease;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .45s ease;
 }
 
 .movie-card:hover .movie-poster {
     transform: scale(1.08);
 }
 
-.movie-overlay {
-    position: absolute;
-    inset: 0;
-    background:
-        linear-gradient(
-               to top,
-               rgba(0,0,0,.75),
-               rgba(0,0,0,.08));
-            opacity: 0;
-            transition: opacity .3s ease;
+.poster-card-media {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 2 / 3;
+    background: var(--dp-surface-2);
 }
 
-.movie-card:hover .movie-overlay {
-    opacity: 1;
+.poster-card-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .45s ease;
 }
 
-.movie-play {
-    position: absolute;
-    inset: 0;
+.poster-card:hover .poster-card-img {
+    transform: scale(1.05);
+}
+
+.poster-card-placeholder {
     display: flex;
     align-items: center;
     justify-content: center;
-    opacity: 0;
-    transition: all .3s ease;
+    width: 100%;
+    height: 100%;
+    color: var(--bs-secondary-color);
+    font-size: 3rem;
 }
 
-.movie-play i {
-   width: 78px;
-   height: 78px;
-   border-radius: 50%;
-   background: rgba(255,255,255,.18);
-   backdrop-filter: blur(10px);
-   display: flex;
-   align-items: center;
-   justify-content: center;
-   font-size: 2.2rem;
-}
-
-.movie-card:hover .movie-play {
-    opacity: 1;
-}
-
-.movie-genre {
+.poster-card-badge {
     position: absolute;
-    top: 1rem;
-    left: 1rem;
-    z-index: 2;
-    max-width: calc(100% - 2rem);
-}
-
-.movie-genre .badge {
-   max-width: 100%;
-   overflow: hidden;
-   text-overflow: ellipsis;
-   white-space: nowrap;
-}
-
-
-.movie-title {
-    font-size: 1.25rem;
+    top: .6rem;
+    left: .6rem;
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .25rem .6rem;
+    border-radius: 999px;
+    background: var(--dp-accent);
+    color: #fff;
+    font-size: .75rem;
     font-weight: 700;
-    color: var(--bs-body-color);
-    margin-bottom: .6rem;
-    overflow: hidden;
+    box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .3);
+}
+
+.poster-card-title {
     display: -webkit-box;
-    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
-    min-height: 52px;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    min-height: 2.6em;
+    margin: 0 0 .35rem;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
 }
 
-.movie-date {
-   color: var(--bs-secondary-color);
-   font-size: .95rem;
+.poster-card-meta {
+    margin: 0 0 .15rem;
+    color: var(--bs-secondary-color);
+    font-size: .85rem;
 }
 
-@media (max-width: 768px) {
-
-   .enhanced-header {
-        flex-direction: column;
-         align-items: flex-start;
-   }
-
-   .section-actions {
-        width: 100%;
-        justify-content: space-between;
-   }
-
-   .slider-btn {
-       width: 40px;
-       height: 40px;
-       font-size: 1.1rem;
-   }
-
-   .movie-item {
-      min-width: 220px;
-      max-width: 220px;
-   }
-
-   .movie-poster-wrapper {
-        height: 320px;
-   }
-
-   .section-title {
-       font-size: 1.5rem;
-   }
+.poster-card-genres {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
-@media (max-width: 575.98px) {
-    .hero-carousel .carousel-control-prev,
-    .hero-carousel .carousel-control-next {
-        display: none;
+
+.poster-card:focus-within {
+    outline: 3px solid var(--dp-accent-text);
+    outline-offset: 3px;
+}
+
+.poster-card-title a:focus-visible {
+    outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .movie-card,
+    .movie-poster,
+    .poster-card-img {
+        transition: none;
+    }
+
+    .movie-card:hover {
+        transform: none;
+    }
+
+    .movie-card:hover .movie-poster,
+    .poster-card:hover .poster-card-img {
+        transform: none;
     }
 }
