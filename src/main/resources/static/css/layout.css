@@ -95,6 +95,31 @@
 }
 
 /* ==========================================================================
+   Lien d'évitement : invisible, il apparaît au premier appui sur Tab
+   ========================================================================== */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+}
+
+.skip-link:focus {
+    left: .75rem;
+    top: .75rem;
+    z-index: 2000;
+    padding: .6rem 1rem;
+    border-radius: .5rem;
+    background: var(--dp-accent);
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+main:focus {
+    outline: none;
+}
+
+/* ==========================================================================
    Écrans larges
    ========================================================================== */
 @media (min-width: 1600px) {

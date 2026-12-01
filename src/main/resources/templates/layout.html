@@ -21,6 +21,8 @@
 </head>
 <body class="d-flex flex-column min-vh-100">
 
+<a class="skip-link" href="#main">Aller au contenu</a>
+
 <!-- navbar -->
 <nav class="navbar navbar-expand-lg bg-surface border-bottom shadow-sm sticky-top" aria-label="Navigation principale">
     <div class="container">
@@ -138,7 +140,7 @@
 </nav>
 
 <!-- le contenu -->
-<main class="flex-grow-1">
+<main id="main" class="flex-grow-1" tabindex="-1">
     <section layout:fragment="content"></section>
 </main>
 
