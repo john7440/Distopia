@@ -1,5 +1,6 @@
 package fr.fms.Distopia.web;
 
+import fr.fms.Distopia.service.SeanceService;
 import fr.fms.Distopia.tmdb.TmdbClient;
 import fr.fms.Distopia.tmdb.dto.TmdbMovieDto;
 import org.slf4j.Logger;
@@ -8,7 +9,10 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * Controller responsible for handling requests to the main landing page of the application
@@ -17,12 +21,15 @@ import java.util.List;
 public class IndexController {
 
     private static final Logger logger = LoggerFactory.getLogger(IndexController.class);
+
     private static final int HERO_MOVIES_LIMIT = 5;
 
     private final TmdbClient tmdbClient;
+    private final SeanceService seanceService;
 
-    public IndexController(TmdbClient tmdbClient){
+    public IndexController(TmdbClient tmdbClient, SeanceService seanceService){
         this.tmdbClient = tmdbClient;
+        this.seanceService = seanceService;
     }
 
     /**
@@ -44,20 +51,27 @@ public class IndexController {
         model.addAttribute("backdropBase", TmdbClient.BACKDROP_BASE);
 
         try {
-            List<TmdbMovieDto> nowPlaying = tmdbClient.getNowPlaying().stream().limit(8).toList();
+            List<TmdbMovieDto> nowPlaying = tmdbClient.getNowPlaying().stream()
+                    .limit(8).toList();
 
-            List<TmdbMovieDto> upcoming = tmdbClient.getUpcoming().stream().limit(8).toList();
+            List<TmdbMovieDto> upcoming = tmdbClient.getUpcoming()
+                    .stream().limit(8).toList();
 
             List<TmdbMovieDto> enrichedNowPlaying = tmdbClient.enrichWithDetails(nowPlaying);
 
+            Set<Long> bookableTmdbIds = seanceService.findBookableTmdbIds(
+                    enrichedNowPlaying.stream().map(TmdbMovieDto::getId).filter(Objects::nonNull).toList());
+
             model.addAttribute("nowPlaying", enrichedNowPlaying);
             model.addAttribute("upcoming", tmdbClient.enrichWithDetails(upcoming));
-            model.addAttribute("heroMovies", selectHeroMovies(enrichedNowPlaying));
+            model.addAttribute("bookableTmdbIds", bookableTmdbIds);
+            model.addAttribute("heroMovies", selectHeroMovies(enrichedNowPlaying, bookableTmdbIds));
 
         } catch (Exception e) {
             logger.error("tmdb error while loading homepage", e);
             model.addAttribute("nowPlaying", List.of());
             model.addAttribute("upcoming", List.of());
+            model.addAttribute("bookableTmdbIds", Set.of());
             model.addAttribute("heroMovies", List.of());
         }
 
@@ -67,14 +81,18 @@ public class IndexController {
     /**
      * Selects the movies featured in the home page carousel
      * <p>
-     * Only movies with a backdrop image can be featured, and the carousel is limited to
-     * {@value #HERO_MOVIES_LIMIT} slides
+     * Only movies with a backdrop image can be featured. Movies that can be booked come first,
+     * the other ones complete the carousel, so it is always filled. The carousel is limited to
+     * {@value #HERO_MOVIES_LIMIT} slides and the original order is kept inside each group
      *
-     * @param movies the now playing movies
-     * @return the movies to feature, in their original order
+     * @param movies          the now playing movies
+     * @param bookableTmdbIds the TMDB identifiers of the movies that have bookable seances
+     * @return the movies to feature
      */
-    private List<TmdbMovieDto> selectHeroMovies(List<TmdbMovieDto> movies) {
-        return movies.stream().filter(movie -> movie.getBackdropPath() != null && !movie.getBackdropPath().isBlank())
+    private List<TmdbMovieDto> selectHeroMovies(List<TmdbMovieDto> movies, Set<Long> bookableTmdbIds) {
+        return movies.stream()
+                .filter(movie -> movie.getBackdropPath() != null && !movie.getBackdropPath().isBlank())
+                .sorted(Comparator.comparing((TmdbMovieDto movie) -> !bookableTmdbIds.contains(movie.getId())))
                 .limit(HERO_MOVIES_LIMIT).toList();
     }
 }

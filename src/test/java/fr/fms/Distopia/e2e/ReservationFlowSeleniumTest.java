@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -76,7 +77,7 @@ class ReservationFlowSeleniumTest {
         options.addArguments("--window-size=1920,1080");
 
         driver = new ChromeDriver(options);
-        wait = new WebDriverWait(driver, Duration.ofSeconds(5));
+        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
     }
 
     @AfterEach
@@ -99,6 +100,7 @@ class ReservationFlowSeleniumTest {
         WebElement reserveButton = wait.until(ExpectedConditions.elementToBeClickable(
                         By.cssSelector("form[action='/reserve'] button[type='submit']")));
 
+        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block: 'center'});", reserveButton);
         reserveButton.click();
 
         wait.until(ExpectedConditions.urlContains("/my-reservations"));

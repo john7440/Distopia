@@ -38,24 +38,43 @@
                          alt="" class="hero-backdrop">
 
                     <div class="hero-caption">
-                        <h2 class="hero-title" th:text="${m.title}">Titre du film</h2>
+                        <div class="hero-head">
+                            <img th:if="${m.posterPath != null}"
+                                 th:src="${imgBase + m.posterPath}"
+                                 th:attr="loading=${stat.first} ? null : 'lazy'"
+                                 alt="" class="hero-poster">
 
-                        <p class="hero-meta">
-                            <span th:if="${not #lists.isEmpty(m.displayGenres)}"
-                                  th:text="${#strings.listJoin(m.displayGenres, ', ')}">Aventure</span>
-                            <span th:if="${not #lists.isEmpty(m.displayGenres)}" aria-hidden="true">·</span>
-                            <span class="text-nowrap" th:text="${m.formattedRuntime}">1h 48min</span>
-                        </p>
+                            <div>
+                                <h2 class="hero-title" th:text="${m.title}">Titre du film</h2>
+
+                                <p class="hero-meta">
+                                    <span th:if="${m.releaseYear != '—'}" th:text="${m.releaseYear}">2026</span>
+                                    <span th:if="${m.releaseYear != '—'}" aria-hidden="true">·</span>
+                                    <span class="text-nowrap" th:text="${m.formattedRuntime}">1h 48min</span>
+                                </p>
+
+                                <p class="hero-genres" th:if="${not #lists.isEmpty(m.displayGenres)}"
+                                   th:text="${#strings.listJoin(m.displayGenres, ', ')}">Aventure, Famille</p>
+                            </div>
+                        </div>
 
                         <p class="hero-overview" th:if="${not #strings.isEmpty(m.overview)}"
                            th:text="${m.overview}">Synopsis du film</p>
 
-                        <a th:href="@{/movie/tmdb/{tmdbId}(tmdbId=${m.id})}"
-                           class="btn btn-primary w-100 d-flex align-items-center justify-content-between">
-                            Voir la fiche
-                            <span class="visually-hidden" th:text="' de ' + ${m.title}"></span>
-                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
-                        </a>
+                        <div class="hero-actions" th:with="bookable=${bookableTmdbIds.contains(m.id)}">
+                            <a th:if="${bookable}"
+                               th:href="@{/movie/tmdb/{tmdbId}(tmdbId=${m.id})} + '#seances'"
+                               class="btn btn-primary">
+                                <i class="bi bi-ticket-perforated me-2" aria-hidden="true"></i>Réserver
+                                <span class="visually-hidden" th:text="' ' + ${m.title}"></span>
+                            </a>
+                            <a th:href="@{/movie/tmdb/{tmdbId}(tmdbId=${m.id})}"
+                               class="btn"
+                               th:classappend="${bookable} ? 'btn-outline-light' : 'btn-primary'">
+                                Voir la fiche
+                                <span class="visually-hidden" th:text="' de ' + ${m.title}"></span>
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
