@@ -72,6 +72,24 @@ import static org.mockito.Mockito.*;
         lenient().when(cinemaRepository.existsByIdAndMovies_Id(1L, 1L)).thenReturn(true);
     }
 
+    //--------------------test findBookableTmdbIds() ------------------------------
+    @Test
+    @DisplayName("findBookableTmdbIds() - returns the identifiers found by the repository")
+    void findBookableTmdbIds_ShouldReturnRepositoryResultAsSet() {
+        when(seanceRepository.findTmdbIdsWithBookableSeances(List.of(1L, 2L))).thenReturn(List.of(2L));
+
+        assertThat(seanceService.findBookableTmdbIds(List.of(1L, 2L))).containsExactly(2L);
+    }
+
+    @Test
+    @DisplayName("findBookableTmdbIds() - returns an empty set without querying when there is no identifier")
+    void findBookableTmdbIds_ShouldReturnEmptySetWithoutQueryWhenNoIdentifier() {
+        assertThat(seanceService.findBookableTmdbIds(List.of())).isEmpty();
+        assertThat(seanceService.findBookableTmdbIds(null)).isEmpty();
+
+        verifyNoInteractions(seanceRepository);
+    }
+
     //--------------------test getByMovieAndCinema() ------------------------------
     @Test
     @DisplayName("getByMovieAndCinema() - should call findByMovieIdAndCinemaIdOrderByDateTimeAsc Repo")

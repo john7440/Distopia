@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -91,6 +92,27 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
             @Param("start") LocalDateTime start,
             @Param("endExclusive") LocalDateTime endExclusive);
 
+    /**
+     * Retrieves, among the given TMDB identifiers, those of the movies that can currently be booked
+     * <p>
+     * A movie can be booked when it has at least one active seance in the future, with available
+     * seats, in a non-deleted cinema. Movies that are not in the local database are ignored.
+     * A single query checks all the given identifiers
+     *
+     * @param tmdbIds the TMDB movie identifiers to check (must not be empty)
+     * @return the TMDB identifiers of the bookable movies, without duplicates
+     */
+    @Query("""
+    SELECT DISTINCT s.movie.tmdbId
+    FROM Seance s
+    WHERE s.movie.tmdbId IN :tmdbIds
+    AND s.dateTime >= CURRENT_TIMESTAMP
+    AND s.active = true
+    AND s.availableSeats > 0
+    AND s.movie.deleted = false
+    AND s.cinema.deleted = false
+    """)
+    List<Long> findTmdbIdsWithBookableSeances(@Param("tmdbIds") Collection<Long> tmdbIds);
 
     /**
      * Retrieves upcoming active seances for a movie

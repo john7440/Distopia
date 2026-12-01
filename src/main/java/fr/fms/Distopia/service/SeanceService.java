@@ -19,10 +19,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.List;
-import java.util.Optional;
-import java.util.Objects;
-import java.util.NoSuchElementException;
+import java.util.*;
 
 /**
  * Service responsible for seance business operations.
@@ -47,6 +44,23 @@ public class SeanceService {
     }
 
     private static final int PAGE_SIZE_ADMIN = 20;
+
+    //---------------films réservables---------------------
+    /**
+     * Finds, among the given TMDB identifiers, the movies that can currently be booked
+     * <p>
+     * A movie can be booked when it exists in the local database and has at least one
+     * upcoming active seance with available seats in a non-deleted cinema
+     *
+     * @param tmdbIds the TMDB movie identifiers to check
+     * @return the TMDB identifiers of the bookable movies, or an empty set when there is none
+     */
+    public Set<Long> findBookableTmdbIds(Collection<Long> tmdbIds) {
+        if (tmdbIds == null || tmdbIds.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(seanceRepository.findTmdbIdsWithBookableSeances(tmdbIds));
+    }
 
     //---------------les séances d'un film---------------------
     /**
