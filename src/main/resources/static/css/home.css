@@ -93,12 +93,16 @@
 .hero-carousel .hero-actions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: .6rem;
 }
 
 .hero-carousel .hero-actions .btn {
     display: inline-flex;
+    flex: 1 1 8.5rem;
+    max-width: 12rem;
     align-items: center;
+    justify-content: center;
     font-weight: 600;
 }
 
@@ -125,6 +129,45 @@
         -webkit-line-clamp: 4;
     }
 }
+
+
+@media (min-width: 1600px) {
+    .hero-carousel .hero-caption {
+        justify-content: space-evenly;
+        padding: 2rem 2rem 3.75rem;
+    }
+
+    .hero-carousel .hero-head {
+        gap: 1.25rem;
+        margin-bottom: 0;
+    }
+
+    .hero-carousel .hero-poster {
+        width: 9rem;
+    }
+
+    .hero-carousel .hero-title {
+        font-size: 1.75rem;
+    }
+
+    .hero-carousel .hero-meta,
+    .hero-carousel .hero-genres {
+        font-size: 1rem;
+    }
+
+    .hero-carousel .hero-overview {
+        margin-bottom: 0;
+        font-size: 1.05rem;
+        line-height: 1.6;
+        -webkit-line-clamp: 6;
+    }
+
+    .hero-carousel .hero-actions .btn {
+        padding: .7rem 1.25rem;
+        font-size: 1.05rem;
+    }
+}
+
 /* flèches : sur l'image, côté gauche et côté droit de l'image */
 .hero-carousel .carousel-control-prev,
 .hero-carousel .carousel-control-next {
