@@ -24,9 +24,9 @@
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
 
-        <h2 class="fw-bold mb-4">
+        <h1 class="h2 fw-bold mb-4">
             Séances disponibles
-        </h2>
+        </h1>
 
         <!-- liste séances -->
         <div class="row g-3" th:if="${seances != null and !seances.isEmpty()}">
@@ -105,10 +105,10 @@
             <div class="modal-content">
 
                 <div class="modal-header bg-warning">
-                    <h5 class="modal-title fw-bold">
+                    <h2 class="modal-title h5 fw-bold">
                         <i class="bi bi-exclamation-triangle me-2"></i>
                         Réservation existante
-                    </h5>
+                    </h2>
                 </div>
 
                 <div class="modal-body">
