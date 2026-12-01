@@ -34,7 +34,7 @@ class IndexControllerTest {
     //------------------tests for index()---------------------------------
     @Test
     @DisplayName("index() - adds enriched tmdb movies to model and returns index view")
-    void index_ShouldAddEnrichedTmdbMoviesToModelAndReturnIndexView() {
+    void index_ShouldAddEnrichedNowPlayingAndRawUpcomingMoviesToModelAndReturnIndexView() {
         TmdbMovieDto movie = new TmdbMovieDto();
         movie.setId(1L);
         movie.setTitle("Inception");
@@ -59,7 +59,7 @@ class IndexControllerTest {
         verify(model).addAttribute("imgBase", TmdbClient.IMG_BASE);
         verify(model).addAttribute("backdropBase", TmdbClient.BACKDROP_BASE);
         verify(model).addAttribute("nowPlaying", enrichedMovies);
-        verify(model).addAttribute("upcoming", enrichedMovies);
+        verify(model).addAttribute("upcoming", rawMovies);
         verify(model).addAttribute("bookableTmdbIds", Set.of(1L));
 
         verify(tmdbClient).getNowPlaying();
@@ -68,8 +68,8 @@ class IndexControllerTest {
     }
 
     @Test
-    @DisplayName("index() - limits now playing and upcoming movies to 8 before enrichment")
-    void index_ShouldLimitNowPlayingAndUpcomingMoviesToTenBeforeEnrichment() {
+    @DisplayName("index() - limits now playing and upcoming movies to 12 and enriches only the now playing ones")
+    void index_ShouldLimitNowPlayingAndUpcomingMoviesToTwelveAndEnrichOnlyNowPlaying() {
         List<TmdbMovieDto> movies = IntStream.rangeClosed(1, 15)
                 .mapToObj(i -> {
                     TmdbMovieDto movie = new TmdbMovieDto();
@@ -81,24 +81,15 @@ class IndexControllerTest {
         when(tmdbClient.getNowPlaying()).thenReturn(movies);
         when(tmdbClient.getUpcoming()).thenReturn(movies);
 
-        when(tmdbClient.enrichWithDetails(anyList()))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(tmdbClient.enrichWithDetails(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
 
         String view = indexController.index(model);
 
         assertThat(view).isEqualTo("index");
 
-        verify(tmdbClient, times(2)).enrichWithDetails(argThat(list ->
-                list != null && list.size() == 8
-        ));
-
-        verify(model).addAttribute(eq("nowPlaying"), argThat(value ->
-                value instanceof List<?> list && list.size() == 8
-        ));
-
-        verify(model).addAttribute(eq("upcoming"), argThat(value ->
-                value instanceof List<?> list && list.size() == 8
-        ));
+        verify(tmdbClient, times(1)).enrichWithDetails(argThat(list -> list != null && list.size() == 12));
+        verify(model).addAttribute(eq("nowPlaying"), argThat(value -> value instanceof List<?> list && list.size() == 12));
+        verify(model).addAttribute(eq("upcoming"), argThat(value -> value instanceof List<?> list && list.size() == 12));
     }
 
     @Test

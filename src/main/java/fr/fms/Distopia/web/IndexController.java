@@ -23,6 +23,7 @@ public class IndexController {
     private static final Logger logger = LoggerFactory.getLogger(IndexController.class);
 
     private static final int HERO_MOVIES_LIMIT = 5;
+    private static final int HOME_MOVIES_LIMIT = 12;
 
     private final TmdbClient tmdbClient;
     private final SeanceService seanceService;
@@ -36,8 +37,12 @@ public class IndexController {
      * Displays the home page of the application
      * <p>
      * This method maps to both the root URL ("/") and the "/index" path.
-     * It loads movies from TMDB for the homepage sections:
-     * currently playing movies and upcoming movies
+     * It loads movies from TMDB for the homepage tabs:
+     * currently playing movies and upcoming movies, each one limited to
+     * {@value #HOME_MOVIES_LIMIT} movies
+     * <p>
+     * Only the currently playing movies are enriched with their details (runtime, genres),
+     * because the upcoming movies are displayed with their poster, title and release date only
      * <p>
      * If the TMDB API cannot be reached or returns an error,
      * empty lists are added to the model to keep the homepage available
@@ -52,10 +57,10 @@ public class IndexController {
 
         try {
             List<TmdbMovieDto> nowPlaying = tmdbClient.getNowPlaying().stream()
-                    .limit(8).toList();
+                    .limit(HOME_MOVIES_LIMIT).toList();
 
-            List<TmdbMovieDto> upcoming = tmdbClient.getUpcoming()
-                    .stream().limit(8).toList();
+            List<TmdbMovieDto> upcoming = tmdbClient.getUpcoming().stream()
+                    .limit(HOME_MOVIES_LIMIT).toList();
 
             List<TmdbMovieDto> enrichedNowPlaying = tmdbClient.enrichWithDetails(nowPlaying);
 
@@ -63,7 +68,7 @@ public class IndexController {
                     enrichedNowPlaying.stream().map(TmdbMovieDto::getId).filter(Objects::nonNull).toList());
 
             model.addAttribute("nowPlaying", enrichedNowPlaying);
-            model.addAttribute("upcoming", tmdbClient.enrichWithDetails(upcoming));
+            model.addAttribute("upcoming", upcoming);
             model.addAttribute("bookableTmdbIds", bookableTmdbIds);
             model.addAttribute("heroMovies", selectHeroMovies(enrichedNowPlaying, bookableTmdbIds));
 
