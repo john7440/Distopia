@@ -11,6 +11,7 @@
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <title>Distopia</title>
+    <script th:src="@{/js/theme.js}"></script>
     <link rel="stylesheet" th:href="@{/css/home.css}">
     <link rel="stylesheet" href="../static/css/bootstrap.min.css"
           th:href="@{/css/bootstrap.min.css}">
@@ -21,7 +22,7 @@
 <body class="d-flex flex-column min-vh-100">
 
 <!-- navbar -->
-<nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm sticky-top" aria-label="Navigation principale">
+<nav class="navbar navbar-expand-lg bg-surface border-bottom shadow-sm sticky-top" aria-label="Navigation principale">
     <div class="container">
         <a class="navbar-brand fw-bold fs-3" th:href="@{/index}">
             <i class="bi bi-camera-reels"></i> Distopia
@@ -52,6 +53,12 @@
         </ul>
 
             <div class="d-flex gap-2 align-items-center mt-3 mt-lg-0">
+
+                <!--thème clair / sombre-->
+                <button id="themeToggle" type="button" class="btn btn-outline-dark btn-sm"
+                        aria-label="Changer de thème">
+                    <i class="bi bi-moon-stars" aria-hidden="true"></i>
+                </button>
 
             <!--utilisateur connecté-->
                 <div sec:authorize="isAuthenticated()" class="dropdown flex-fill flex-lg-grow-0">
@@ -136,7 +143,7 @@
 </main>
 
 <!-- footer-->
-<footer class="bg-body text-body pt-5 pb-3 mt-auto border-top" data-bs-theme="dark">
+<footer class="bg-surface text-body pt-5 pb-3 mt-auto border-top" data-bs-theme="dark">
     <div class="container">
         <div class="row">
 
