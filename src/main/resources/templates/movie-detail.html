@@ -36,7 +36,7 @@
                 <div class="d-flex flex-wrap gap-2 mb-3">
                 <span class="badge bg-primary fs-6"
                       th:text="${movie.genre}"></span>
-                    <span class="badge bg-light text-dark border fs-6">
+                    <span class="badge bg-body-secondary text-body border fs-6">
                     <i class="bi bi-clock"></i>
                     <span th:text="${movie.duration} + ' min'"></span>
                 </span>
@@ -67,7 +67,7 @@
 
         <!-- upcoming seances-->
         <h2 class="fw-bold mb-4">
-            <i class="bi bi-calendar3 text-dark"></i> Prochaines séances
+            <i class="bi bi-calendar3 text-body"></i> Prochaines séances
         </h2>
 
         <div th:if="${seancePage.content == null or seancePage.isEmpty()}"

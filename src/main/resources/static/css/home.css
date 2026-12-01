@@ -1,8 +1,4 @@
-body {
-    background: #f4f6fb;
- }
-
- .hero-banner {
+.hero-banner {
     background:
     linear-gradient(
         135deg,
@@ -20,12 +16,12 @@ body {
    justify-content: space-between;
    align-items: center;
    gap: 1rem;
-   border-bottom: 1px solid rgba(17, 24, 39, .25);
+   border-bottom: 1px solid var(--bs-border-color);
    padding-bottom: .9rem;
 }
 
 .section-subtitle {
-    color: #dc3545;
+    color: var(--dp-accent-text);
     text-transform: uppercase;
     font-weight: 700;
     letter-spacing: .08em;
@@ -36,7 +32,7 @@ body {
    font-weight: 800;
    margin-bottom: 0;
    font-size: 2rem;
-   color: #111827;
+   color: var(--bs-body-color);
 }
 
 .section-actions {
@@ -47,7 +43,7 @@ body {
 
 .see-all-link {
    text-decoration: none;
-   color: #6b7280;
+   color: var(--bs-secondary-color);
    font-size: .85rem;
    font-weight: 700;
    text-transform: uppercase;
@@ -57,7 +53,7 @@ body {
 }
 
 .see-all-link:hover {
-   color: #111827;
+    color: var(--bs-body-color);
 }
 
 .slider-controls {
@@ -69,9 +65,9 @@ body {
    width: 46px;
    height: 46px;
    border-radius: 50%;
-   border: 2px solid #111827;
-   background: white;
-   color: #111827;
+   border: 2px solid var(--bs-body-color);
+   background: var(--dp-surface);
+   color: var(--bs-body-color);
    display: flex;
    align-items: center;
    justify-content: center;
@@ -84,8 +80,8 @@ body {
 }
 
 .slider-btn:hover {
-   background: #111827;
-   color: white;
+   background: var(--bs-body-color);
+   color: var(--bs-body-bg);
    transform: translateY(-1px);
    box-shadow: 0 .4rem 1rem rgba(0,0,0,.15);
 }
@@ -117,7 +113,7 @@ body {
 .movie-card {
     border-radius: 1.5rem;
     overflow: hidden;
-    background: white;
+    background: var(--dp-surface);
     transition:
         transform .35s ease,
         box-shadow .35s ease;
@@ -206,7 +202,7 @@ body {
 .movie-title {
     font-size: 1.25rem;
     font-weight: 700;
-    color: #111827;
+    color: var(--bs-body-color);
     margin-bottom: .6rem;
     overflow: hidden;
     display: -webkit-box;
@@ -216,7 +212,7 @@ body {
 }
 
 .movie-date {
-   color: #6b7280;
+   color: var(--bs-secondary-color);
    font-size: .95rem;
 }
 

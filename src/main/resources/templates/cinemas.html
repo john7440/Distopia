@@ -74,7 +74,7 @@
         <p th:if="${keyword != null and !keyword.isBlank()}"
            class="text-muted mb-3">
             <span th:text="${cinemas.size()}"></span> cinéma(s) trouvé(s)
-            pour &laquo;<span th:text="${keyword}" class="fw-semibold text-dark"></span>&raquo;
+            pour &laquo;<span th:text="${keyword}" class="fw-semibold text-body"></span>&raquo;
         </p>
 
         <!-- cards -->
@@ -140,7 +140,7 @@
                                     <div class="small text-uppercase fw-bold text-muted mb-1">
                                         Adresse
                                     </div>
-                                    <div class="small text-dark"
+                                    <div class="small text-body"
                                          th:text="${cinema.address}">
                                     </div>
                                 </div>

@@ -1,5 +1,102 @@
+/* ==========================================================================
+   Thème clair / sombre
+   ========================================================================== */
+:root,
+[data-bs-theme="light"] {
+    --dp-bg: #f4f5f9;
+    --dp-surface: #ffffff;
+    --dp-surface-2: #eceef4;
+    --dp-line: rgba(15, 17, 23, .12);
+    --dp-text: #12141a;
+    --dp-muted: #565d6d;
+    --dp-accent: #d62839;
+    --dp-accent-text: #b81d2d;
 
-/* pour écrans large*/
+    --bs-body-bg: var(--dp-bg);
+    --bs-body-bg-rgb: 244, 245, 249;
+    --bs-body-color: var(--dp-text);
+    --bs-body-color-rgb: 18, 20, 26;
+    --bs-secondary-color: var(--dp-muted);
+    --bs-secondary-color-rgb: 86, 93, 109;
+    --bs-secondary-bg: var(--dp-surface-2);
+    --bs-secondary-bg-rgb: 236, 238, 244;
+    --bs-tertiary-bg: var(--dp-surface);
+    --bs-tertiary-bg-rgb: 255, 255, 255;
+    --bs-border-color: var(--dp-line);
+}
+
+[data-bs-theme="dark"] {
+    --dp-bg: #0f1117;
+    --dp-surface: #171a22;
+    --dp-surface-2: #1f2430;
+    --dp-line: rgba(255, 255, 255, .10);
+    --dp-text: #f3f4f6;
+    --dp-muted: #a8aebb;
+    --dp-accent: #d62839;
+    --dp-accent-text: #ff6b73;
+
+    --bs-body-bg: var(--dp-bg);
+    --bs-body-bg-rgb: 15, 17, 23;
+    --bs-body-color: var(--dp-text);
+    --bs-body-color-rgb: 243, 244, 246;
+    --bs-secondary-color: var(--dp-muted);
+    --bs-secondary-color-rgb: 168, 174, 187;
+    --bs-secondary-bg: var(--dp-surface-2);
+    --bs-secondary-bg-rgb: 31, 36, 48;
+    --bs-tertiary-bg: var(--dp-surface);
+    --bs-tertiary-bg-rgb: 23, 26, 34;
+    --bs-border-color: var(--dp-line);
+}
+
+/* Surfaces : les cartes, modales et menus se détachent du fond de page */
+.card {
+    --bs-card-bg: var(--dp-surface);
+}
+
+.modal {
+    --bs-modal-bg: var(--dp-surface);
+}
+
+.dropdown-menu {
+    --bs-dropdown-bg: var(--dp-surface);
+}
+
+.bg-surface {
+    background-color: var(--dp-surface) !important;
+}
+
+/* Les boutons « dark » de Bootstrap sont invisibles sur fond sombre : on les inverse */
+[data-bs-theme="dark"] .btn-dark {
+    --bs-btn-color: #12141a;
+    --bs-btn-bg: #f3f4f6;
+    --bs-btn-border-color: #f3f4f6;
+    --bs-btn-hover-color: #12141a;
+    --bs-btn-hover-bg: #ffffff;
+    --bs-btn-hover-border-color: #ffffff;
+    --bs-btn-active-color: #12141a;
+    --bs-btn-active-bg: #e5e7eb;
+    --bs-btn-active-border-color: #e5e7eb;
+    --bs-btn-disabled-color: #12141a;
+    --bs-btn-disabled-bg: #f3f4f6;
+    --bs-btn-disabled-border-color: #f3f4f6;
+}
+
+[data-bs-theme="dark"] .btn-outline-dark {
+    --bs-btn-color: #f3f4f6;
+    --bs-btn-border-color: #f3f4f6;
+    --bs-btn-hover-color: #12141a;
+    --bs-btn-hover-bg: #f3f4f6;
+    --bs-btn-hover-border-color: #f3f4f6;
+    --bs-btn-active-color: #12141a;
+    --bs-btn-active-bg: #f3f4f6;
+    --bs-btn-active-border-color: #f3f4f6;
+    --bs-btn-disabled-color: #f3f4f6;
+    --bs-btn-disabled-border-color: #f3f4f6;
+}
+
+/* ==========================================================================
+   Écrans larges
+   ========================================================================== */
 @media (min-width: 1600px) {
     .container {
         max-width: min(90vw, 1800px);
