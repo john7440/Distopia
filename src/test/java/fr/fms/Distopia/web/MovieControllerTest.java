@@ -329,7 +329,6 @@ class MovieControllerTest {
         verify(movieService).softDelete(1L);
     }
 
-
     //-----------------------tests for movieDetail()----------------------
 
     @Test
@@ -359,6 +358,35 @@ class MovieControllerTest {
         verify(model).addAttribute("movie", movie);
         verify(model).addAttribute("seancePage", seancePage);
         verify(model).addAttribute("currentPage", 0);
+    }
+
+    @Test
+    @DisplayName("movieDetail() - adds the tmdb gallery to model when the movie is linked to tmdb")
+    void movieDetail_ShouldAddTmdbGalleryToModelWhenMovieIsLinkedToTmdb(){
+        movie.setTmdbId(100L);
+        List<String> gallery = List.of("/a.jpg", "/b.jpg");
+
+        when(movieService.getById(1L)).thenReturn(movie);
+        when(seanceService.getUpcomingSeances(1L, 0, 10)).thenReturn(Page.empty());
+        when(tmdbClient.getBackdropPaths(100L, 5)).thenReturn(gallery);
+
+        movieController.movieDetail(1L, 0, model);
+
+        verify(model).addAttribute("gallery", gallery);
+        verify(model).addAttribute("galleryThumbBase", TmdbClient.GALLERY_THUMB_BASE);
+        verify(model).addAttribute("backdropBase", TmdbClient.BACKDROP_BASE);
+    }
+
+    @Test
+    @DisplayName("movieDetail() - adds an empty gallery without calling tmdb when the movie is not linked to tmdb")
+    void movieDetail_ShouldAddEmptyGalleryWithoutCallingTmdbWhenMovieIsNotLinkedToTmdb(){
+        when(movieService.getById(1L)).thenReturn(movie);
+        when(seanceService.getUpcomingSeances(1L, 0, 10)).thenReturn(Page.empty());
+
+        movieController.movieDetail(1L, 0, model);
+
+        verify(model).addAttribute("gallery", List.of());
+        verify(tmdbClient, never()).getBackdropPaths(any(), anyInt());
     }
 
     //---------------------------  tests for movieDetailTmdb() -----------------
@@ -420,6 +448,23 @@ class MovieControllerTest {
         movieController.movieDetailTmdb(100L, model);
 
         verify(tmdbClient).getTrailerUrl(100L);
+    }
+
+    @Test
+    @DisplayName("movieDetailTmdb() - adds the tmdb gallery to model")
+    void movieDetailTmdb_ShouldAddTmdbGalleryToModel() {
+        TmdbMovieDto tmdbMovie = new TmdbMovieDto();
+        List<String> gallery = List.of("/a.jpg");
+
+        when(movieService.findByTmdbId(100L)).thenReturn(Optional.empty());
+        when(tmdbClient.getDetail(100L)).thenReturn(tmdbMovie);
+        when(tmdbClient.getBackdropPaths(100L, 5)).thenReturn(gallery);
+
+        movieController.movieDetailTmdb(100L, model);
+
+        verify(model).addAttribute("gallery", gallery);
+        verify(model).addAttribute("galleryThumbBase", TmdbClient.GALLERY_THUMB_BASE);
+        verify(model).addAttribute("backdropBase", TmdbClient.BACKDROP_BASE);
     }
 
 

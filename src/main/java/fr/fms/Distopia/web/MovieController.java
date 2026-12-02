@@ -17,8 +17,9 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Optional;
+import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 /**
  * Controller responsible for handling movie-related web requests,
@@ -45,6 +46,12 @@ public class MovieController {
     private static final String REDIRECT_ADMIN_MOVIES = "redirect:/admin/movies";
     private static final String MESSAGE = "message";
     private static final String ERROR = "error";
+
+    private static final String GALLERY = "gallery";
+    private static final String GALLERY_THUMB_BASE = "galleryThumbBase";
+    private static final String BACKDROP_BASE = "backdropBase";
+
+    private static final int GALLERY_LIMIT = 5;
 
     //---------------films d'un cinéma--------------------
     /**
@@ -241,6 +248,7 @@ public class MovieController {
         model.addAttribute("movie", movie);
         model.addAttribute("seancePage", seancePage);
         model.addAttribute("currentPage", page);
+        addGallery(model, movie.getTmdbId());
 
         return "movie-detail";
     }
@@ -277,7 +285,25 @@ public class MovieController {
         model.addAttribute("tmdbMovie", tmdbMovie);
         model.addAttribute("imgBase", TmdbClient.IMG_BASE);
         model.addAttribute("trailerUrl", tmdbClient.getTrailerUrl(tmdbId));
+        addGallery(model, tmdbId);
 
         return "movie-detail-tmdb";
+    }
+
+    /**
+     * Adds the image gallery of a movie to the model
+     * <p>
+     * A movie that is not linked to TMDB has no gallery. The gallery is optional:
+     * when TMDB cannot provide images, the list is empty and the page is displayed without it
+     *
+     * @param model  the Spring {@link Model} used to pass data to the view
+     * @param tmdbId the TMDB identifier of the movie, or null when the movie is not linked to TMDB
+     */
+    private void addGallery(Model model, Long tmdbId) {
+        List<String> gallery = tmdbId == null ? List.of() : tmdbClient.getBackdropPaths(tmdbId, GALLERY_LIMIT);
+
+        model.addAttribute(GALLERY, gallery);
+        model.addAttribute(GALLERY_THUMB_BASE, TmdbClient.GALLERY_THUMB_BASE);
+        model.addAttribute(BACKDROP_BASE, TmdbClient.BACKDROP_BASE);
     }
 }
