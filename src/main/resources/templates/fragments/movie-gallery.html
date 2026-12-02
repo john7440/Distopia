@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Galerie d'images d'un film : mosaïque de miniatures et visionneuse-->
+<section th:fragment="gallery(title, paths, thumbBase, fullBase)"
+         th:if="${not #lists.isEmpty(paths)}"
+         class="movie-gallery" aria-labelledby="galleryTitle">
+
+    <h2 id="galleryTitle" class="h4 fw-bold mb-3">
+        <i class="bi bi-images" aria-hidden="true"></i> Galerie
+    </h2>
+
+    <div class="gallery-grid" th:classappend="${#lists.size(paths) >= 5} ? 'gallery-grid--mosaic'">
+        <button th:each="path, stat : ${paths}"
+                type="button" class="gallery-item"
+                data-bs-toggle="modal" data-bs-target="#galleryModal"
+                th:attr="data-gallery-index=${stat.index},data-full=${fullBase + path},aria-label=${'Agrandir l’image ' + (stat.index + 1) + ' sur ' + #lists.size(paths)}">
+            <img th:src="${thumbBase + path}" alt="" loading="lazy">
+        </button>
+    </div>
+
+    <!-- visionneuse -->
+    <div class="modal fade gallery-modal" id="galleryModal" tabindex="-1"
+         aria-labelledby="galleryModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-6" id="galleryModalTitle" th:text="'Galerie — ' + ${title}">Galerie</h2>
+                    <span class="ms-auto me-3 small text-body-secondary" id="galleryModalCounter" aria-live="polite"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body gallery-modal-body">
+                    <img id="galleryModalImg" class="gallery-modal-img" alt="">
+
+                    <th:block th:if="${#lists.size(paths) > 1}">
+                        <button type="button" class="gallery-nav gallery-nav--prev" data-gallery-prev
+                                aria-label="Image précédente">
+                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="gallery-nav gallery-nav--next" data-gallery-next
+                                aria-label="Image suivante">
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                        </button>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/js/movie-gallery.js}"></script>
+</section>
+
+</body>
+</html>

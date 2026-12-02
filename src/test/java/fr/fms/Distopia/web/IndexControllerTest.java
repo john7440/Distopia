@@ -64,7 +64,7 @@ class IndexControllerTest {
 
         verify(tmdbClient).getNowPlaying();
         verify(tmdbClient).getUpcoming();
-        verify(tmdbClient,times(2)).enrichWithDetails(rawMovies);
+        verify(tmdbClient).enrichWithDetails(rawMovies);
     }
 
     @Test

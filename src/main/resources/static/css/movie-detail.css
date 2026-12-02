@@ -1,0 +1,357 @@
+/* ==========================================================================
+   Fiche film
+   Chargé après Bootstrap et layout.css : ces règles ont donc le dernier mot
+   ========================================================================== */
+
+/* ----- Bande-annonce : une scène sombre, le lecteur est centré ----- */
+.trailer-stage {
+    padding: clamp(.5rem, 2vw, 1.5rem);
+    border-radius: 1.5rem;
+    background: #0f1117;
+}
+
+/* en thème sombre, la scène se détache du fond de la page */
+[data-bs-theme="dark"] .trailer-stage {
+    background: var(--dp-surface-2);
+}
+
+.trailer-player {
+    max-width: 64rem;
+    margin-inline: auto;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: #000;
+}
+
+.trailer-player iframe {
+    border: 0;
+}
+
+/* ----- Mise en page : affiche | titre + synopsis + galerie | séances ----- */
+/* mobile : l'affiche est à côté du titre, le reste est empilé dessous */
+.movie-layout {
+    display: grid;
+    align-items: start;
+    gap: 1.25rem 1.5rem;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    grid-template-areas:
+        "poster   title"
+        "facts    facts"
+        "overview overview"
+        "seances  seances"
+        "gallery  gallery";
+}
+
+/* sur mobile, le titre et les informations sont placés séparément dans la grille */
+.movie-head  { display: contents; }
+.movie-title { grid-area: title; align-self: center; }
+.movie-facts { grid-area: facts; }
+
+.movie-poster-col { grid-area: poster; }
+.movie-overview   { grid-area: overview; }
+.movie-seances    { grid-area: seances; }
+.movie-gallery    { grid-area: gallery; margin-top: .75rem; }
+
+/* tablette : l'affiche est à gauche, les séances occupent toute la largeur dessous */
+@media (min-width: 768px) {
+    .movie-layout {
+        grid-template-columns: 12rem minmax(0, 1fr);
+        grid-template-rows: auto 1fr auto auto;
+        grid-template-areas:
+            "poster head"
+            "poster overview"
+            "seances seances"
+            "gallery gallery";
+    }
+
+    .movie-head {
+        display: block;
+        grid-area: head;
+    }
+
+    /* .movie-head devant : cette règle passe avant la règle de base de .movie-facts, plus bas */
+    .movie-head .movie-facts {
+        margin-top: .9rem;
+    }
+}
+
+/* grand écran : trois colonnes, les séances sont à droite et la galerie sous le synopsis */
+@media (min-width: 1400px) {
+    .movie-layout {
+        gap: 1.5rem 2.5rem;
+        grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr) minmax(22rem, 26rem);
+        grid-template-rows: auto auto 1fr;
+        /* l'affiche s'étend sur les trois rangées : la hauteur en trop va à la dernière (1fr) */
+        grid-template-areas:
+            "poster head     seances"
+            "poster overview seances"
+            "poster gallery  seances";
+    }
+
+    .movie-gallery {
+        margin-top: 0;
+    }
+}
+
+/* ----- Affiche ----- */
+.movie-poster-img,
+.movie-poster-placeholder {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 1rem;
+}
+
+.movie-poster-img {
+    object-fit: cover;
+    box-shadow: 0 .75rem 1.75rem rgba(0, 0, 0, .25);
+}
+
+.movie-poster-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--bs-border-color);
+    background: var(--dp-surface-2);
+    color: var(--bs-secondary-color);
+    font-size: 3rem;
+}
+
+/* ----- Titre et informations ----- */
+.movie-title {
+    margin: 0;
+    font-size: clamp(1.5rem, 3vw, 2.4rem);
+    font-weight: 800;
+    line-height: 1.15;
+}
+
+.movie-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.movie-fact {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .3rem .75rem;
+    border-radius: 999px;
+    background: var(--dp-surface-2);
+    color: var(--bs-body-color);
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.movie-fact i {
+    color: var(--dp-accent-text);
+}
+
+.movie-synopsis {
+    max-width: 75ch;
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.65;
+}
+
+/* ----- Séances ----- */
+.movie-seances {
+    padding: 1.25rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 1.25rem;
+    background: var(--dp-surface);
+}
+
+/* une colonne dans le panneau de droite, plusieurs quand il occupe toute la largeur */
+.seance-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: .75rem;
+}
+
+/* le nom du cinéma sépare les groupes : il occupe toute la ligne */
+.seance-cinema {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .15rem .6rem;
+    grid-column: 1 / -1;
+    margin-top: .75rem;
+}
+
+.seance-cinema:first-child {
+    margin-top: 0;
+}
+
+.seance-item {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: .8rem .9rem;
+    border-radius: .9rem;
+    background: var(--dp-surface-2);
+}
+
+.seance-item-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .75rem;
+}
+
+.seance-hour {
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.seance-date {
+    margin-left: .35rem;
+    color: var(--bs-secondary-color);
+    font-size: .9rem;
+}
+
+.seance-price {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.seance-seats {
+    font-size: .9rem;
+}
+
+.seance-form {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.seance-form .form-control {
+    flex: none;
+    width: 4.5rem;
+}
+
+.seance-form .btn {
+    flex: 1 1 auto;
+    white-space: nowrap;
+}
+
+.seance-empty {
+    padding: 1.25rem .5rem;
+    color: var(--bs-secondary-color);
+    text-align: center;
+}
+
+.seance-empty > i {
+    display: block;
+    margin-bottom: .5rem;
+    font-size: 2rem;
+}
+
+/* ----- Galerie ----- */
+.gallery-grid {
+    display: grid;
+    gap: .75rem;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+}
+
+/* les miniatures garde le format 16:9 des images */
+.gallery-item {
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    border-radius: 1rem;
+    background: var(--dp-surface-2);
+    aspect-ratio: 16 / 9;
+    cursor: zoom-in;
+}
+
+.gallery-item img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .4s ease;
+}
+
+.gallery-item:hover img,
+.gallery-item:focus-visible img {
+    transform: scale(1.05);
+}
+
+.gallery-item:focus-visible {
+    outline: 3px solid var(--dp-accent-text);
+    outline-offset: 3px;
+}
+
+/* mosaïque*/
+.gallery-grid--mosaic .gallery-item:first-child {
+    grid-column: 1 / -1;
+}
+
+@media (min-width: 768px) {
+    .gallery-grid--mosaic {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .gallery-grid--mosaic .gallery-item:first-child {
+        grid-column: span 2;
+        grid-row: span 2;
+        aspect-ratio: auto;
+    }
+}
+
+/* ----- Visionneuse ----- */
+.gallery-modal-body {
+    position: relative;
+    padding: 0;
+    background: #000;
+}
+
+.gallery-modal-img {
+    display: block;
+    width: 100%;
+    max-height: 80vh;
+    object-fit: contain;
+}
+
+.gallery-nav {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(15, 17, 23, .75);
+    color: #fff;
+    font-size: 1.25rem;
+    transform: translateY(-50%);
+    transition: background .2s ease;
+}
+
+.gallery-nav--prev { left: .75rem; }
+.gallery-nav--next { right: .75rem; }
+
+.gallery-nav:hover,
+.gallery-nav:focus-visible {
+    background: var(--dp-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gallery-item img,
+    .gallery-nav {
+        transition: none;
+    }
+
+    .gallery-item:hover img,
+    .gallery-item:focus-visible img {
+        transform: none;
+    }
+}
