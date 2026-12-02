@@ -30,7 +30,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const filters = document.getElementById('seanceFilters');
     if (filters) {
-        filters.addEventListener('change', function () {
+        filters.addEventListener('change', function (event) {
+            if (event.target.tagName !== 'SELECT') return;
             const url = new URL(filters.action);
             new FormData(filters).forEach(function (value, key) {
                 url.searchParams.set(key, value);

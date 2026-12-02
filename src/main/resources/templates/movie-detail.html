@@ -94,10 +94,11 @@
                         <input type="hidden" name="id" th:value="${movie.id}">
                         <input type="hidden" name="date" th:value="${selectedIso}">
                         <label for="seanceCinema" class="form-label fw-semibold">Cinéma</label>
-                        <select id="seanceCinema" name="cinemaId" class="form-select">
+                        <select id="seanceCinema" name="cinemaId" class="form-select" data-cinema-picker>
                             <option th:each="c : ${cinemas}"
                                     th:value="${c.id}"
                                     th:selected="${c.id == cinema.id}"
+                                    th:attr="data-name=${c.name},data-town=${c.town != null ? c.town.name : null},data-department=${c.department},data-address=${c.address}"
                                     th:text="${c.town != null ? c.name + ' – ' + c.town.name : c.name}">
                                 Cinéma – Ville
                             </option>
@@ -192,7 +193,7 @@
         </div>
 
     </div>
-
+    <script th:src="@{/js/cinema-picker.js}"></script>
     <script th:src="@{/js/movie-detail.js}"></script>
 </section>
 </body>
