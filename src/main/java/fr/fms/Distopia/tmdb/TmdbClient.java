@@ -4,6 +4,9 @@ package fr.fms.Distopia.tmdb;
 import fr.fms.Distopia.tmdb.dto.TmdbMovieDto;
 import fr.fms.Distopia.tmdb.dto.TmdbSearchResponse;
 import fr.fms.Distopia.tmdb.dto.TmdbVideosResponse;
+import fr.fms.Distopia.tmdb.dto.TmdbImageDto;
+import fr.fms.Distopia.tmdb.dto.TmdbImagesResponse;
+import org.springframework.web.client.RestClientException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -55,6 +58,7 @@ public class TmdbClient {
     private static final String BASE_URL = "https://api.themoviedb.org/3/";
     public static final String IMG_BASE= "https://image.tmdb.org/t/p/w500";
     public static final String BACKDROP_BASE = "https://image.tmdb.org/t/p/w1280";
+    public static final String GALLERY_THUMB_BASE = "https://image.tmdb.org/t/p/w780";
 
     //----------Recherche par titre-------------------
     /**
@@ -120,6 +124,54 @@ public class TmdbClient {
                 .findFirst()
                 .map(v -> "https://www.youtube.com/embed/" + v.getKey())
                 .orElse(null);
+    }
+
+    //--------------Galerie d'images------------------------------
+    /**
+     * Retrieves the backdrop images of a TMDB movie for the gallery of the movie detail page
+     * <p>
+     * Only images without text or with French text are kept, so the gallery does not show
+     * titles in other languages.
+     * The gallery is optional: when TMDB cannot be reached,
+     * an empty list is returned instead of an error, so the movie page stays available
+     *
+     * @param tmdbId the TMDB movie identifier
+     * @param limit  the maximum number of images to return
+     * @return the file paths of the backdrops, or an empty list when none is found,
+     * TMDB is unavailable or the API key is not configured
+     */
+    public List<String> getBackdropPaths(Long tmdbId, int limit) {
+        if (!isConfigured() || tmdbId == null || limit <= 0) {
+            return List.of();
+        }
+        String url = BASE_URL + "movie/" + tmdbId + "/images?api_key=" + apiKey
+                + "&language=fr&include_image_language=fr,null";
+        try {
+            TmdbImagesResponse response = restTemplate.getForObject(url, TmdbImagesResponse.class);
+            if (response == null || response.getBackdrops() == null) {
+                return List.of();
+            }
+            return response.getBackdrops().stream()
+                    .filter(TmdbClient::isTextlessOrFrench)
+                    .map(TmdbImageDto::getFilePath)
+                    .filter(path -> path != null && !path.isBlank())
+                    .limit(limit)
+                    .toList();
+        } catch (RestClientException e) {
+            logger.warn("tmdb images unavailable for movie {}: {}", tmdbId, e.getMessage());
+            return List.of();
+        }
+    }
+
+    /**
+     * Tells whether an image can be displayed on a French page: it has no text, or its text is in French
+     *
+     * @param image the TMDB image
+     * @return true when the image has no language or is in French
+     */
+    private static boolean isTextlessOrFrench(TmdbImageDto image) {
+        String language = image.getLanguage();
+        return language == null || language.isBlank() || "fr".equalsIgnoreCase(language);
     }
 
     //-------------Films a l'affiche en France-----------------------------------

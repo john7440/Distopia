@@ -12,6 +12,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.client.RestClientException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -69,6 +70,7 @@ class TmdbClientTest {
         assertThat(tmdbClient.getUpcoming()).isEmpty();
         assertThat(tmdbClient.getDetail(1L)).isNull();
         assertThat(tmdbClient.getTrailerUrl(1L)).isNull();
+        assertThat(tmdbClient.getBackdropPaths(1L, 5)).isEmpty();
 
         verifyNoInteractions(restTemplate);
     }
@@ -157,6 +159,78 @@ class TmdbClientTest {
         String url =  tmdbClient.getTrailerUrl(27205L);
 
         assertThat(url).isEqualTo("https://www.youtube.com/embed/s5CkFFnFuWs");
+    }
+
+    //-----------------------tests for getBackdropPaths()----------------
+    private TmdbImageDto image(String filePath) {
+        return image(filePath, null);
+    }
+
+    private TmdbImageDto image(String filePath, String language) {
+        TmdbImageDto image = new TmdbImageDto();
+        image.setFilePath(filePath);
+        image.setLanguage(language);
+        return image;
+    }
+
+    @Test
+    @DisplayName("getBackdropPaths() - returns the backdrop paths limited to the requested number")
+    void getBackdropPaths_ShouldReturnBackdropPathsLimitedToRequestedNumber() {
+        TmdbImagesResponse response = new TmdbImagesResponse();
+        response.setBackdrops(List.of(image("/a.jpg"), image("/b.jpg"), image("/c.jpg")));
+
+        when(restTemplate.getForObject(contains("/movie/27205/images"), eq(TmdbImagesResponse.class))).thenReturn(response);
+
+        assertThat(tmdbClient.getBackdropPaths(27205L, 2)).containsExactly("/a.jpg", "/b.jpg");
+    }
+
+    @Test
+    @DisplayName("getBackdropPaths() - keeps only images without text or with French text")
+    void getBackdropPaths_ShouldKeepOnlyImagesWithoutTextOrWithFrenchText() {
+        TmdbImagesResponse response = new TmdbImagesResponse();
+        response.setBackdrops(List.of(image("/en.jpg", "en"), image("/none.jpg", null),
+                image("/blank.jpg", " "), image("/fr.jpg", "fr"), image("/de.jpg", "de")));
+
+        when(restTemplate.getForObject(contains("/images"), eq(TmdbImagesResponse.class))).thenReturn(response);
+
+        assertThat(tmdbClient.getBackdropPaths(27205L, 5)).containsExactly("/none.jpg", "/blank.jpg", "/fr.jpg");
+    }
+
+    @Test
+    @DisplayName("getBackdropPaths() - ignores images without file path")
+    void getBackdropPaths_ShouldIgnoreImagesWithoutFilePath() {
+        TmdbImagesResponse response = new TmdbImagesResponse();
+        response.setBackdrops(List.of(image(null), image(" "), image("/a.jpg")));
+
+        when(restTemplate.getForObject(contains("/images"), eq(TmdbImagesResponse.class))).thenReturn(response);
+
+        assertThat(tmdbClient.getBackdropPaths(27205L, 5)).containsExactly("/a.jpg");
+    }
+
+    @Test
+    @DisplayName("getBackdropPaths() - returns an empty list when tmdb returns null or no backdrops")
+    void getBackdropPaths_ShouldReturnEmptyListWhenTmdbReturnsNullOrNoBackdrops() {
+        when(restTemplate.getForObject(contains("/images"), eq(TmdbImagesResponse.class))).thenReturn(null).thenReturn(new TmdbImagesResponse());
+
+        assertThat(tmdbClient.getBackdropPaths(27205L, 5)).isEmpty();
+        assertThat(tmdbClient.getBackdropPaths(27205L, 5)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("getBackdropPaths() - returns an empty list when tmdb is unavailable")
+    void getBackdropPaths_ShouldReturnEmptyListWhenTmdbIsUnavailable() {
+        when(restTemplate.getForObject(contains("/images"), eq(TmdbImagesResponse.class))).thenThrow(new RestClientException("timeout"));
+
+        assertThat(tmdbClient.getBackdropPaths(27205L, 5)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("getBackdropPaths() - does not call tmdb when id is null or limit is not positive")
+    void getBackdropPaths_ShouldNotCallTmdbWhenIdIsNullOrLimitIsNotPositive() {
+        assertThat(tmdbClient.getBackdropPaths(null, 5)).isEmpty();
+        assertThat(tmdbClient.getBackdropPaths(27205L, 0)).isEmpty();
+
+        verifyNoInteractions(restTemplate);
     }
 
     @Test
