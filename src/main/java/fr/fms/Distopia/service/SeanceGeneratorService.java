@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.web.client.RestClientException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -76,6 +77,7 @@ public class SeanceGeneratorService {
             return new GeneratorResult(0, 0, errors);
         }
 
+        int trailersUpdated = refreshTrailers();
         int moviesImported = importMovies(errors);
         linkMoviesToCinemas(cinemas);
         int seancesCreated = generateSeances(cinemas, errors);
@@ -84,6 +86,41 @@ public class SeanceGeneratorService {
                 moviesImported, seancesCreated, errors.size());
 
         return new GeneratorResult(moviesImported, seancesCreated, errors);
+    }
+
+    // -------étape 0 - mise à jour des bandes-annonces des films déjà importés ----------------------
+    /**
+     * Refreshes the trailers of the active movies that are linked to TMDB
+     * <p>
+     * TMDB is the source of the trailer of these movies (a French trailer is preferred): the stored trailer is replaced
+     * when TMDB returns a different one. When TMDB has no trailer, or cannot be reached, the current trailer is kept.
+     * Movies that are not linked to TMDB are not modified, and neither are their cinema associations
+     *
+     * @return the number of movies whose trailer was updated
+     */
+    private int refreshTrailers() {
+        int count = 0;
+        for (Movie movie : movieService.getAllActive()) {
+            if (movie.getTmdbId() == null) {
+                continue;
+            }
+            String trailerUrl;
+            try {
+                trailerUrl = tmdbClient.getTrailerUrl(movie.getTmdbId());
+            } catch (RestClientException e) {
+                logger.warn("Trailer refresh skipped for movie {} (TMDB id {}): {}", movie.getId(), movie.getTmdbId(), e.getMessage());
+                continue;
+            }
+            if (trailerUrl != null && !trailerUrl.equals(movie.getTrailerUrl())) {
+                movieService.save(
+                        movie.getId(), movie.getTmdbId(), movie.getTitle(), movie.getDescription(),
+                        movie.getDuration(), movie.getGenre(), movie.getImageUrl(),
+                        trailerUrl, null, movie.getReleaseDate()
+                );
+                count++;
+            }
+        }
+        return count;
     }
 
     // -------étape 1 - import des films depuis TMDB ----------------------
@@ -376,9 +413,21 @@ public class SeanceGeneratorService {
      *
      * @param moviesImported the number of imported movies
      * @param seancesCreated the number of generated seances
+     * @param trailersUpdated the number of existing movies whose trailer was updated
      * @param errors the list of generation errors
      */
-    public record GeneratorResult(int moviesImported, int seancesCreated, List<String> errors) {
+    public record GeneratorResult(int moviesImported, int seancesCreated, int trailersUpdated,List<String> errors) {
+        /**
+         * Builds a result without any trailer update
+         *
+         * @param moviesImported the number of imported movies
+         * @param seancesCreated the number of generated seances
+         * @param errors the list of generation errors
+         */
+        public GeneratorResult(int moviesImported, int seancesCreated, List<String> errors) {
+            this(moviesImported, seancesCreated, 0, errors);
+        }
+
         /**
          * Indicates whether generation errors occurred
          * @return true if at least one error exists

@@ -164,6 +164,11 @@ public class TmdbController {
         SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
 
         String message = String.format("%d films importés et %d séances générées sur 7 jours", result.moviesImported(), result.seancesCreated());
+        if (result.trailersUpdated() == 1) {
+            message += ", 1 bande-annonce mise à jour";
+        } else if (result.trailersUpdated() > 1) {
+            message += String.format(", %d bandes-annonces mises à jour", result.trailersUpdated());
+        }
         ra.addFlashAttribute("message", message);
 
         if (result.hasErrors()){
