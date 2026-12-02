@@ -17,9 +17,16 @@ import org.springframework.transaction.annotation.Isolation;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.*;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Objects;
+import java.util.NoSuchElementException;
+import java.util.Set;
 
 /**
  * Service responsible for seance business operations.
@@ -36,7 +43,7 @@ public class SeanceService {
     private final ReservationRepository reservationRepository;
 
     public SeanceService(SeanceRepository seanceRepository, MovieRepository movieRepository, CinemaRepository cinemaRepository,
-                        ReservationRepository reservationRepository) {
+                         ReservationRepository reservationRepository) {
         this.seanceRepository = seanceRepository;
         this.movieRepository = movieRepository;
         this.cinemaRepository = cinemaRepository;
@@ -264,20 +271,60 @@ public class SeanceService {
         return seanceRepository.searchAdmin(keyword, cinemaId, showArchived, pageable);
     }
 
+    //---------------séances d'un film sur la fiche film---------------------
     /**
-     * Retrieves upcoming seances for a movie
+     * Retrieves the cinemas where a movie still has upcoming seances
      * <p>
-     * This method is used on the public movie detail page. It excludes past seances,
-     * inactive seances and seances linked to a soft-deleted movie
+     * This method is used on the public movie detail page to let visitors choose a cinema.
+     * Cinemas are sorted by name. Deleted cinemas, past or inactive seances and deleted movies are ignored
      *
      * @param movieId the movie identifier
-     * @param page the requested page number
-     * @param size the number of elements per page
-     * @return a paginated list of upcoming seances
+     * @return the cinemas showing the movie, or an empty list when it has no upcoming seance
      */
-    public Page<Seance> getUpcomingSeances(Long movieId, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        return seanceRepository.findUpcomingSeancesByMovie(movieId, pageable);
+    public List<Cinema> getCinemasWithUpcomingSeances(Long movieId) {
+        return seanceRepository.findCinemasWithUpcomingSeancesByMovie(movieId);
+    }
+
+    /**
+     * Builds the schedule of a movie in a cinema for the public movie detail page
+     * <p>
+     * The result gives the days having upcoming seances (in chronological order), the day
+     * that is displayed and the seances of that day sorted by time. When the requested day has
+     * no seance (or is null), the first day with seances is displayed instead
+     *
+     * @param movieId  the movie identifier
+     * @param cinemaId the cinema identifier
+     * @param day      the requested day, or null for the first day with seances
+     * @return the schedule, with no day and no seance when there is no upcoming seance
+     */
+    public Schedule getSchedule(Long movieId, Long cinemaId, LocalDate day) {
+        List<Seance> upcoming = getByMovieAndCinema(movieId, cinemaId);
+
+        List<LocalDate> days = upcoming.stream()
+                .map(seance -> seance.getDateTime().toLocalDate())
+                .distinct()
+                .toList();
+
+        if (days.isEmpty()) {
+            return new Schedule(days, null, List.of());
+        }
+
+        LocalDate selectedDay = day != null && days.contains(day) ? day : days.get(0);
+        List<Seance> seancesOfDay = upcoming.stream()
+                .filter(seance -> seance.getDateTime().toLocalDate().equals(selectedDay))
+                .toList();
+
+        return new Schedule(days, selectedDay, seancesOfDay);
+    }
+
+    /**
+     * Seances of a movie in one cinema, organised by day
+     *
+     * @param days        the days having upcoming seances, in chronological order
+     * @param selectedDay the day whose seances are listed, or null when there is none
+     * @param seances     the seances of the selected day, sorted by time
+     */
+    public record Schedule(List<LocalDate> days, LocalDate selectedDay, List<Seance> seances) {
     }
 
     /**

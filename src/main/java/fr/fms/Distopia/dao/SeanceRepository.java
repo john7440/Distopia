@@ -1,6 +1,7 @@
 package fr.fms.Distopia.dao;
 
 
+import fr.fms.Distopia.entities.Cinema;
 import fr.fms.Distopia.entities.Seance;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
@@ -62,7 +63,7 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
     ORDER BY s.dateTime ASC
     """)
     List<Seance> findUpcomingActiveByMovieAndCinema(@Param("movieId") Long movieId, @Param("cinemaId") Long cinemaId,
-            @Param("now") LocalDateTime now
+                                                    @Param("now") LocalDateTime now
     );
 
 
@@ -92,6 +93,7 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
             @Param("start") LocalDateTime start,
             @Param("endExclusive") LocalDateTime endExclusive);
 
+
     /**
      * Retrieves, among the given TMDB identifiers, those of the movies that can currently be booked
      * <p>
@@ -115,28 +117,26 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
     List<Long> findTmdbIdsWithBookableSeances(@Param("tmdbIds") Collection<Long> tmdbIds);
 
     /**
-     * Retrieves upcoming active seances for a movie
+     * Retrieves the cinemas where a movie still has upcoming seances
      * <p>
-     * Only future seances that are still active and linked to a non-deleted movie
-     * are returned. Cinema and movie entities are eagerly loaded using
-     * {@link EntityGraph} to reduce lazy loading queries in the view layer
+     * Only non-deleted cinemas with at least one future active seance for a non-deleted movie
+     * are returned, each of them once, sorted by name
      *
-     * @param movieId  the movie identifier
-     * @param pageable the pagination configuration
-     * @return a paginated list of available upcoming seances
+     * @param movieId the movie identifier
+     * @return the cinemas showing the movie, sorted alphabetically
      */
-    @EntityGraph(attributePaths = {"cinema", "movie"})
     @Query("""
-    SELECT s
+    SELECT DISTINCT c
     FROM Seance s
+    JOIN s.cinema c
     WHERE s.movie.id = :movieId
     AND s.dateTime >= CURRENT_TIMESTAMP
     AND s.active = true
     AND s.movie.deleted = false
-    AND s.cinema.deleted = false
-    ORDER BY s.cinema.id ASC, s.dateTime ASC
+    AND c.deleted = false
+    ORDER BY c.name ASC, c.id ASC
     """)
-    Page<Seance> findUpcomingSeancesByMovie(@Param("movieId") Long movieId, Pageable pageable);
+    List<Cinema> findCinemasWithUpcomingSeancesByMovie(@Param("movieId") Long movieId);
 
     /**
      * Searches seances with optional filters, returning a paginated result<p>

@@ -7,7 +7,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
@@ -57,7 +56,7 @@ class SeanceRepositoryIntegrationTest {
 
         seanceRepository.saveAndFlush(seance);
 
-        assertThat(seanceRepository.findUpcomingSeancesByMovie(movie.getId(), PageRequest.of(0, 10)).getContent()).isEmpty();
+        assertThat(seanceRepository.findCinemasWithUpcomingSeancesByMovie(movie.getId())).isEmpty();
         assertThat(seanceRepository.findUpcomingActiveByMovieAndCinema(movie.getId(), cinema.getId(), LocalDateTime.now())).isEmpty();
     }
 
@@ -83,6 +82,35 @@ class SeanceRepositoryIntegrationTest {
 
         assertThat(seanceRepository.findTmdbIdsWithBookableSeances(List.of(100L, 200L, 300L, 400L, 500L, 600L, 999L)))
                 .containsExactly(100L);
+    }
+
+    @Test
+    @DisplayName("findCinemasWithUpcomingSeancesByMovie returns each cinema once, sorted by name, with upcoming active seances only")
+    void findCinemasWithUpcomingSeancesByMovie_ShouldReturnEachOpenCinemaOnceSortedByName() {
+        Cinema zenith = saveCinema("Zénith", false);
+        Cinema alpha = saveCinema("Alpha", false);
+        Cinema pastOnly = saveCinema("Seulement passé", false);
+        Cinema inactiveOnly = saveCinema("Seulement inactif", false);
+        Cinema deleted = saveCinema("Supprimé", true);
+        Cinema otherMovie = saveCinema("Autre film", false);
+
+        Movie movie = saveMovie(100L, false);
+        Movie other = saveMovie(200L, false);
+        Movie deletedMovie = saveMovie(300L, true);
+
+        saveSeance(movie, zenith, LocalDateTime.now().plusDays(1), 50, true);
+        saveSeance(movie, alpha, LocalDateTime.now().plusDays(1), 50, true);
+        saveSeance(movie, alpha, LocalDateTime.now().plusDays(2), 50, true);
+        saveSeance(movie, pastOnly, LocalDateTime.now().minusDays(1), 50, true);
+        saveSeance(movie, inactiveOnly, LocalDateTime.now().plusDays(1), 50, false);
+        saveSeance(movie, deleted, LocalDateTime.now().plusDays(1), 50, true);
+        saveSeance(other, otherMovie, LocalDateTime.now().plusDays(1), 50, true);
+        saveSeance(deletedMovie, alpha, LocalDateTime.now().plusDays(1), 50, true);
+
+        assertThat(seanceRepository.findCinemasWithUpcomingSeancesByMovie(movie.getId()))
+                .extracting(Cinema::getName)
+                .containsExactly("Alpha", "Zénith");
+        assertThat(seanceRepository.findCinemasWithUpcomingSeancesByMovie(deletedMovie.getId())).isEmpty();
     }
 
     private Movie saveMovie(Long tmdbId, boolean deleted) {

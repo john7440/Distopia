@@ -1,7 +1,7 @@
 package fr.fms.Distopia.web;
 
+import fr.fms.Distopia.entities.Cinema;
 import fr.fms.Distopia.entities.Movie;
-import fr.fms.Distopia.entities.Seance;
 import fr.fms.Distopia.service.CinemaService;
 import fr.fms.Distopia.service.MovieService;
 import fr.fms.Distopia.service.SeanceService;
@@ -11,12 +11,14 @@ import fr.fms.Distopia.web.form.MovieForm;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -46,11 +48,13 @@ public class MovieController {
     private static final String REDIRECT_ADMIN_MOVIES = "redirect:/admin/movies";
     private static final String MESSAGE = "message";
     private static final String ERROR = "error";
-
     private static final String GALLERY = "gallery";
     private static final String GALLERY_THUMB_BASE = "galleryThumbBase";
     private static final String BACKDROP_BASE = "backdropBase";
+    private static final String CINEMAS = "cinemas";
+    private static final String CINEMA = "cinema";
 
+    /** Number of images displayed in the gallery of a movie page */
     private static final int GALLERY_LIMIT = 5;
 
     //---------------films d'un cinéma--------------------
@@ -225,32 +229,60 @@ public class MovieController {
 
     /**
      * Displays the detail page of a movie<p>
-     * Upcoming seances associated with the movie
-     * are paginated and added to the model
+     * The upcoming seances are shown for one cinema and one day at a time: the visitor picks
+     * a cinema among those showing the movie, then a day among those having seances.
+     * When the cinema is not given (or is not showing the movie), the first one in alphabetical
+     * order is used. When the day is not given (or has no seance), the first day with seances is used<p>
+     * When the movie is linked to TMDB, its image gallery is added too
      *
      * @param id the movie identifier
-     * @param page the requested seance page number
+     * @param cinemaId the requested cinema identifier (optional)
+     * @param date the requested day (optional, ISO format yyyy-MM-dd)
      * @param model the Spring {@link Model} used to pass data to the view
      * @return the movie detail page
      */
     @GetMapping("/movie")
-    public String movieDetail(@RequestParam Long id, @RequestParam(defaultValue = "0") int page, Model model){
-        int size = 10;
-
+    public String movieDetail(@RequestParam Long id,
+                              @RequestParam(required = false) Long cinemaId,
+                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                              Model model){
         Movie movie = movieService.getById(id);
 
         if (movie == null || movie.isDeleted()) {
             return "redirect:/movies";
         }
 
-        Page<Seance> seancePage = seanceService.getUpcomingSeances(id, page, size);
+        List<Cinema> cinemas = seanceService.getCinemasWithUpcomingSeances(id);
+        Cinema cinema = chooseCinema(cinemas, cinemaId);
 
         model.addAttribute("movie", movie);
-        model.addAttribute("seancePage", seancePage);
-        model.addAttribute("currentPage", page);
+        model.addAttribute(CINEMAS, cinemas);
+        model.addAttribute(CINEMA, cinema);
+
+        if (cinema != null) {
+            SeanceService.Schedule schedule = seanceService.getSchedule(id, cinema.getId(), date);
+            model.addAttribute("days", schedule.days());
+            model.addAttribute("selectedDay", schedule.selectedDay());
+            model.addAttribute("seances", schedule.seances());
+        }
+
         addGallery(model, movie.getTmdbId());
 
         return "movie-detail";
+    }
+
+    /**
+     * Chooses the cinema whose seances are displayed
+     *
+     * @param cinemas  the cinemas showing the movie, sorted by name
+     * @param cinemaId the requested cinema identifier, or null
+     * @return the requested cinema when it shows the movie, otherwise the first one, or null when there is none
+     */
+    private Cinema chooseCinema(List<Cinema> cinemas, Long cinemaId) {
+        return cinemas.stream()
+                .filter(cinema -> cinema.getId().equals(cinemaId))
+                .findFirst()
+                .orElse(cinemas.isEmpty() ? null : cinemas.get(0));
     }
 
     /**

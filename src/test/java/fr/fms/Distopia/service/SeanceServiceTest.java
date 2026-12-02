@@ -20,6 +20,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -453,32 +454,82 @@ import static org.mockito.Mockito.*;
         verify(seanceRepository).searchAdmin(eq("Inconnu"), eq(99L),anyBoolean(),any(Pageable.class));
     }
 
-    //------------------tests for getUpcomingSeances() ---------------------------
+    //------------------tests for getCinemasWithUpcomingSeances() ---------------------------
     @Test
-    @DisplayName("getUpcomingSeances() - returns upcoming seances for movie")
-    void getUpcomingSeances_ShouldReturnUpcomingSeancesForMovie() {
+    @DisplayName("getCinemasWithUpcomingSeances() - returns the cinemas found by the repository")
+    void getCinemasWithUpcomingSeances_ShouldReturnCinemasFoundByRepository() {
+        when(seanceRepository.findCinemasWithUpcomingSeancesByMovie(1L)).thenReturn(List.of(cinema));
 
-        Page<Seance> page = new PageImpl<>(List.of(seance));
+        assertThat(seanceService.getCinemasWithUpcomingSeances(1L)).containsExactly(cinema);
+    }
 
-        when(seanceRepository.findUpcomingSeancesByMovie(eq(1L), any(Pageable.class))).thenReturn(page);
+    //------------------tests for getSchedule() ---------------------------
+    private final LocalDate firstDay = LocalDate.now().plusDays(1);
+    private final LocalDate secondDay = LocalDate.now().plusDays(2);
 
-        Page<Seance> result = seanceService.getUpcomingSeances(1L, 0, 10);
+    private Seance seanceAt(Long id, LocalDateTime dateTime) {
+        Seance s = new Seance();
+        s.setId(id);
+        s.setDateTime(dateTime);
+        s.setMovie(movie);
+        s.setCinema(cinema);
+        return s;
+    }
 
-        assertThat(result.getContent()).containsExactly(seance);
-        verify(seanceRepository).findUpcomingSeancesByMovie(eq(1L), any(Pageable.class));
+    private List<Seance> twoSeancesOnFirstDayAndOneOnSecondDay() {
+        return List.of(seanceAt(1L, firstDay.atTime(14, 0)),
+                seanceAt(2L, firstDay.atTime(17, 30)),
+                seanceAt(3L, secondDay.atTime(14, 0)));
     }
 
     @Test
-    @DisplayName("getUpcomingSeances() -  returns empty page when no upcoming seances exist")
-    void getUpcomingSeances_ShouldReturnEmptyPageWhenNoUpcomingSeancesExist() {
-        Page<Seance> emptyPage = new PageImpl<>(List.of());
+    @DisplayName("getSchedule() - lists the days and selects the first one when no day is requested")
+    void getSchedule_ShouldSelectFirstDayWhenNoDayIsRequested() {
+        List<Seance> upcoming = twoSeancesOnFirstDayAndOneOnSecondDay();
+        when(seanceRepository.findUpcomingActiveByMovieAndCinema(eq(1L), eq(1L), any(LocalDateTime.class))).thenReturn(upcoming);
 
-        when(seanceRepository.findUpcomingSeancesByMovie(eq(1L), any(Pageable.class))).thenReturn(emptyPage);
+        SeanceService.Schedule schedule = seanceService.getSchedule(1L, 1L, null);
 
-        Page<Seance> result = seanceService.getUpcomingSeances(1L, 0, 10);
+        assertThat(schedule.days()).containsExactly(firstDay, secondDay);
+        assertThat(schedule.selectedDay()).isEqualTo(firstDay);
+        assertThat(schedule.seances()).containsExactly(upcoming.get(0), upcoming.get(1));
+    }
 
-        assertThat(result.getContent()).isEmpty();
-        verify(seanceRepository).findUpcomingSeancesByMovie(eq(1L),any(Pageable.class));
+    @Test
+    @DisplayName("getSchedule() - returns the seances of the requested day")
+    void getSchedule_ShouldReturnSeancesOfRequestedDay() {
+        List<Seance> upcoming = twoSeancesOnFirstDayAndOneOnSecondDay();
+        when(seanceRepository.findUpcomingActiveByMovieAndCinema(eq(1L), eq(1L), any(LocalDateTime.class)))
+                .thenReturn(upcoming);
+
+        SeanceService.Schedule schedule = seanceService.getSchedule(1L, 1L, secondDay);
+
+        assertThat(schedule.selectedDay()).isEqualTo(secondDay);
+        assertThat(schedule.seances()).containsExactly(upcoming.get(2));
+    }
+
+    @Test
+    @DisplayName("getSchedule() - falls back to the first day when the requested day has no seance")
+    void getSchedule_ShouldFallBackToFirstDayWhenRequestedDayHasNoSeance() {
+        List<Seance> upcoming = twoSeancesOnFirstDayAndOneOnSecondDay();
+        when(seanceRepository.findUpcomingActiveByMovieAndCinema(eq(1L), eq(1L), any(LocalDateTime.class))).thenReturn(upcoming);
+
+        SeanceService.Schedule schedule = seanceService.getSchedule(1L, 1L, LocalDate.now().plusDays(30));
+
+        assertThat(schedule.selectedDay()).isEqualTo(firstDay);
+        assertThat(schedule.seances()).containsExactly(upcoming.get(0), upcoming.get(1));
+    }
+
+    @Test
+    @DisplayName("getSchedule() - returns an empty schedule when there is no upcoming seance")
+    void getSchedule_ShouldReturnEmptyScheduleWhenThereIsNoUpcomingSeance() {
+        when(seanceRepository.findUpcomingActiveByMovieAndCinema(eq(1L), eq(1L), any(LocalDateTime.class))).thenReturn(List.of());
+
+        SeanceService.Schedule schedule = seanceService.getSchedule(1L, 1L, firstDay);
+
+        assertThat(schedule.days()).isEmpty();
+        assertThat(schedule.selectedDay()).isNull();
+        assertThat(schedule.seances()).isEmpty();
     }
 
 

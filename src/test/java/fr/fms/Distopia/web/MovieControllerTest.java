@@ -331,33 +331,105 @@ class MovieControllerTest {
 
     //-----------------------tests for movieDetail()----------------------
 
+    private Cinema cinemaNamed(Long id, String name) {
+        Cinema c = new Cinema();
+        c.setId(id);
+        c.setName(name);
+        return c;
+    }
+
     @Test
     @DisplayName("movieDetail() - returns 'movie-detail' view")
     void movieDetail_ShouldReturnMovieDetailView(){
-        Page<Seance> seancePage = Page.empty();
         when(movieService.getById(1L)).thenReturn(movie);
-        when(seanceService.getUpcomingSeances(1L, 0, 10)).thenReturn(seancePage);
+        when(seanceService.getCinemasWithUpcomingSeances(1L)).thenReturn(List.of());
 
-        String view = movieController.movieDetail(1L,0, model);
+        String view = movieController.movieDetail(1L, null, null, model);
 
         assertThat(view).isEqualTo("movie-detail");
     }
 
     @Test
-    @DisplayName("movieDetail() - adds movie, seancePage and currentPage to model")
-    void movieDetail_ShouldAddMovieAndUpcomingSeancesToModel(){
+    @DisplayName("movieDetail() - redirects to movies when the movie is deleted")
+    void movieDetail_ShouldRedirectToMoviesWhenMovieIsDeleted(){
+        movie.setDeleted(true);
+        when(movieService.getById(1L)).thenReturn(movie);
+
+        String view = movieController.movieDetail(1L, null, null, model);
+
+        assertThat(view).isEqualTo("redirect:/movies");
+        verifyNoInteractions(seanceService);
+    }
+
+    @Test
+    @DisplayName("movieDetail() - adds the cinemas and the schedule of the first cinema when none is requested")
+    void movieDetail_ShouldAddScheduleOfFirstCinemaWhenNoCinemaIsRequested(){
+        Cinema first = cinemaNamed(1L, "Alpha");
+        Cinema second = cinemaNamed(2L, "Zénith");
         Seance seance = new Seance();
         seance.setId(1L);
-        Page<Seance> seancePage = new PageImpl<>(List.of(seance));
+        LocalDate day = LocalDate.of(2026, 12, 3);
+        SeanceService.Schedule schedule = new SeanceService.Schedule(List.of(day), day, List.of(seance));
 
         when(movieService.getById(1L)).thenReturn(movie);
-        when(seanceService.getUpcomingSeances(1L, 0, 10)).thenReturn(seancePage);
+        when(seanceService.getCinemasWithUpcomingSeances(1L)).thenReturn(List.of(first, second));
+        when(seanceService.getSchedule(1L, 1L, null)).thenReturn(schedule);
 
-        movieController.movieDetail(1L,0,model);
+        movieController.movieDetail(1L, null, null, model);
 
         verify(model).addAttribute("movie", movie);
-        verify(model).addAttribute("seancePage", seancePage);
-        verify(model).addAttribute("currentPage", 0);
+        verify(model).addAttribute("cinemas", List.of(first, second));
+        verify(model).addAttribute("cinema", first);
+        verify(model).addAttribute("days", List.of(day));
+        verify(model).addAttribute("selectedDay", day);
+        verify(model).addAttribute("seances", List.of(seance));
+    }
+
+    @Test
+    @DisplayName("movieDetail() - uses the requested cinema and day")
+    void movieDetail_ShouldUseRequestedCinemaAndDay(){
+        Cinema first = cinemaNamed(1L, "Alpha");
+        Cinema second = cinemaNamed(2L, "Zénith");
+        LocalDate day = LocalDate.of(2026, 12, 4);
+
+        when(movieService.getById(1L)).thenReturn(movie);
+        when(seanceService.getCinemasWithUpcomingSeances(1L)).thenReturn(List.of(first, second));
+        when(seanceService.getSchedule(1L, 2L, day))
+                .thenReturn(new SeanceService.Schedule(List.of(day), day, List.of()));
+
+        movieController.movieDetail(1L, 2L, day, model);
+
+        verify(model).addAttribute("cinema", second);
+        verify(seanceService).getSchedule(1L, 2L, day);
+    }
+
+    @Test
+    @DisplayName("movieDetail() - falls back to the first cinema when the requested one does not show the movie")
+    void movieDetail_ShouldFallBackToFirstCinemaWhenRequestedCinemaDoesNotShowTheMovie(){
+        Cinema first = cinemaNamed(1L, "Alpha");
+
+        when(movieService.getById(1L)).thenReturn(movie);
+        when(seanceService.getCinemasWithUpcomingSeances(1L)).thenReturn(List.of(first));
+        when(seanceService.getSchedule(1L, 1L, null))
+                .thenReturn(new SeanceService.Schedule(List.of(), null, List.of()));
+
+        movieController.movieDetail(1L, 99L, null, model);
+
+        verify(model).addAttribute("cinema", first);
+        verify(seanceService).getSchedule(1L, 1L, null);
+    }
+
+    @Test
+    @DisplayName("movieDetail() - adds no cinema and no schedule when the movie has no upcoming seance")
+    void movieDetail_ShouldAddNoScheduleWhenMovieHasNoUpcomingSeance(){
+        when(movieService.getById(1L)).thenReturn(movie);
+        when(seanceService.getCinemasWithUpcomingSeances(1L)).thenReturn(List.of());
+
+        movieController.movieDetail(1L, null, null, model);
+
+        verify(model).addAttribute("cinema", null);
+        verify(seanceService, never()).getSchedule(any(), any(), any());
+        verify(model, never()).addAttribute(eq("days"), any());
     }
 
     @Test
@@ -367,10 +439,10 @@ class MovieControllerTest {
         List<String> gallery = List.of("/a.jpg", "/b.jpg");
 
         when(movieService.getById(1L)).thenReturn(movie);
-        when(seanceService.getUpcomingSeances(1L, 0, 10)).thenReturn(Page.empty());
+        when(seanceService.getCinemasWithUpcomingSeances(1L)).thenReturn(List.of());
         when(tmdbClient.getBackdropPaths(100L, 5)).thenReturn(gallery);
 
-        movieController.movieDetail(1L, 0, model);
+        movieController.movieDetail(1L, null, null, model);
 
         verify(model).addAttribute("gallery", gallery);
         verify(model).addAttribute("galleryThumbBase", TmdbClient.GALLERY_THUMB_BASE);
@@ -381,9 +453,9 @@ class MovieControllerTest {
     @DisplayName("movieDetail() - adds an empty gallery without calling tmdb when the movie is not linked to tmdb")
     void movieDetail_ShouldAddEmptyGalleryWithoutCallingTmdbWhenMovieIsNotLinkedToTmdb(){
         when(movieService.getById(1L)).thenReturn(movie);
-        when(seanceService.getUpcomingSeances(1L, 0, 10)).thenReturn(Page.empty());
+        when(seanceService.getCinemasWithUpcomingSeances(1L)).thenReturn(List.of());
 
-        movieController.movieDetail(1L, 0, model);
+        movieController.movieDetail(1L, null, null, model);
 
         verify(model).addAttribute("gallery", List.of());
         verify(tmdbClient, never()).getBackdropPaths(any(), anyInt());
