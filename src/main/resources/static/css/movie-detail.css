@@ -88,8 +88,26 @@
             "poster gallery  seances";
     }
 
-    .movie-gallery {
+    .movie-seances {
+        align-self: stretch;
+    }
+
+    .movie-layout .movie-gallery {
+        display: flex;
+        flex-direction: column;
+        align-self: stretch;
         margin-top: 0;
+    }
+
+    .movie-layout .gallery-grid--mosaic {
+        flex: 1 1 auto;
+        max-height: 24rem;
+    }
+
+    .movie-layout .gallery-grid--mosaic .gallery-item {
+        align-self: stretch;
+        justify-self: stretch;
+        min-width: 0;
     }
 }
 
