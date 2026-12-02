@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.web.client.RestClientException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 
@@ -172,6 +173,92 @@ class SeanceGeneratorServiceTest {
 
         assertThat(result.errors()).isEmpty();
         assertThat(result.hasErrors()).isFalse();
+    }
+
+    //-------------------tests for the trailer refresh of importAndGenerate()------------------
+    private static final String FRENCH_TRAILER = "https://www.youtube.com/embed/fr123";
+
+    /**
+     * Prepares a run of importAndGenerate() where the TMDB movie "Inception" already exists locally
+     * (linked to the only cinema), so that nothing is imported and only the trailer refresh is observable
+     *
+     * @param trailerUrl the trailer currently stored for the existing movie
+     */
+    private void prepareRunWithExistingMovie(String trailerUrl) {
+        movie.setTmdbId(1L);
+        movie.setTrailerUrl(trailerUrl);
+        movie.setCinemas(Set.of(cinema));
+
+        when(cinemaService.getAll()).thenReturn(List.of(cinema));
+        when(tmdbClient.getNowPlaying()).thenReturn(List.of(tmdbMovieDto));
+        when(movieService.getAllActive()).thenReturn(List.of(movie));
+        when(movieService.findByTmdbId(1L)).thenReturn(Optional.of(movie));
+        when(seanceService.getExistingForGeneration(eq(1L), eq(1L), any(LocalDateTime.class),
+                any(LocalDateTime.class))).thenReturn(List.of());
+    }
+
+    @Test
+    @DisplayName("importAndGenerate() - updates the trailer of an existing movie when tmdb returns a different one")
+    void importAndGenerate_ShouldUpdateTrailerOfExistingMovieWhenTmdbReturnsDifferentOne() {
+        prepareRunWithExistingMovie("https://www.youtube.com/embed/en456");
+        when(tmdbClient.getTrailerUrl(1L)).thenReturn(FRENCH_TRAILER);
+
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
+
+        assertThat(result.trailersUpdated()).isEqualTo(1);
+        assertThat(result.moviesImported()).isZero();
+        verify(movieService).save(eq(1L), eq(1L), eq("Inception"), any(), anyInt(), any(), any(),
+                eq(FRENCH_TRAILER), isNull(), any());
+    }
+
+    @Test
+    @DisplayName("importAndGenerate() - does not save the movie when its trailer is already up to date")
+    void importAndGenerate_ShouldNotSaveMovieWhenTrailerIsAlreadyUpToDate() {
+        prepareRunWithExistingMovie(FRENCH_TRAILER);
+        when(tmdbClient.getTrailerUrl(1L)).thenReturn(FRENCH_TRAILER);
+
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
+
+        assertThat(result.trailersUpdated()).isZero();
+        verify(movieService, never()).save(any(), any(), any(), any(), anyInt(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("importAndGenerate() - keeps the current trailer when tmdb has no trailer")
+    void importAndGenerate_ShouldKeepCurrentTrailerWhenTmdbHasNoTrailer() {
+        prepareRunWithExistingMovie("https://www.youtube.com/embed/custom");
+        when(tmdbClient.getTrailerUrl(1L)).thenReturn(null);
+
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
+
+        assertThat(result.trailersUpdated()).isZero();
+        verify(movieService, never()).save(any(), any(), any(), any(), anyInt(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("importAndGenerate() - keeps going without error when tmdb cannot be reached for a trailer")
+    void importAndGenerate_ShouldKeepGoingWhenTmdbCannotBeReachedForTrailer() {
+        prepareRunWithExistingMovie("https://www.youtube.com/embed/en456");
+        when(tmdbClient.getTrailerUrl(1L)).thenThrow(new RestClientException("timeout"));
+
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
+
+        assertThat(result.trailersUpdated()).isZero();
+        assertThat(result.errors()).isEmpty();
+        assertThat(result.seancesCreated()).isEqualTo(21);
+        verify(movieService, never()).save(any(), any(), any(), any(), anyInt(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("importAndGenerate() - does not refresh the trailer of a movie that is not linked to tmdb")
+    void importAndGenerate_ShouldNotRefreshTrailerOfMovieNotLinkedToTmdb() {
+        prepareRunWithExistingMovie("https://www.youtube.com/embed/custom");
+        movie.setTmdbId(null);
+
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
+
+        assertThat(result.trailersUpdated()).isZero();
+        verify(tmdbClient, never()).getTrailerUrl(any());
     }
 
     //-------------------tests for generateSeancesForMovieAndCinema()------------------

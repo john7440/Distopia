@@ -85,7 +85,7 @@ public class SeanceGeneratorService {
         logger.info("TMDB import and seance generation completed: {} movies imported, {} seances created, {} errors",
                 moviesImported, seancesCreated, errors.size());
 
-        return new GeneratorResult(moviesImported, seancesCreated, errors);
+        return new GeneratorResult(moviesImported, seancesCreated,trailersUpdated, errors);
     }
 
     // -------étape 0 - mise à jour des bandes-annonces des films déjà importés ----------------------

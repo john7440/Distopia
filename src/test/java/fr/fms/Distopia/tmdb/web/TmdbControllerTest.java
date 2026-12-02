@@ -246,6 +246,34 @@ class TmdbControllerTest {
     }
 
     @Test
+    @DisplayName("generateNowPlaying() - mentions the updated trailers in the success message")
+    void generateNowPlaying_ShouldMentionUpdatedTrailersInSuccessMessage() {
+        SeanceGeneratorService.GeneratorResult result = new SeanceGeneratorService.GeneratorResult(
+                2, 42, 5, List.of());
+
+        when(seanceGeneratorService.importAndGenerate()).thenReturn(result);
+
+        tmdbController.generateNowPlaying(redirectAttributes);
+
+        verify(redirectAttributes).addFlashAttribute("message",
+                "2 films importés et 42 séances générées sur 7 jours, 5 bandes-annonces mises à jour");
+    }
+
+    @Test
+    @DisplayName("generateNowPlaying() - uses the singular when a single trailer is updated")
+    void generateNowPlaying_ShouldUseSingularWhenSingleTrailerUpdated() {
+        SeanceGeneratorService.GeneratorResult result = new SeanceGeneratorService.GeneratorResult(
+                0, 21, 1, List.of());
+
+        when(seanceGeneratorService.importAndGenerate()).thenReturn(result);
+
+        tmdbController.generateNowPlaying(redirectAttributes);
+
+        verify(redirectAttributes).addFlashAttribute("message",
+                "0 films importés et 21 séances générées sur 7 jours, 1 bande-annonce mise à jour");
+    }
+
+    @Test
     @DisplayName("generateNowPlaying() - adds warning message when generation has errors")
     void generateNowPlaying_ShouldAddWarningMessageWhenGenerationHasErrors() {
         SeanceGeneratorService.GeneratorResult result = new SeanceGeneratorService.GeneratorResult(
