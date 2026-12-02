@@ -74,149 +74,117 @@
                 </p>
             </div>
 
-            <!-- prochaines séances -->
+            <!-- prochaines séances : un cinéma et un jour à la fois -->
             <section id="seances" class="movie-seances" aria-labelledby="seancesTitle">
                 <h2 id="seancesTitle" class="h4 fw-bold mb-3">
                     <i class="bi bi-calendar3" aria-hidden="true"></i> Prochaines séances
                 </h2>
 
-                <div th:if="${seancePage.isEmpty()}" class="seance-empty">
+                <div th:if="${cinema == null}" class="seance-empty">
                     <i class="bi bi-calendar-x" aria-hidden="true"></i>
                     Aucune séance à venir pour ce film
                 </div>
 
-                <div th:unless="${seancePage.isEmpty()}">
+                <th:block th:unless="${cinema == null}"
+                          th:with="selectedIso=${#temporals.format(selectedDay, 'yyyy-MM-dd')}">
 
-                    <div class="seance-list">
-                        <!-- les séances sont groupées par cinéma -->
-                        <th:block th:each="seance, iter : ${seancePage.content}">
+                    <!-- choix du cinéma : une liste quand le film passe dans plusieurs cinémas -->
+                    <form th:if="${#lists.size(cinemas) > 1}" id="seanceFilters"
+                          th:action="@{/movie}" method="get" class="seance-filters">
+                        <input type="hidden" name="id" th:value="${movie.id}">
+                        <input type="hidden" name="date" th:value="${selectedIso}">
+                        <label for="seanceCinema" class="form-label fw-semibold">Cinéma</label>
+                        <select id="seanceCinema" name="cinemaId" class="form-select">
+                            <option th:each="c : ${cinemas}"
+                                    th:value="${c.id}"
+                                    th:selected="${c.id == cinema.id}"
+                                    th:text="${c.town != null ? c.name + ' – ' + c.town.name : c.name}">
+                                Cinéma – Ville
+                            </option>
+                        </select>
+                        <noscript>
+                            <button type="submit" class="btn btn-outline-primary btn-sm mt-2">Afficher</button>
+                        </noscript>
+                    </form>
 
-                            <div th:if="${iter.first or seancePage.content[__${iter.index - 1}__].cinema.id != seance.cinema.id}"
-                                 class="seance-cinema">
-                                <i class="bi bi-geo-alt-fill text-primary" aria-hidden="true"></i>
-                                <h3 class="h6 fw-bold mb-0" th:text="${seance.cinema.name}">Cinéma</h3>
-                                <span class="small text-body-secondary" th:text="${seance.cinema.address}"></span>
-                            </div>
+                    <p th:if="${#lists.size(cinemas) == 1}" class="seance-cinema-name">
+                        <i class="bi bi-geo-alt-fill text-primary" aria-hidden="true"></i>
+                        <span class="fw-bold" th:text="${cinema.name}">Cinéma</span>
+                    </p>
+                    <p class="seance-cinema-address">
+                        <i class="bi bi-geo-alt-fill" aria-hidden="true"
+                           th:if="${#lists.size(cinemas) > 1}"></i>
+                        <span th:text="${cinema.address}">1 rue du Test, 75001 Paris</span>
+                    </p>
 
-                            <article class="seance-item">
-                                <div class="seance-item-top">
-                                    <div>
-                                        <span class="seance-hour"
-                                              th:text="${#temporals.format(seance.dateTime, 'HH:mm')}">20:30</span>
-                                        <span class="seance-date"
-                                              th:text="${#temporals.format(seance.dateTime, 'dd/MM/yyyy')}">03/12/2026</span>
-                                    </div>
-                                    <span class="seance-price"
-                                          th:text="${#numbers.formatDecimal(seance.price, 1, 2)} + ' €'">9.50 €</span>
-                                </div>
-
-                                <div class="seance-seats">
-                                    <span th:if="${seance.availableSeats > 0}"
-                                          class="text-success-emphasis"
-                                          th:text="${seance.availableSeats == 1 ? '1 place restante' : seance.availableSeats + ' places restantes'}">
-                                        12 places restantes
-                                    </span>
-                                    <span th:if="${seance.availableSeats == 0}"
-                                          class="fw-semibold text-danger-emphasis">Complet</span>
-                                </div>
-
-                                <!-- bouton réserver -->
-                                <div class="seance-action" th:if="${seance.availableSeats > 0}">
-                                    <form sec:authorize="isAuthenticated()"
-                                          th:action="@{/reserve}" method="post" class="seance-form">
-                                        <input type="hidden" th:name="${_csrf.parameterName}"
-                                               th:value="${_csrf.token}">
-                                        <input type="hidden" name="seanceId" th:value="${seance.id}">
-                                        <label th:for="'seats-' + ${seance.id}" class="visually-hidden"
-                                               th:text="'Nombre de places pour la séance du ' + ${#temporals.format(seance.dateTime, 'dd/MM/yyyy')} + ' à ' + ${#temporals.format(seance.dateTime, 'HH:mm')}">
-                                            Nombre de places
-                                        </label>
-                                        <input th:id="'seats-' + ${seance.id}" type="number" name="quantity"
-                                               class="form-control form-control-sm"
-                                               value="1" min="1" th:max="${seance.availableSeats}">
-                                        <button type="submit" class="btn btn-primary btn-sm">
-                                            <i class="bi bi-ticket-perforated" aria-hidden="true"></i> Réserver
-                                        </button>
-                                    </form>
-
-                                    <a sec:authorize="!isAuthenticated()"
-                                       th:href="@{/login(redirect=${'/movie?id=' + movie.id})}"
-                                       class="btn btn-outline-primary btn-sm w-100">
-                                        <i class="bi bi-person-circle" aria-hidden="true"></i> Connexion pour réserver
-                                    </a>
-                                </div>
-                            </article>
-                        </th:block>
-                    </div>
-
-                    <nav th:if="${seancePage.totalPages > 1}" id="seancePagination" class="mt-4"
-                         aria-label="Pages des séances">
-                        <ul class="pagination pagination-sm justify-content-center flex-wrap mb-0">
-
-                            <!-- first page -->
-                            <li class="page-item"
-                                th:classappend="${currentPage == 0} ? 'disabled'">
-                                <a class="page-link" aria-label="Première page"
-                                   th:href="@{/movie(id=${movie.id}, page=0)}">«</a>
+                    <!-- choix du jour -->
+                    <nav id="seanceDays" class="seance-days" aria-label="Choisir un jour">
+                        <ul class="seance-days-list">
+                            <li th:each="d : ${days}">
+                                <a class="seance-day"
+                                   th:classappend="${d == selectedDay} ? 'active'"
+                                   th:attr="aria-current=${d == selectedDay ? 'date' : null}"
+                                   th:href="@{/movie(id=${movie.id}, cinemaId=${cinema.id}, date=${#temporals.format(d, 'yyyy-MM-dd')})} + '#seances'">
+                                    <span class="seance-day-name"
+                                          th:text="${d == #temporals.createToday() ? 'Aujourd’hui' : (d == #temporals.createToday().plusDays(1) ? 'Demain' : #temporals.format(d, 'EEE', #locale.FRENCH))}">mer.</span>
+                                    <span class="seance-day-date"
+                                          th:text="${#temporals.format(d, 'd MMM', #locale.FRENCH)}">2 déc.</span>
+                                </a>
                             </li>
-
-                            <!-- previous -->
-                            <li class="page-item"
-                                th:classappend="${currentPage == 0} ? 'disabled'">
-                                <a class="page-link" aria-label="Page précédente"
-                                   th:href="@{/movie(id=${movie.id}, page=${currentPage - 1})}">‹</a>
-                            </li>
-
-                            <!-- start -->
-                            <li th:if="${currentPage > 3}" class="page-item">
-                                <a class="page-link"
-                                   th:href="@{/movie(id=${movie.id}, page=0)}">1</a>
-                            </li>
-
-                            <li th:if="${currentPage > 4}" class="page-item disabled">
-                                <span class="page-link">...</span>
-                            </li>
-
-                            <li th:each="i : ${#numbers.sequence(
-                                    currentPage > 2 ? currentPage - 2 : 0,
-                                    currentPage + 2 < seancePage.totalPages - 1 ?
-                                    currentPage + 2 :
-                                    seancePage.totalPages - 1)}"
-                                class="page-item"
-                                th:classappend="${i == currentPage} ? 'active'">
-                                <a class="page-link"
-                                   th:text="${i + 1}"
-                                   th:href="@{/movie(id=${movie.id}, page=${i})}"></a>
-                            </li>
-
-                            <!-- end -->
-                            <li th:if="${currentPage < seancePage.totalPages - 5}" class="page-item disabled">
-                                <span class="page-link">...</span>
-                            </li>
-
-                            <li th:if="${currentPage < seancePage.totalPages - 4}" class="page-item">
-                                <a class="page-link"
-                                   th:text="${seancePage.totalPages}"
-                                   th:href="@{/movie(id=${movie.id}, page=${seancePage.totalPages - 1})}"></a>
-                            </li>
-
-                            <!-- next -->
-                            <li class="page-item"
-                                th:classappend="${currentPage >= seancePage.totalPages - 1} ? 'disabled'">
-                                <a class="page-link" aria-label="Page suivante"
-                                   th:href="@{/movie(id=${movie.id}, page=${currentPage + 1})}">›</a>
-                            </li>
-
-                            <!-- last page -->
-                            <li class="page-item"
-                                th:classappend="${currentPage >= seancePage.totalPages - 1} ? 'disabled'">
-                                <a class="page-link" aria-label="Dernière page"
-                                   th:href="@{/movie(id=${movie.id}, page=${seancePage.totalPages - 1})}">»</a>
-                            </li>
-
                         </ul>
                     </nav>
-                </div>
+
+                    <h3 class="seance-day-title"
+                        th:text="${#temporals.format(selectedDay, 'EEEE d MMMM', #locale.FRENCH)}">mercredi 2 décembre</h3>
+
+                    <!-- séances du jour, triées par heure -->
+                    <div class="seance-list">
+                        <article class="seance-item" th:each="seance : ${seances}">
+                            <div class="seance-item-top">
+                                <span class="seance-hour"
+                                      th:text="${#temporals.format(seance.dateTime, 'HH:mm')}">20:30</span>
+                                <span class="seance-price"
+                                      th:text="${#numbers.formatDecimal(seance.price, 1, 2)} + ' €'">9.50 €</span>
+                            </div>
+
+                            <div class="seance-seats">
+                                <span th:if="${seance.availableSeats > 0}"
+                                      class="text-success-emphasis"
+                                      th:text="${seance.availableSeats == 1 ? '1 place restante' : seance.availableSeats + ' places restantes'}">
+                                    12 places restantes
+                                </span>
+                                <span th:if="${seance.availableSeats == 0}"
+                                      class="fw-semibold text-danger-emphasis">Complet</span>
+                            </div>
+
+                            <!-- bouton réserver -->
+                            <div class="seance-action" th:if="${seance.availableSeats > 0}">
+                                <form sec:authorize="isAuthenticated()"
+                                      th:action="@{/reserve}" method="post" class="seance-form">
+                                    <input type="hidden" th:name="${_csrf.parameterName}"
+                                           th:value="${_csrf.token}">
+                                    <input type="hidden" name="seanceId" th:value="${seance.id}">
+                                    <label th:for="'seats-' + ${seance.id}" class="visually-hidden"
+                                           th:text="'Nombre de places pour la séance de ' + ${#temporals.format(seance.dateTime, 'HH:mm')}">
+                                        Nombre de places
+                                    </label>
+                                    <input th:id="'seats-' + ${seance.id}" type="number" name="quantity"
+                                           class="form-control form-control-sm"
+                                           value="1" min="1" th:max="${seance.availableSeats}">
+                                    <button type="submit" class="btn btn-primary btn-sm">
+                                        <i class="bi bi-ticket-perforated" aria-hidden="true"></i> Réserver
+                                    </button>
+                                </form>
+
+                                <a sec:authorize="!isAuthenticated()"
+                                   th:href="@{/login(redirect=${'/movie?id=' + movie.id})}"
+                                   class="btn btn-outline-primary btn-sm w-100">
+                                    <i class="bi bi-person-circle" aria-hidden="true"></i> Connexion pour réserver
+                                </a>
+                            </div>
+                        </article>
+                    </div>
+                </th:block>
             </section>
 
             <!-- galerie d'images -->

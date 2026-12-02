@@ -159,10 +159,109 @@
 
 /* ----- Séances ----- */
 .movie-seances {
+    /* le lien « jour » ramène ici : la barre de navigation reste collée en haut */
+    scroll-margin-top: 5rem;
     padding: 1.25rem;
     border: 1px solid var(--bs-border-color);
     border-radius: 1.25rem;
     background: var(--dp-surface);
+}
+
+/* choix du cinéma */
+.seance-filters {
+    margin-bottom: .5rem;
+}
+
+.seance-cinema-name {
+    margin-bottom: .1rem;
+}
+
+.seance-cinema-address {
+    margin-bottom: 1rem;
+    color: var(--bs-secondary-color);
+    font-size: .9rem;
+}
+
+/* choix du jour : une rangée qui défile en largeur quand elle ne tient pas */
+.seance-days-list {
+    position: relative;
+    display: flex;
+    gap: .5rem;
+    margin: 0 0 1.25rem;
+    padding: .25rem;
+    overflow-x: auto;
+    list-style: none;
+    scroll-snap-type: x proximity;
+}
+
+.seance-days-list > li {
+    flex: 1 0 auto;
+    scroll-snap-align: start;
+}
+
+.seance-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 4.5rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .9rem;
+    background: var(--dp-surface-2);
+    color: var(--bs-body-color);
+    line-height: 1.25;
+    text-decoration: none;
+    transition: background-color .2s ease, border-color .2s ease;
+}
+
+.seance-day-name {
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+/* première lettre en majuscule seulement : les noms de mois français n'en prennent pas */
+.seance-day-name::first-letter,
+.seance-day-title::first-letter {
+    text-transform: uppercase;
+}
+
+.seance-day-date {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.seance-day:hover {
+    border-color: var(--dp-accent);
+    color: var(--bs-body-color);
+}
+
+.seance-day.active {
+    border-color: var(--dp-accent);
+    background: var(--dp-accent);
+    color: #fff;
+}
+
+/* mobile : trois jours et demi sont visibles, la moitié de pastille montre que la rangée défile */
+@media (max-width: 575.98px) {
+    .seance-days-list > li {
+        flex: 0 0 calc((100% - 1.5rem) / 3.5);
+    }
+
+    .seance-day {
+        min-width: 0;
+        padding-inline: .25rem;
+    }
+}
+
+.seance-day:focus-visible {
+    outline: 3px solid var(--dp-accent-text);
+    outline-offset: 2px;
+}
+
+.seance-day-title {
+    margin: 0 0 .75rem;
+    font-size: 1rem;
+    font-weight: 700;
 }
 
 /* une colonne dans le panneau de droite, plusieurs quand il occupe toute la largeur */
@@ -170,20 +269,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
     gap: .75rem;
-}
-
-/* le nom du cinéma sépare les groupes : il occupe toute la ligne */
-.seance-cinema {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: .15rem .6rem;
-    grid-column: 1 / -1;
-    margin-top: .75rem;
-}
-
-.seance-cinema:first-child {
-    margin-top: 0;
 }
 
 .seance-item {
@@ -257,7 +342,7 @@
     grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
 }
 
-/* les miniatures garde le format 16:9 des images */
+/* chaque miniature garde le format 16:9 des images ; l'image est posée dans le cadre */
 .gallery-item {
     position: relative;
     overflow: hidden;
@@ -288,7 +373,7 @@
     outline-offset: 3px;
 }
 
-/* mosaïque*/
+/* mosaïque (5 images) : la première est en grand, les quatre autres autour */
 .gallery-grid--mosaic .gallery-item:first-child {
     grid-column: 1 / -1;
 }
@@ -298,6 +383,7 @@
         grid-template-columns: repeat(4, 1fr);
     }
 
+    /* la grande image n'a pas de hauteur propre : elle occupe celle des deux rangées de petites */
     .gallery-grid--mosaic .gallery-item:first-child {
         grid-column: span 2;
         grid-row: span 2;
@@ -346,7 +432,8 @@
 
 @media (prefers-reduced-motion: reduce) {
     .gallery-item img,
-    .gallery-nav {
+    .gallery-nav,
+    .seance-day {
         transition: none;
     }
 
