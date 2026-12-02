@@ -189,6 +189,15 @@ main:focus {
     border-color: var(--dp-accent);
 }
 
+.pagination {
+    --bs-pagination-color: var(--dp-accent-text);
+    --bs-pagination-hover-color: var(--dp-accent-text);
+    --bs-pagination-focus-color: var(--dp-accent-text);
+    --bs-pagination-focus-box-shadow: 0 0 0 .25rem rgba(var(--dp-accent-rgb), .25);
+    --bs-pagination-active-bg: var(--dp-accent);
+    --bs-pagination-active-border-color: var(--dp-accent);
+}
+
 .navbar {
     --bs-navbar-color: var(--bs-secondary-color);
     --bs-navbar-hover-color: var(--bs-body-color);
