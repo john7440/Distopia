@@ -280,6 +280,55 @@ class TmdbClientTest {
         assertThat(tmdbClient.getTrailerUrl(1L)).isEqualTo("https://www.youtube.com/embed/youtube123");
     }
 
+    private TmdbVideoDto video(String key, String site, String type, String language) {
+        TmdbVideoDto video = new TmdbVideoDto();
+        video.setKey(key);
+        video.setSite(site);
+        video.setType(type);
+        video.setLanguage(language);
+        return video;
+    }
+
+    @Test
+    @DisplayName("getTrailerUrl() - asks tmdb for French videos and prefers the French trailer")
+    void getTrailerUrl_ShouldPreferFrenchTrailer() {
+        TmdbVideosResponse response = new TmdbVideosResponse();
+        response.setResults(List.of(video("en123", "YouTube", "Trailer", "en"),
+                video("fr123", "YouTube", "Trailer", "fr")));
+
+        when(restTemplate.getForObject(contains("language=fr-FR"), eq(TmdbVideosResponse.class))).thenReturn(response);
+
+        assertThat(tmdbClient.getTrailerUrl(27205L)).isEqualTo("https://www.youtube.com/embed/fr123");
+        verify(restTemplate, times(1)).getForObject(anyString(), eq(TmdbVideosResponse.class));
+    }
+
+    @Test
+    @DisplayName("getTrailerUrl() - falls back to the default trailer when there is no French trailer")
+    void getTrailerUrl_ShouldFallBackToDefaultTrailerWhenThereIsNoFrenchTrailer() {
+        TmdbVideosResponse french = new TmdbVideosResponse();
+        french.setResults(List.of(video("en123", "YouTube", "Trailer", "en"),
+                video("fr456", "YouTube", "Teaser", "fr")));
+
+        TmdbVideosResponse fallback = new TmdbVideosResponse();
+        fallback.setResults(List.of(video("us789", "YouTube", "Trailer", "en")));
+
+        when(restTemplate.getForObject(contains("language=fr-FR"), eq(TmdbVideosResponse.class))).thenReturn(french);
+        when(restTemplate.getForObject(argThat((String url) -> !url.contains("language=")), eq(TmdbVideosResponse.class))).thenReturn(fallback);
+
+        assertThat(tmdbClient.getTrailerUrl(27205L)).isEqualTo("https://www.youtube.com/embed/us789");
+    }
+
+    @Test
+    @DisplayName("TmdbVideoDto - maps the iso_639_1 field to the language")
+    void tmdbVideoDto_ShouldMapIso639ToLanguage() throws Exception {
+        String json = "{\"key\":\"abc\",\"site\":\"YouTube\",\"type\":\"Trailer\",\"iso_639_1\":\"fr\",\"iso_3166_1\":\"FR\"}";
+
+        TmdbVideoDto video = new com.fasterxml.jackson.databind.ObjectMapper().readValue(json, TmdbVideoDto.class);
+
+        assertThat(video.getLanguage()).isEqualTo("fr");
+        assertThat(video.getKey()).isEqualTo("abc");
+    }
+
     //------------------------tests for getNowPlaying()------------------------
     @Test
     @DisplayName("getNowPlaying() - returns movies when response exists")

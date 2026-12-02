@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Client responsible for communicating with the TMDB API
@@ -105,7 +106,10 @@ public class TmdbClient {
      * Retrieves the YouTube trailer URL for a TMDB movie
      * <p>
      * The method calls the TMDB videos endpoint and searches for
-     * the first video where the site is YouTube and the type is Trailer
+     * the first video where the site is YouTube and the type is Trailer.
+     * A French trailer is preferred: TMDB is first asked for French videos
+     * (without a language, it answers in English). When the movie has no French trailer,
+     * the default (English) trailer is used instead
      *
      * @param tmdbId the TMDB movie identifier
      * @return the embeddable YouTube trailer URL, or null if no trailer is found /API key not configured
@@ -114,16 +118,28 @@ public class TmdbClient {
         if (!isConfigured()) {
             return null;
         }
-        String url = BASE_URL + "movie/" + tmdbId + "/videos?api_key=" + apiKey;
+        String baseUrl = BASE_URL + "movie/" + tmdbId + "/videos?api_key=" + apiKey;
+
+        return findYoutubeTrailer(baseUrl + "&language=fr-FR", true).or(() -> findYoutubeTrailer(baseUrl, false)).orElse(null);
+    }
+
+    /**
+     * Looks for a YouTube trailer in the videos returned by TMDB for the given URL
+     *
+     * @param url        the TMDB videos URL
+     * @param frenchOnly true to keep only the trailers whose language is French
+     * @return the embeddable YouTube trailer URL, or empty when there is none
+     */
+    private Optional<String> findYoutubeTrailer(String url, boolean frenchOnly) {
         TmdbVideosResponse response = restTemplate.getForObject(url, TmdbVideosResponse.class);
-        if (response == null || response.getResults() == null){
-            return null;
+        if (response == null || response.getResults() == null) {
+            return Optional.empty();
         }
         return response.getResults().stream()
                 .filter(v -> "YouTube".equals(v.getSite()) && "Trailer".equals(v.getType()))
+                .filter(v -> !frenchOnly || "fr".equalsIgnoreCase(v.getLanguage()))
                 .findFirst()
-                .map(v -> "https://www.youtube.com/embed/" + v.getKey())
-                .orElse(null);
+                .map(v -> "https://www.youtube.com/embed/" + v.getKey());
     }
 
     //--------------Galerie d'images------------------------------
