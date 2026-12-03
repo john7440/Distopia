@@ -27,6 +27,8 @@ import java.util.Optional;
 @Service
 public class CinemaService {
 
+    private static final int PAGE_SIZE_PUBLIC = 12;
+
     private final CinemaRepository cinemaRepository;
     private final TownRepository townRepository;
 
@@ -65,7 +67,7 @@ public class CinemaService {
      * @return a paginated list of matching cinemas
      */
     public Page<Cinema> searchPublic(String keyword, Long townId, String department, int page) {
-        Pageable pageable = PageRequest.of(page, 9, Sort.by("name").ascending());
+        Pageable pageable = PageRequest.of(page, PAGE_SIZE_PUBLIC, Sort.by("name").ascending());
 
         boolean hasK = keyword != null && !keyword.isBlank();
         boolean hasTown= townId != null;

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -421,6 +422,20 @@ class CinemaServiceTest {
         cinemaService.searchPublic(null,1L, null, 0);
 
         verify(cinemaRepository).findByTownId(eq(1L), any(Pageable.class));
+    }
+
+    @Test
+    @DisplayName("searchPublic() - requests 12 cinemas per page so that every row of the grid is complete")
+    void searchPublic_ShouldRequestTwelveCinemasPerPage() {
+        when(cinemaRepository.findByTownId(eq(1L), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(cinema)));
+
+        cinemaService.searchPublic(null, 1L, null, 2);
+
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        verify(cinemaRepository).findByTownId(eq(1L), pageableCaptor.capture());
+        assertThat(pageableCaptor.getValue().getPageSize()).isEqualTo(12);
+        assertThat(pageableCaptor.getValue().getPageNumber()).isEqualTo(2);
     }
 
     @Test
