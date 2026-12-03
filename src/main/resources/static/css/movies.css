@@ -3,25 +3,28 @@
     --page-hero-image: url("../images/heroes/movies.jpg");
 }
 
-.movie-sort {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .75rem 1rem;
-}
-
-.movie-sort-label {
-    font-weight: 600;
-}
-
-.movie-sort-options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .5rem;
-}
-
+/* boutons de tri : jamais sur deux lignes ; sur mobile, ils se partagent toute la largeur */
 .movie-sort-options .btn {
-    border-radius: 999px;
+    white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+    .movie-sort-options {
+        display: flex;
+        width: 100%;
+    }
+
+    .movie-sort-options .btn {
+        flex: 1 1 0;
+        padding-inline: .5rem;
+    }
+}
+
+/* très petits écrans : on retire les icônes de tri pour garder les trois libellés lisibles */
+@media (max-width: 374.98px) {
+    .movie-sort-options .btn > .bi:first-child {
+        display: none;
+    }
 }
 
 .movie-card {
