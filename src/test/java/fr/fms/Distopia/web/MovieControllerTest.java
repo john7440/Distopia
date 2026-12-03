@@ -177,6 +177,18 @@ class MovieControllerTest {
         verify(model).addAttribute("dir", DEFAULT_DIR);
     }
 
+    @Test
+    @DisplayName("moviesByCinema() - falls back to the title when the sort field is unknown")
+    void moviesByCinema_ShouldFallBackToTitleWhenSortFieldIsUnknown() {
+        when(movieService.getAllActive(ascByTitle())).thenReturn(List.of(movie));
+
+        movieController.moviesByCinema(null, "password", "sideways", model);
+
+        verify(movieService).getAllActive(ascByTitle());
+        verify(model).addAttribute("sort", "title");
+        verify(model).addAttribute("dir", "asc");
+    }
+
     //-----------------------------tests for adminMovies()-------------------------
     @Test
     @DisplayName("adminMovies() - returns 'admin-movies' view for admin user")

@@ -22,6 +22,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Controller responsible for handling movie-related web requests,
@@ -54,6 +55,9 @@ public class MovieController {
     private static final String CINEMAS = "cinemas";
     private static final String CINEMA = "cinema";
 
+    /** Fields the public movie list can be sorted by: any other value falls back to the title */
+    private static final Set<String> PUBLIC_SORT_FIELDS = Set.of("title", "releaseDate", "duration");
+
     /** Number of images displayed in the gallery of a movie page */
     private static final int GALLERY_LIMIT = 5;
 
@@ -63,7 +67,7 @@ public class MovieController {
      * <p>
      * When a cinema is selected, only movies with at least one upcoming active seance
      * in that cinema are displayed, and the cinema is added to the model for the page header.
-     * Movies can also be sorted dynamically
+     * Movies can be sorted by title, release date or duration; any other sort field falls back to the title
      * @param cinemaId the selected cinema identifier
      * @param sort the sorting field
      * @param dir the sorting direction
@@ -75,18 +79,20 @@ public class MovieController {
                                  @RequestParam(defaultValue = "title") String sort,
                                  @RequestParam(defaultValue = "asc")String dir, Model model){
 
+        // un champ de tri inconnu (URL modifiée à la main) ferait échouer la requête : on revient au titre
+        String sortField = PUBLIC_SORT_FIELDS.contains(sort) ? sort : "title";
         Sort.Direction direction = dir.equalsIgnoreCase("desc") ? Sort.Direction.DESC : Sort.Direction.ASC;
-        Sort sortObj = Sort.by(direction, sort);
+        Sort sortObj = Sort.by(direction, sortField);
 
         if (cinemaId != null){
             model.addAttribute(MOVIES, movieService.getByCinemaWithUpcomingSeances(cinemaId, sortObj));
-            model.addAttribute("cinema", cinemaService.findById(cinemaId).orElse(null));
+            model.addAttribute(CINEMA, cinemaService.findById(cinemaId).orElse(null));
         } else {
             model.addAttribute(MOVIES, movieService.getAllActive(sortObj));
         }
         model.addAttribute("cinemaId", cinemaId);
-        model.addAttribute("sort", sort);
-        model.addAttribute("dir", dir);
+        model.addAttribute("sort", sortField);
+        model.addAttribute("dir", direction == Sort.Direction.DESC ? "desc" : "asc");
 
         return MOVIES;
     }
