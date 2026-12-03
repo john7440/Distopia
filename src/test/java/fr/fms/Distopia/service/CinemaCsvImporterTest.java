@@ -146,6 +146,29 @@ class CinemaCsvImporterTest {
     }
 
     @Test
+    @DisplayName("importFromCsv() - removes quotes around the website url")
+    void importFromCsv_ShouldRemoveQuotesAroundWebsiteUrl() throws ImportFailException {
+        String csv = """
+                name,address,website,latitude,longitude
+                Cinema Test,"10 avenue test, 40100 Dax",'https://www.cgrcinemas.fr',43.7,-1.0
+                """;
+        setCsvFile(csv);
+
+        Town town = new Town();
+        town.setName("Dax");
+
+        when(cinemaRepository.existsByNameAndAddress("Cinema Test", "10 avenue test, 40100 Dax")).thenReturn(false);
+        when(townRepository.findByName("Dax")).thenReturn(Optional.of(town));
+
+        cinemaCsvImporter.importFromCsv();
+
+        ArgumentCaptor<Cinema> cinemaCaptor = ArgumentCaptor.forClass(Cinema.class);
+
+        verify(cinemaRepository).save(cinemaCaptor.capture());
+        assertThat(cinemaCaptor.getValue().getWebsite()).isEqualTo("https://www.cgrcinemas.fr");
+    }
+
+    @Test
     @DisplayName("importFromCsv() - sets latitude and longitude to null when values are invalid")
     void importFromCsv_ShouldSetCoordinatesToNullWhenValuesAreInvalid() throws ImportFailException {
         String csv = """

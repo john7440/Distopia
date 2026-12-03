@@ -140,15 +140,18 @@ public class CinemaCsvImporter {
     /**
      * Extracts and cleans a website URL
      * <p>
-     * If the raw value contains a URL inside parentheses,
-     * only the URL part is returned
+     * If the raw value contains a URL inside parentheses, only the URL part is returned.
+     * Quotes around the value ('https://…' or "https://…") are removed: otherwise the browser
+     * treats the link as a relative path of the application
      * @param raw the raw website value
      * @return the cleaned URL, or null if the value is blank
      */
     private String cleanUrl(String raw) {
         if (raw == null || raw.isBlank()) return null;
         Matcher m = Pattern.compile("\\(([^)]+)\\)").matcher(raw);
-        return m.find() ? m.group(1) : raw;
+        String url = m.find() ? m.group(1) : raw;
+        url = url.strip().replaceAll("^['\"]+|['\"]+$", "").strip();
+        return url.isEmpty() ? null : url;
     }
 
     /**
