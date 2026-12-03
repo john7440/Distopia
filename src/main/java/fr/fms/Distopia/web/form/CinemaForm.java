@@ -41,6 +41,7 @@ public class CinemaForm {
      * The cinema website URL
      */
     @Size(max = 255, message = "L'URL du site web ne doit pas dépasser 255 caractères")
+    @Pattern(regexp = "^(https?://\\S+)?$", message = "L'URL du site web doit commencer par http:// ou https://")
     private String website;
 
     /**
