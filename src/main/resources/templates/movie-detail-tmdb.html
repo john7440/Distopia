@@ -20,17 +20,8 @@
             <i class="bi bi-arrow-left" aria-hidden="true"></i> Retour
         </a>
 
-        <!-- bande-annonce : en premier, quand le film en a une -->
-        <section th:if="${trailerUrl != null}"
-                 class="trailer-stage mb-4 mb-lg-5" aria-label="Bande-annonce">
-            <div class="ratio ratio-16x9 trailer-player">
-                <iframe th:src="${#strings.replace(trailerUrl, 'www.youtube.com', 'www.youtube-nocookie.com')}"
-                        th:title="'Bande-annonce de ' + ${tmdbMovie.title}"
-                        allowfullscreen
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture">
-                </iframe>
-            </div>
-        </section>
+        <!-- bande-annonce : en premier, quand le film en a une (YouTube n'est chargé qu'au clic) -->
+        <th:block th:replace="~{fragments/trailer-player :: trailer(${tmdbMovie.title}, ${trailerUrl}, ${#lists.isEmpty(gallery) ? null : backdropBase + gallery[0]})}"></th:block>
 
         <div class="movie-layout">
 

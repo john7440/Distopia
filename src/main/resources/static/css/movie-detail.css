@@ -27,6 +27,93 @@
     border: 0;
 }
 
+/* bande-annonce à la demande: image + bouton, YouTube n'est chargé qu'au clic */
+.trailer-facade {
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 50% 45%, #2a2a52, #0f1117 70%);
+}
+
+.trailer-facade-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: .55;
+}
+
+.trailer-play {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .45rem 1.4rem .45rem .45rem;
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    color: #14141f;
+    font-size: 1.05rem;
+    font-weight: 700;
+    box-shadow: 0 .75rem 2rem rgba(0, 0, 0, .45);
+    transition: transform .15s ease;
+}
+
+.trailer-play-icon {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--dp-accent);
+    color: #fff;
+    font-size: 1.75rem;
+}
+
+.trailer-play:hover {
+    transform: scale(1.04);
+}
+
+.trailer-play:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 4px;
+}
+
+@media (max-width: 575.98px) {
+    .trailer-play {
+        gap: .6rem;
+        font-size: .95rem;
+    }
+
+    .trailer-play-icon {
+        width: 2.5rem;
+        height: 2.5rem;
+        font-size: 1.4rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .trailer-play {
+        transition: none;
+    }
+
+    .trailer-play:hover {
+        transform: none;
+    }
+}
+
+.trailer-notice {
+    max-width: 64rem;
+    margin: .75rem auto 0;
+    color: #c4c7d4;
+    font-size: .8125rem;
+    text-align: center;
+}
+
+.trailer-notice a {
+    color: #fff;
+}
+
 /* ----- Mise en page : affiche | titre + synopsis + galerie | séances ----- */
 /* mobile : l'affiche est à côté du titre, le reste est empilé dessous */
 .movie-layout {
