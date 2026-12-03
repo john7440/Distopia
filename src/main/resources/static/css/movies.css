@@ -1,7 +1,6 @@
-/* image du bandeau de la page  */
+/* image panoramique du bandeau : l'écran est à droite, la gauche reste sombre pour le texte */
 .page-hero--movies {
-    --page-hero-image: url("../images/cinemas/fullroom.jpg");
-    --page-hero-position: right 30%;
+    --page-hero-image: url("../images/heroes/movies.jpg");
 }
 
 .movie-sort {
