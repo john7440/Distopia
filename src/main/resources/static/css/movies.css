@@ -1,3 +1,30 @@
+/* image du bandeau de la page  */
+.page-hero--movies {
+    --page-hero-image: url("../images/cinemas/fullroom.jpg");
+    --page-hero-position: right 30%;
+}
+
+.movie-sort {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1rem;
+}
+
+.movie-sort-label {
+    font-weight: 600;
+}
+
+.movie-sort-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.movie-sort-options .btn {
+    border-radius: 999px;
+}
+
 .movie-card {
      cursor: pointer;
      transition: transform 0.2s ease, box-shadow 0.2s ease;

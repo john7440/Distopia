@@ -62,7 +62,8 @@ public class MovieController {
      * Displays actives movies, optionally filtered by cinema
      * <p>
      * When a cinema is selected, only movies with at least one upcoming active seance
-     * in that cinema are displayed. Movies can also be sorted dynamically
+     * in that cinema are displayed, and the cinema is added to the model for the page header.
+     * Movies can also be sorted dynamically
      * @param cinemaId the selected cinema identifier
      * @param sort the sorting field
      * @param dir the sorting direction
@@ -79,6 +80,7 @@ public class MovieController {
 
         if (cinemaId != null){
             model.addAttribute(MOVIES, movieService.getByCinemaWithUpcomingSeances(cinemaId, sortObj));
+            model.addAttribute("cinema", cinemaService.findById(cinemaId).orElse(null));
         } else {
             model.addAttribute(MOVIES, movieService.getAllActive(sortObj));
         }

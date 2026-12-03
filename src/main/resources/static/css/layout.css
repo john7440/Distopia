@@ -271,6 +271,31 @@ main:focus {
     z-index: 1;
 }
 
+.page-hero-back {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin-bottom: 1.25rem;
+    padding: .35rem .85rem;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .08);
+    color: #fff;
+    font-size: .875rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.page-hero-back:hover {
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+}
+
+.page-hero-back:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
+
 .page-hero-eyebrow {
     margin-bottom: .9rem;
     color: #c7c9ff;

@@ -144,6 +144,17 @@ class MovieControllerTest {
     }
 
     @Test
+    @DisplayName("moviesByCinema() - adds the selected cinema to model for the page header")
+    void moviesByCinema_ShouldAddSelectedCinemaToModel() {
+        when(movieService.getByCinemaWithUpcomingSeances(1L, ascByTitle())).thenReturn(List.of(movie));
+        when(cinemaService.findById(1L)).thenReturn(Optional.of(cinema));
+
+        movieController.moviesByCinema(1L, DEFAULT_SORT, DEFAULT_DIR, model);
+
+        verify(model).addAttribute("cinema", cinema);
+    }
+
+    @Test
     @DisplayName("moviesByCinema() - loads all active movies when no cinemaID")
     void moviesByCinema_ShouldLoadsAllActiveMoviesWhenNoCinemaIdProvided(){
         Sort sort = Sort.by(Sort.Direction.ASC, "title");
