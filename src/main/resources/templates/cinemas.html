@@ -204,8 +204,8 @@
                         <a class="page-link"
                            th:href="@{/cinemas(
                     keyword=${keyword},
-                    sortField=${sortField},
-                    sortDir=${sortDir},
+                    department=${selectedDepartment},
+                    townId=${selectedTownId},
                     page=0)}">
                             «
                         </a>
@@ -216,8 +216,8 @@
                         <a class="page-link"
                            th:href="@{/cinemas(
                     keyword=${keyword},
-                    sortField=${sortField},
-                    sortDir=${sortDir},
+                    department=${selectedDepartment},
+                    townId=${selectedTownId},
                     page=${currentPage - 1})}">
                             ‹
                         </a>
@@ -235,8 +235,8 @@
                            th:text="${i + 1}"
                            th:href="@{/cinemas(
                     keyword=${keyword},
-                    sortField=${sortField},
-                    sortDir=${sortDir},
+                    department=${selectedDepartment},
+                    townId=${selectedTownId},
                     page=${i})}">
                         </a>
                     </li>
@@ -246,8 +246,8 @@
                         <a class="page-link"
                            th:href="@{/cinemas(
                     keyword=${keyword},
-                    sortField=${sortField},
-                    sortDir=${sortDir},
+                    department=${selectedDepartment},
+                    townId=${selectedTownId},
                     page=${currentPage + 1})}">
                             ›
                         </a>
@@ -258,8 +258,8 @@
                         <a class="page-link"
                            th:href="@{/cinemas(
                     keyword=${keyword},
-                    sortField=${sortField},
-                    sortDir=${sortDir},
+                    department=${selectedDepartment},
+                    townId=${selectedTownId},
                     page=${cinemaPage.totalPages - 1})}">
                             »
                         </a>
