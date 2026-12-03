@@ -13,11 +13,26 @@
 
     <!-- header -->
     <div class="container py-4">
-        <h1 class="mb-4 fw-bold">Nos Cinémas</h1>
+        <header class="page-hero page-hero--with-panel page-hero--image page-hero--cinemas">
+            <p class="page-hero-eyebrow">Réseau Distopia</p>
+            <h1 class="page-hero-title">Nos cinémas</h1>
+            <p class="page-hero-lead">Trouvez la salle la plus proche de chez vous et découvrez ses films à l’affiche</p>
+            <ul class="page-hero-stats">
+                <li class="page-hero-stat">
+                    <strong th:text="${cinemaPage.totalElements}">21</strong>
+                    <span th:text="${cinemaPage.totalElements > 1 ? 'cinémas' : 'cinéma'}">cinémas</span>
+                </li>
+                <li class="page-hero-stat">
+                    <strong th:text="${#lists.size(departments)}">12</strong>
+                    <span th:text="${#lists.size(departments) > 1 ? 'départements' : 'département'}">départements</span>
+                </li>
+            </ul>
+        </header>
 
-        <form th:action="@{/cinemas}" method="get" class="row g-3 align-items-end mb-4">
+        <div class="page-hero-panel">
+        <form th:action="@{/cinemas}" method="get" class="row g-3 align-items-end">
 
-            <div class="col-md-3">
+            <div class="col-md-6 col-lg-3">
                 <label for="department" class="form-label fw-semibold">Département</label>
                 <select id="department" name="department" class="form-select">
                     <option value="">-- Tous les départements --</option>
@@ -30,7 +45,7 @@
             </div>
 
             <!-- town filter -->
-            <div class="col-md-3">
+            <div class="col-md-6 col-lg-3">
                 <label for="town" class="form-label fw-semibold">Ville</label>
                 <select id="town" name="townId" class="form-select">
                     <option value="">-- Toutes les villes --</option>
@@ -43,7 +58,7 @@
             </div>
 
             <!-- keyword-->
-            <div class="col-md-4">
+            <div class="col-md">
                 <label for="keyword" class="form-label fw-semibold">Mot-clé</label>
                 <input id="keyword" type="text" name="keyword" class="form-control"
                        placeholder="Nom du cinéma..."
@@ -51,7 +66,7 @@
             </div>
 
             <!-- buttons -->
-            <div class="col-md-2">
+            <div class="col-md-auto">
                 <div class="d-flex gap-2 h-100 align-items-end">
 
                     <button type="submit"
@@ -69,6 +84,7 @@
                 </div>
             </div>
         </form>
+        </div>
 
         <!-- results -->
         <p th:if="${keyword != null and !keyword.isBlank()}"
@@ -147,34 +163,34 @@
                             </div>
                         </div>
 
-                        <!-- actions -->
-                        <div class="mt-auto">
-
-                            <div class="d-flex flex-wrap gap-2">
+                        <!-- actions : liens secondaires sur une ligne, bouton principal pleine largeur dessous -->
+                        <div class="cinema-actions mt-auto">
+                            <div class="cinema-links"
+                                 th:if="${(cinema.latitude != null and cinema.longitude != null) or (cinema.website != null and !cinema.website.isBlank())}">
                                 <a th:if="${cinema.latitude != null and cinema.longitude != null}"
                                    th:href="'https://www.google.com/maps?q=' + ${cinema.latitude} + ',' + ${cinema.longitude}"
                                    target="_blank"
                                    rel="noopener noreferrer"
-                                   class="btn btn-light border px-3">
-                                    <i class="bi bi-map-fill me-1"></i>
-                                    Maps
+                                   class="btn btn-outline-secondary btn-sm">
+                                    <i class="bi bi-map-fill me-1" aria-hidden="true"></i>
+                                    Itinéraire<span class="visually-hidden"> (nouvel onglet)</span>
                                 </a>
 
                                 <a th:if="${cinema.website != null and !cinema.website.isBlank()}"
                                    th:href="${cinema.website}"
                                    target="_blank"
                                    rel="noopener noreferrer"
-                                   class="btn btn-light border px-3">
-                                    <i class="bi bi-globe2 me-1"></i>
-                                    Site
-                                </a>
-
-                                <a th:href="@{/movies(cinemaId=${cinema.id})}"
-                                   class="btn btn-dark px-4 ms-auto">
-                                    <i class="bi bi-film me-2"></i>
-                                    Voir les films
+                                   class="btn btn-outline-secondary btn-sm">
+                                    <i class="bi bi-globe2 me-1" aria-hidden="true"></i>
+                                    Site web<span class="visually-hidden"> (nouvel onglet)</span>
                                 </a>
                             </div>
+
+                            <a th:href="@{/movies(cinemaId=${cinema.id})}"
+                               class="btn btn-primary w-100">
+                                <i class="bi bi-film me-2" aria-hidden="true"></i>
+                                Voir les films
+                            </a>
                         </div>
                     </div>
                 </div>

@@ -1,3 +1,8 @@
+/* image du bandeau de la page*/
+.page-hero--cinemas {
+    --page-hero-image: url("../images/cinemas/theater.jpg");
+}
+
 .cinema-card {
     border-radius: 1.5rem;
     overflow: hidden;
@@ -68,6 +73,21 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+}
+
+.cinema-actions {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+.cinema-links {
+    display: flex;
+    gap: .5rem;
+}
+
+.cinema-links .btn {
+    flex: 1 1 0;
 }
 
 .cinema-card .btn {
