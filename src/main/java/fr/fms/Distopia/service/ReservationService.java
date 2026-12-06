@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.math.BigDecimal;
@@ -53,6 +54,49 @@ public class ReservationService {
      */
     public List<Reservation> getByUser(Long userId){
         return reservationRepository.findByUserIdOrderByReservedAtDesc(userId);
+    }
+
+    /**
+     * Retrieves the reservations of a user, split between upcoming and past seances
+     * <p>
+     * Upcoming reservations are sorted by seance date (the next one first), past reservations
+     * by seance date in descending order (the most recent one first)
+     *
+     * @param userId the unique identifier of the user
+     * @return the upcoming and past reservations of the user
+     */
+    public ReservationHistory getHistoryByUser(Long userId) {
+        LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
+        Comparator<Reservation> bySeanceDate = Comparator.comparing(reservation -> reservation.getSeance().getDateTime());
+
+        List<Reservation> reservations = getByUser(userId);
+
+        List<Reservation> upcoming = reservations.stream()
+                .filter(reservation -> reservation.getSeance().getDateTime().isAfter(now))
+                .sorted(bySeanceDate)
+                .toList();
+
+        List<Reservation> past = reservations.stream()
+                .filter(reservation -> !reservation.getSeance().getDateTime().isAfter(now))
+                .sorted(bySeanceDate.reversed())
+                .toList();
+
+        return new ReservationHistory(upcoming, past);
+    }
+
+    /**
+     * Reservations of a user, split by seance date
+     *
+     * @param upcoming the reservations of seances still to come, the next one first
+     * @param past     the reservations of seances already played, the most recent one first
+     */
+    public record ReservationHistory(List<Reservation> upcoming, List<Reservation> past) {
+        /**
+         * @return the total number of reservations
+         */
+        public int total() {
+            return upcoming.size() + past.size();
+        }
     }
 
     //------------------créer une réservation---------------

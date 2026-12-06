@@ -1,0 +1,159 @@
+/* ==========================================================================
+   Page « Mes réservations »
+   ========================================================================== */
+.reservation-section {
+    margin-bottom: 2.5rem;
+}
+
+.reservation-section-title {
+    margin-bottom: 1rem;
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+.reservation-list {
+    display: grid;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* carte : affiche | film, date et cinéma | chiffres */
+.reservation-card {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    gap: 1.25rem;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--dp-line);
+    border-radius: 1.25rem;
+    background: var(--dp-surface);
+}
+
+.reservation-poster {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    aspect-ratio: 2 / 3;
+    border-radius: .75rem;
+    background: var(--dp-surface-2);
+    color: var(--bs-secondary-color);
+    font-size: 1.5rem;
+}
+
+.reservation-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.reservation-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .4rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.reservation-title a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.reservation-title a:hover {
+    color: var(--dp-accent-text);
+    text-decoration: underline;
+}
+
+.reservation-title .badge {
+    font-size: .7rem;
+    font-weight: 600;
+}
+
+.reservation-when,
+.reservation-where {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+    margin-bottom: .2rem;
+    color: var(--bs-secondary-color);
+}
+
+.reservation-when span:first-of-type::first-letter {
+    text-transform: uppercase;
+}
+
+.reservation-figures {
+    display: flex;
+    gap: 1.5rem;
+    margin: 0;
+    text-align: right;
+}
+
+.reservation-figures dt {
+    color: var(--bs-secondary-color);
+    font-size: .78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+}
+
+.reservation-figures dd {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.reservation-total {
+    color: var(--dp-accent-text);
+}
+
+.reservation-booked-at {
+    grid-column: 2 / -1;
+    margin: 0;
+    color: var(--bs-secondary-color);
+    font-size: .85rem;
+}
+
+/* les séances passées restent lisibles mais passent au second plan */
+.reservation-list--past .reservation-card {
+    background: transparent;
+}
+
+.reservation-list--past .reservation-poster {
+    opacity: .6;
+}
+
+.reservation-empty {
+    padding: 3rem 1rem;
+    color: var(--bs-secondary-color);
+    text-align: center;
+}
+
+.reservation-empty > .bi {
+    display: block;
+    margin-bottom: 1rem;
+    font-size: 2.5rem;
+}
+
+/* mobile : les chiffres passent sous le film */
+@media (max-width: 767.98px) {
+    .reservation-card {
+        grid-template-columns: 3.5rem minmax(0, 1fr);
+    }
+
+    .reservation-figures {
+        grid-column: 1 / -1;
+        justify-content: space-between;
+        text-align: left;
+    }
+
+    .reservation-booked-at {
+        grid-column: 1 / -1;
+    }
+}

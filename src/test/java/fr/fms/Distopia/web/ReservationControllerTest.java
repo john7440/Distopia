@@ -51,14 +51,16 @@ class ReservationControllerTest {
 
     //------------------------------test for myReservations()-------------------
     @Test
-    @DisplayName("myReservation() - adds user reservations to the model")
-    void myReservations_ShouldAddReservationsToTheModel(){
-        Reservation resa = new Reservation();
-        when(reservationService.getByUser(1L)).thenReturn(List.of(resa));
+    @DisplayName("myReservation() - adds the user reservation history to the model")
+    void myReservations_ShouldAddReservationHistoryToTheModel(){
+        ReservationService.ReservationHistory history =
+                new ReservationService.ReservationHistory(List.of(new Reservation()), List.of());
+        when(reservationService.getHistoryByUser(1L)).thenReturn(history);
 
-        reservationController.myReservations(connectedUser,model);
+        String view = reservationController.myReservations(connectedUser,model);
 
-        verify(model).addAttribute("reservations", List.of(resa));
+        assertThat(view).isEqualTo("my-reservations");
+        verify(model).addAttribute("history", history);
     }
 
     //--------------------------tests for reserveSeance()-----------------

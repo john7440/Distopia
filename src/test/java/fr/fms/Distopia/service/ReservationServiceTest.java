@@ -41,7 +41,45 @@ class ReservationServiceTest {
         verify(reservationRepository).findByUserIdOrderByReservedAtDesc(1L);
     }
 
+    //------------test getHistoryByUser()----------------
+    @Test
+    @DisplayName("getHistoryByUser() - splits upcoming and past reservations, each one sorted")
+    void getHistoryByUser_ShouldSplitUpcomingAndPastReservations() {
+        Reservation nextWeek = reservationAt(LocalDateTime.now().plusDays(7));
+        Reservation tomorrow = reservationAt(LocalDateTime.now().plusDays(1));
+        Reservation lastMonth = reservationAt(LocalDateTime.now().minusDays(30));
+        Reservation yesterday = reservationAt(LocalDateTime.now().minusDays(1));
+        when(reservationRepository.findByUserIdOrderByReservedAtDesc(1L))
+                .thenReturn(List.of(nextWeek, lastMonth, tomorrow, yesterday));
+
+        ReservationService.ReservationHistory history = reservationService.getHistoryByUser(1L);
+
+        assertThat(history.upcoming()).containsExactly(tomorrow, nextWeek);
+        assertThat(history.past()).containsExactly(yesterday, lastMonth);
+        assertThat(history.total()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("getHistoryByUser() - returns empty lists when the user has no reservation")
+    void getHistoryByUser_ShouldReturnEmptyListsWhenNoReservation() {
+        when(reservationRepository.findByUserIdOrderByReservedAtDesc(1L)).thenReturn(List.of());
+
+        ReservationService.ReservationHistory history = reservationService.getHistoryByUser(1L);
+
+        assertThat(history.upcoming()).isEmpty();
+        assertThat(history.past()).isEmpty();
+        assertThat(history.total()).isZero();
+    }
+
     //--------------------helpers avec données réutilisables----------------
+    private Reservation reservationAt(LocalDateTime seanceDateTime) {
+        Seance seance = new Seance();
+        seance.setDateTime(seanceDateTime);
+        Reservation reservation = new Reservation();
+        reservation.setSeance(seance);
+        return reservation;
+    }
+
     private Seance buildSeance(int availableSeats) {
         Movie movie = new Movie();
         movie.setId(10L);

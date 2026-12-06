@@ -39,12 +39,15 @@ public class ReservationController {
      * If the user is not authenticated, they are automatically redirected to the login page
      *
      * @param user the currently authenticated user
+     * <p>
+     * Reservations are split between upcoming seances and past seances
+     *
      * @param model the Spring {@link Model} used to pass data to the view
      * @return the view name "my-reservations", or a redirection URL to the login page if unauthenticated
      */
     @GetMapping("/my-reservations")
     public String myReservations(@AuthenticationPrincipal User user, Model model){
-        model.addAttribute("reservations", reservationService.getByUser(user.getId()));
+        model.addAttribute("history", reservationService.getHistoryByUser(user.getId()));
         return "my-reservations";
     }
 
