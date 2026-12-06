@@ -45,23 +45,25 @@ Choix de périmètre :
 | Niveaux de titres sautés (`heading-order`) | Hiérarchie `h1` / `h2` / `h3` rétablie, apparence conservée par les classes `.h2` à `.h5` |
 | Cookie tiers de l'iframe YouTube | Intégration via `www.youtube-nocookie.com` (voir limite ci-dessous) |
 
-## Limite connue acceptée : fiche film, Best Practices 96
+## Fiche film : bande-annonce YouTube
 
-L'audit `inspector-issues` signale, sur `/movie?id=…`, un cookie tiers déposé par l'iframe YouTube de la
-bande-annonce. Il persiste malgré l'usage du domaine `youtube-nocookie.com` (mode de confidentialité
-renforcée de YouTube).
+Lors de l'audit intermédiaire, l'audit `inspector-issues` signalait, sur `/movie?id=…`, un cookie tiers déposé
+par l'iframe YouTube de la bande-annonce, malgré l'usage du domaine `youtube-nocookie.com` (Best Practices 96).
 
-**Solution complète possible** : une « façade », c'est-à-dire n'insérer l'iframe qu'au clic de l'utilisateur
-sur un bouton « Lire la bande-annonce ». Aucune requête vers un service tiers n'est alors émise avant cette
-action, ce qui donnerait 100.
+**Correction apportée depuis** : une « façade » (`fragments/trailer-player.html` + `js/trailer-facade.js`).
+La fiche affiche une image de la galerie TMDB avec un bouton « Lire la bande-annonce » ; l'iframe
+`youtube-nocookie.com` n'est créée qu'au clic. Aucune requête n'est envoyée à YouTube avant l'action de
+l'utilisateur, ce qui supprime le cookie tiers et répond aussi à l'exigence RGPD (voir la page
+« Politique de confidentialité » du site).
 
-**Choix retenu** : conserver l'iframe chargée avec la page. Avec la façade, l'aperçu de la vidéo n'est plus
-visible à l'arrivée sur la fiche, ce qui dégrade l'expérience visuelle. Le compromis est accepté pour des
-raisons esthétiques, au prix d'un point sur un seul audit.
+## Audit final (`apres/`)
 
-**Conséquence à connaître** : une requête vers un service tiers (YouTube) est effectuée à l'affichage de la
-fiche d'un film ayant une bande-annonce. Une conformité RGPD stricte nécessiterait soit la façade, soit le
-recueil préalable du consentement de l'utilisateur.
+À lancer sur la base de démonstration avec une clé TMDB, pour que l'accueil et les fiches aient les mêmes
+contenus qu'aux audits précédents :
 
-**Pistes d'amélioration** : façade avec vignette de la vidéo (l'aperçu est conservé, mais une image est
-alors demandée à un domaine de Google), ou bandeau de consentement.
+```bash
+npx lighthouse http://localhost:8080/ --only-categories=accessibility,best-practices,seo --output=html --output=json --output-path=docs/lighthouse/apres/home-mobile
+npx lighthouse http://localhost:8080/ --preset=desktop --only-categories=accessibility,best-practices,seo --output=html --output=json --output-path=docs/lighthouse/apres/home-desktop
+```
+Même commande pour `/cinemas`, `/movies` et `/movie?id=1`.  
+Les pages connectées (`/my-reservations`, `/admin/*`) peuvent être auditées à la main dans l'onglet Lighthouse de Chrome.
