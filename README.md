@@ -1,7 +1,9 @@
 # Distopia
 
-Application web de gestion d'un parc de cinémas, développée dans le cadre d'une évaluation  
-Spring Boot / JPA / Thymeleaf
+[![CI](https://github.com/john7440/Distopia/actions/workflows/ci.yml/badge.svg)](https://github.com/john7440/Distopia/actions/workflows/ci.yml)
+
+Application web de gestion d'un parc de cinémas, développée dans le cadre du titre professionnel  
+Concepteur Développeur d'Applications (CDA) - Spring Boot / JPA / Thymeleaf
 
 ## Table des matières
 - [Présentation](#présentation)
@@ -14,8 +16,11 @@ Spring Boot / JPA / Thymeleaf
 - [Structure du projet](#structure-du-projet)
 - [Documentation](#documentation)
 - [Tests](#tests)
+- [Intégration continue](#intégration-continue)
+- [Accessibilité et qualité](#accessibilité-et-qualité)
 - [Screenshots](#screenshots)
 - [Sécurité](#sécurité)
+- [Données personnelles](#données-personnelles)
 
 ## Présentation
 
@@ -33,23 +38,28 @@ imports depuis TMDB (API) et CSV.
 
 ### Visiteur (non connecté) 
 - Consulter la page d'accueil avec les films TMDB :
-  - films à l'affiche
-  - films prochainement disponibles
-- Consulter les Cinémas
-- Consulter la liste des films
-- Voir les détails d'un film 
-- Consulter les **séances disponibles**
+  - carrousel des films à l'affiche (les films réservables en premier)
+  - onglets films à l'affiche / prochainement disponibles
+- Consulter les **Cinémas** : recherche par département, ville ou nom, 12 cinémas par page
+- Consulter la liste des **films** : recherche instantanée et tri (titre, date de sortie, durée)
+- Voir la **fiche d'un film** :
+  - bande-annonce chargée uniquement au clic (YouTube en mode `nocookie`)
+  - galerie d'images TMDB
+  - **séances par cinéma et par jour**, avec un choix du cinéma par recherche (département, code postal, ville ou nom)
+- Choisir le thème clair ou sombre
 - S'inscrire / Se connecter
 
 ### Utilisateur connecté
 - **Réserver une ou plusieurs places** pour une séance (avec contrôle du nombre de places dispos)
-- Consulter l'**historique de ses réservations**
+- Confirmer l'ajout de places sur une séance déjà réservée, directement depuis la fiche du film
+- Consulter **ses réservations**, séparées entre séances à venir et séances passées (places, prix unitaire, total)
 
 ### Administrateur
-- Gérer les **Villes** : ajouter, modifier, supprimer (les cinémas associés conservent leur existence, leur ville passe à `null`)
-- Gérer les **Cinémas** : ajouter, modifier, suppression logique (soft delete), associer à une ville, importer depuis un fichier CSV
-- Gérer les **Films** : ajouter, importer depuis TMDB, modifier, suppression logique (*soft delete* -le film reste en bdd)
-- Gérer les **Séances** : ajouter, modifier, supprimer (bloqué si des réservations existent)
+- Une navigation commune entre toutes les pages d'administration
+- Gérer les **Villes** : ajouter, modifier, supprimer (les cinémas associés conservent leur existence, leur ville passe à `null`), les doublons sont refusés
+- Gérer les **Cinémas** : ajouter, modifier, suppression logique (soft delete) et restauration, associer à une ville, importer depuis un fichier CSV
+- Gérer les **Films** : ajouter, importer depuis TMDB, modifier, suppression logique (*soft delete* -le film reste en bdd) et restauration
+- Gérer les **Séances** : ajouter, modifier, supprimer (bloqué si des réservations existent), archiver les séances passées, supprimer une sélection ou tous les résultats filtrés
 - Générer automatiquement des séances fictives pour les films importés
 - Importer automatiquement des films actuellement à l'affiche depuis TMDB
 ---
@@ -103,12 +113,13 @@ Les formulaires utilisent aussi `BindingResult` pour rediriger l'utilisateur ave
 | **ORM**             | Spring Data JPA / Hibernate                |
 | **Sécurité**        | Spring Security                            |
 | **Validation**      | Jakarta Validation                         |
-| **Base de données** | MariaDB                                    |
+| **Base de données** | MariaDB 11.4 (Docker Compose), H2 pour les tests |
 | **API externe**     | TMDB API                                   |
 | **Frontend**        | Bootstrap 5.3, Bootstrap Icons, JavaScript |
-| **Build**           | Maven                                      |
-| **Tests**           | JUnit 5, Mockito, AssertJ, MockMvc         |
+| **Build**           | Maven (wrapper `mvnw`)                     |
+| **Tests**           | JUnit 5, Mockito, AssertJ, MockMvc, Selenium |
 | **Couverture**      | JaCoCo                                     |
+| **CI**              | GitHub Actions                             |
 | **IDE**             | IntelliJ IDEA                              |
 
 ---
@@ -132,44 +143,80 @@ git clone https://github.com/john7440/Distopia.git
 ```bash
 java -version
 ```
-### 4. Installer les dépendances
+Java 17 minimum est requis.
+
+### 4. Créer le fichier `.env`
+
+Copier `.env.example` en `.env` à la racine du projet, puis choisir les mots de passe de la base :
 
 ```bash
-mvn clean install
+DISTOPIA_DB_PASSWORD=motDePasseDistopia
+DISTOPIA_DB_ROOT_PASSWORD=motDePasseRoot
 ```
-Note: commande disponible si Maven est installé sinon utiliser le wrapper `.\mvnw`
+> Le fichier `.env` est ignoré par Git : aucun mot de passe n'est stocké dans le dépôt
+
+### 5. Lancer la base MariaDB avec Docker Compose
+
+```bash
+docker compose up -d
+```
+Le conteneur `db` (MariaDB 11.4) écoute sur `127.0.0.1:3308`.  
+Au premier démarrage, le script `docs/08-Data-Model/schema.sql` crée les tables (la base est persistée dans le volume `mariadb-data`).
+
+### 6. Installer les dépendances
+
+```bash
+.\mvnw.cmd clean install -DskipTests
+```
+Note: sous Linux / macOS utiliser `./mvnw`, ou `mvn` si Maven est installé
 
 ## Configuration
 
 La configuration principale se trouve dans:
 `src/main/resources/application.properties`
 
-Example:
 ```bash
 spring.application.name=Distopia
 
 # Database
-spring.datasource.url=jdbc:mariadb://localhost:3308/distopia2?createDatabaseIfNotExist=true
-spring.datasource.username=root
+spring.datasource.url=${DB_URL:jdbc:mariadb://127.0.0.1:3308/distopia2}
+spring.datasource.username=${DB_USER:distopia}
 spring.datasource.password=${DB_PASS}
 spring.datasource.driver-class-name=org.mariadb.jdbc.Driver
 
 # JPA
-spring.jpa.hibernate.ddl-auto=update
+spring.jpa.hibernate.ddl-auto=validate
 spring.jpa.show-sql=false
 
-# Thymeleaf
-spring.thymeleaf.cache=false
+# APIs
+tmdb.api.key=${TMDB_API_KEY:}
 
-# TMDB API
-tmdb.api.key=${TMDB_API_KEY}
+#first admin account, created at startup when all three values are set
+distopia.admin.username=${ADMIN_USERNAME:}
+distopia.admin.email=${ADMIN_EMAIL:}
+distopia.admin.password=${ADMIN_PASSWORD:}
 ```
 
-### Variables d'environnement nécessaires
-Le projet utilise des variables d'environnement pour éviter de stocker les mots de passe et clés API dans le code :
-- DB_PASS = Mot de passe MariaDB
-- TMDB_API_KEY = clé API TMDB
+> Hibernate est en mode `validate` : le schéma est géré par `schema.sql`, Hibernate vérifie seulement qu'il correspond aux entités
 
+### Variables d'environnement
+Le projet utilise des variables d'environnement pour éviter de stocker les mots de passe et clés API dans le code :
+
+| Variable         | Obligatoire | Rôle                                                        |
+|------------------|-------------|-------------------------------------------------------------|
+| `DB_PASS`        | oui         | Mot de passe de l'utilisateur MariaDB (`DISTOPIA_DB_PASSWORD`) |
+| `DB_USER`        | non         | Utilisateur MariaDB (par défaut `distopia`)                 |
+| `DB_URL`         | non         | URL JDBC (par défaut la base Docker sur le port 3308)       |
+| `TMDB_API_KEY`   | non         | Clé API TMDB : sans elle, l'accueil et l'import TMDB sont vides |
+| `ADMIN_USERNAME` | non         | Nom du premier compte administrateur                        |
+| `ADMIN_EMAIL`    | non         | Email du premier compte administrateur                      |
+| `ADMIN_PASSWORD` | non         | Mot de passe du premier compte administrateur               |
+
+### Compte administrateur
+
+Aucun identifiant n'est écrit dans le code. Au démarrage, `AdminAccountInitializer` crée le premier compte
+administrateur si les trois variables `ADMIN_USERNAME`, `ADMIN_EMAIL` et `ADMIN_PASSWORD` sont renseignées.  
+L'opération est idempotente : un compte existant n'est jamais modifié (le mot de passe n'est pas réinitialisé à chaque démarrage).
 
 #### Le projet utilise deux sources de données externes :
 
@@ -226,25 +273,33 @@ Clic droit -> `Run 'DistopiaApplication.main()'`
 
 **Option B - Maven :**
 
-```bash
-mvn spring-boot:run
+```powershell
+$env:DB_PASS="motDePasseDistopia"
+$env:TMDB_API_KEY="votreCleTmdb"
+.\mvnw.cmd spring-boot:run
 ```
 Puis ouvrir votre navigateur à l'adresse : [http://localhost:8080/index](http://localhost:8080/index)
 
+> Les variables d'environnement (`DB_PASS`, `TMDB_API_KEY`, `ADMIN_*`) doivent être définies dans la configuration de lancement d'IntelliJ ou dans le terminal
+
 ### Tableau des routes
 
-| Route                | Accès    | Description                                |
-|----------------------|----------|--------------------------------------------|
-| `/index`             | Tous     | Page d'accueil                             |
-| `/cinemas`           | Tous     | Liste des cinémas                          |
-| `/movies?cinemaId=x` | Tous     | Films d'un cinéma                          |
-| `/seances?movieId=x` | Tous     | Séances d'un film                          |
-| `/my-reservations`   | Connecté | Historique des réservations                |
-| `/reserve` (POST)    | Connecté | réserver une ou plusieurs places           |
-| `/admin/towns`       | Admin    | Gestion des villes                         |
-| `/admin/cinemas`     | Admin    | Gestion des cinéma                         |
-| `/admin/movies`      | Admin    | Gestion des films                          |
-| `/admin/seances`     | Admin    | Gestion des séances                        |
+| Route                                  | Accès    | Description                                         |
+|----------------------------------------|----------|-----------------------------------------------------|
+| `/index`                               | Tous     | Page d'accueil                                      |
+| `/cinemas`                             | Tous     | Liste des cinémas (recherche, filtres, pagination)  |
+| `/movies` / `/movies?cinemaId=x`       | Tous     | Films à l'affiche, ou films d'un cinéma             |
+| `/movie?id=x&cinemaId=y&date=aaaa-mm-jj` | Tous   | Fiche d'un film et ses séances par cinéma et par jour |
+| `/movie/tmdb/{tmdbId}`                 | Tous     | Fiche d'un film TMDB pas encore importé             |
+| `/mentions-legales`                    | Tous     | Mentions légales et crédits                         |
+| `/confidentialite`                     | Tous     | Politique de confidentialité                        |
+| `/my-reservations`                     | Connecté | Réservations à venir et passées                     |
+| `/reserve` (POST)                      | Connecté | Réserver une ou plusieurs places                    |
+| `/admin/towns`                         | Admin    | Gestion des villes                                  |
+| `/admin/cinemas`                       | Admin    | Gestion des cinémas et import CSV                   |
+| `/admin/movies`                        | Admin    | Gestion des films                                   |
+| `/admin/import-movies`                 | Admin    | Recherche et import TMDB, génération des séances    |
+| `/admin/seances`                       | Admin    | Gestion des séances                                 |
 
 ---
 
@@ -261,13 +316,18 @@ src
 │   │       ├── exceptions
 │   │       ├── service
 │   │       ├── tmdb
-│   │       │   └── dto
-│   │       ├── utils
+│   │       │   ├── dto
+│   │       │   └── web
 │   │       └── web
 │   │           └── form
 │   └── resources
 │       ├── static
+│       │   ├── css
+│       │   ├── images
+│       │   └── js
 │       ├── templates
+│       │   ├── error
+│       │   └── fragments
 │       ├── data
 │       └── application.properties
 └── test
@@ -278,15 +338,15 @@ src
 
 | Package      | Rôle                          |
 |--------------|-------------------------------|
-| `config`     | Configuration Spring Security |
+| `config`     | Spring Security, création du compte administrateur |
 | `dao`        | Repositories JPA              |
 | `entities`   | Entités JPA                   |
 | `exceptions` | Exceptions métier             |
 | `service`    | Logique métier                |
 | `tmdb`       | Client API TMDB               |
 | `tmdb.dto`   | DTO de désérialisation TMDB   |
-| `utils`      | Utilitaires de session        |
-| `web`        | Contrôleurs MVC               |
+| `tmdb.web`   | Contrôleur d'import TMDB      |
+| `web`        | Contrôleurs MVC et gestion globale des erreurs |
 | `web.form`   | DTO de formulaires validés    |
 
 ---
@@ -302,6 +362,12 @@ La documentation du projet contient les diagrammes suivants :
   - Validation formulaire Admin
 - Diagramme de couches de l'application
 - Diagramme des modules fonctionnels
+- Modèle de données : MCD, MLD et script `schema.sql`
+- Cahier des charges et spécifications (`docs/Specs`)
+- Maquette (`docs/04-Maquette`)
+- Rapports Lighthouse (`docs/lighthouse`)
+
+Les sources PlantUML (`.puml`) sont à côté de chaque image dans `docs/`.
 
 ## Tests
 
@@ -309,7 +375,11 @@ Le projet contient des tests unitaires et MVC
 
 ### Pour lancer les tests
 ```bash
-mvn test
+.\mvnw.cmd test
+```
+Sans Chrome installé, les tests Selenium peuvent être exclus :
+```bash
+.\mvnw.cmd test "-Dtest=!*SeleniumTest"
 ```
 ![Resultats Tests](docs/05-Test-Coverage/ResultsUnitTests.png)
 ### Générer le rapport Jacoco
@@ -320,6 +390,18 @@ Le rapport est généré dans:
 `target/site/jacoco/index.html`
 
 ![Resultats Tests](docs/05-Test-Coverage/JacocoReport.png)
+
+### Tests d'intégration MariaDB
+
+Certains tests (concurrence des réservations, unicité, inscription simultanée) tournent sur une vraie base MariaDB isolée.  
+Ils sont désactivés par défaut et se lancent avec la base de test Docker (port 3309) :
+
+```bash
+# copier mariadb-test.env.example en mariadb-test.env et renseigner les mots de passe
+docker compose -f compose.test.yaml --env-file mariadb-test.env up -d
+.\mvnw.cmd test "-Dtest=MariaDb*" "-Ddistopia.mariadb.tests=true"
+```
+> La variable `DISTOPIA_TEST_DB_PASSWORD` doit aussi être définie pour Maven
 
 ### Tests end-to-end
 
@@ -337,6 +419,20 @@ Le projet inclus également des tests Selenium pour :
 - JaCoCo
 - Selenium
 - h2database
+
+## Intégration continue
+
+Le workflow GitHub Actions `.github/workflows/ci.yml` se lance à chaque push sur `main` et `01-dev` et à chaque pull request :
+
+- **Build et tests** : compilation, tests unitaires, MVC, H2 et Selenium (Chrome headless), rapport JaCoCo en artefact
+- **Tests d'intégration MariaDB** : une base MariaDB 11.4 est démarrée en service pour les tests `MariaDb*`
+
+## Accessibilité et qualité
+
+- Audit Lighthouse avant / après sur les pages publiques (mobile et desktop) : voir `docs/lighthouse/lighthouse-README.md`
+- Contrastes ≥ 4,5:1, focus visibles, lien d'évitement, `prefers-reduced-motion`, thème clair / sombre
+- Un `<h1>` par page, hiérarchie des titres respectée, icônes décoratives en `aria-hidden`
+- Pages d'erreur 403, 404 et générique dans le style du site
 
 ## Screenshots
 
@@ -372,10 +468,20 @@ Règles principales :
 - les pages publiques sont accessibles sans authentification
 - les réservations nécessitent un utilisateur connecté
 - les routes /admin/** nécessitent le rôle ADMIN
+- tous les formulaires POST sont protégés par un jeton CSRF
 
-Les mots de passe sont hachés avec BCrypt
+Les mots de passe sont hachés avec BCrypt.  
+Les réservations verrouillent la séance (verrou pessimiste) pour ne jamais vendre plus de places que disponibles.  
+Les identifiants (base, TMDB, administrateur) sont lus depuis des variables d'environnement, jamais depuis le code.
+
+## Données personnelles
+
+Les pages **Mentions légales** et **Politique de confidentialité** (liens dans le pied de page) détaillent les données
+enregistrées (compte, réservations), le cookie de session, le stockage local du thème et les services tiers.  
+La bande-annonce YouTube n'est chargée qu'au clic de l'utilisateur : aucune requête n'est envoyée à YouTube avant.
 
 # Licence
 
-Ce projet est réalisé dans le cadre d'un exercice d'évaluation Spring Boot / JPA / Thymeleaf et est destiné à des fins pédagogiques uniquement.
+Ce projet est réalisé dans le cadre du titre professionnel Concepteur Développeur d'Applications et est destiné à des fins pédagogiques uniquement.  
+Les images des bandeaux des pages Films et Cinémas ont été générées par IA (Z-Image-Turbo et FLUX.1 Krea).
 © 2026 [Jonathan Maier](https://github.com/john7440)
