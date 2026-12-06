@@ -24,5 +24,27 @@ services:
       retries: 10
       start_period: 30s
 
+  # application conteneurisée : docker compose up -d --build lance la base et le site
+  app:
+    build: .
+    restart: unless-stopped
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    environment:
+      DB_URL: jdbc:mariadb://db:3306/distopia2
+      DB_USER: distopia
+      DB_PASS: ${DISTOPIA_DB_PASSWORD:?Database password required}
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SPRING_THYMELEAF_CACHE: "true"
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
 volumes:
   mariadb-data:
