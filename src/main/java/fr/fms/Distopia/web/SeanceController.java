@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -251,34 +252,29 @@ public class SeanceController {
      * @return the redirect URL with query parameters
      */
     private String buildAdminSeancesRedirect(String keyword, Long cinemaId, boolean showArchived, String sortField, String sortDir) {
-        StringBuilder redirect = new StringBuilder(REDIRECT_ADMIN_SEANCES);
-
-        boolean hasParam = false;
+        // les paramètres sont encodés : un mot-clé avec un espace, un & ou un accent ne casse plus l'URL
+        UriComponentsBuilder redirect = UriComponentsBuilder.fromPath("/admin/seances");
 
         if (keyword != null && !keyword.isBlank()) {
-            redirect.append("?keyword=").append(keyword);
-            hasParam = true;
+            redirect.queryParam("keyword", keyword);
         }
 
         if (cinemaId != null) {
-            redirect.append(hasParam ? "&" : "?").append("cinemaId=").append(cinemaId);
-            hasParam = true;
+            redirect.queryParam("cinemaId", cinemaId);
         }
 
         if (showArchived) {
-            redirect.append(hasParam ? "&" : "?").append("showArchived=true");
-            hasParam = true;
+            redirect.queryParam("showArchived", true);
         }
 
         if (sortField != null && !sortField.isBlank()) {
-            redirect.append(hasParam ? "&" : "?").append("sortField=").append(sortField);
-            hasParam = true;
+            redirect.queryParam("sortField", sortField);
         }
 
         if (sortDir != null && !sortDir.isBlank()) {
-            redirect.append(hasParam ? "&" : "?").append("sortDir=").append(sortDir);
+            redirect.queryParam("sortDir", sortDir);
         }
 
-        return redirect.toString();
+        return "redirect:" + redirect.encode().build().toUriString();
     }
 }
