@@ -19,9 +19,19 @@ document.addEventListener('DOMContentLoaded', function () {
     //section de la navbar qui correspond à l'URL courante
     function navSection(path) {
         if (path === '/') return '/index';
-        if (path.startsWith('/movie') || path.startsWith('/seances')) return '/movies';
+        if (path.startsWith('/movie')) return '/movies';
         return path;
     }
+
+    // boutons « Retour » : on revient à la page précédente quand il y en a une, sinon le lien sert de repli
+    document.querySelectorAll('[data-history-back]').forEach(function (link) {
+        link.addEventListener('click', function (event) {
+            if (globalThis.history.length > 1) {
+                event.preventDefault();
+                globalThis.history.back();
+            }
+        });
+    });
 
     if (params.has('loginError'))    { showModal('loginModal');    showToast('toastLoginError'); }
     if (params.has('openLogin'))     { showModal('loginModal'); }

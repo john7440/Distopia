@@ -1,15 +1,5 @@
 document.addEventListener('DOMContentLoaded', function () {
 
-    const backButton = document.getElementById('backButton');
-    if (backButton) {
-        backButton.addEventListener('click', function (event) {
-            if (globalThis.history.length > 1) {
-                event.preventDefault();
-                globalThis.history.back();
-            }
-        });
-    }
-
     const days = document.getElementById('seanceDays');
     if (days) {
         const list = days.querySelector('.seance-days-list');
