@@ -147,8 +147,9 @@ public class TmdbController {
             ra.addFlashAttribute("warning", "Avertissements: " + String.join(" | ", result.errors()));
         }
 
+        // le titre vient de l'API TMDB : on retire les retours à la ligne pour ne pas falsifier les logs
         logger.info("Movie '{}' imported from TMDB id {} with {} generated seances",
-                title, tmdbId, result.seancesCreated());
+                title.replaceAll("[\r\n]", "_"), tmdbId, result.seancesCreated());
 
         return redirectToImportMovies(query);
     }
