@@ -139,7 +139,7 @@ public class TmdbController {
         ra.addFlashAttribute("message", String.format(
                 "\"%s\" importé ! %d séances générées dans %d cinémas.",
                 title, result.seancesCreated(),
-                result.seancesCreated() / (7 * 3)
+                result.seancesCreated() / (SeanceGeneratorService.GENERATION_DAYS * SeanceGeneratorService.SLOTS_PER_DAY)
         ));
 
         // sans cinéma en base, aucune séance n'est générée : on le signale au lieu de l'ignorer
@@ -168,7 +168,8 @@ public class TmdbController {
     public String generateNowPlaying(RedirectAttributes ra) {
         SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
 
-        String message = String.format("%d films importés et %d séances générées sur 7 jours", result.moviesImported(), result.seancesCreated());
+        String message = String.format("%d films importés et %d séances générées sur %d jours", result.moviesImported(), result.seancesCreated(),
+                SeanceGeneratorService.GENERATION_DAYS);
         if (result.trailersUpdated() == 1) {
             message += ", 1 bande-annonce mise à jour";
         } else if (result.trailersUpdated() > 1) {
