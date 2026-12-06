@@ -84,3 +84,35 @@ jobs:
         run: |
           chmod +x mvnw
           ./mvnw -B test "-Dtest=MariaDb*" -Ddistopia.mariadb.tests=true -Dsurefire.failIfNoSpecifiedTests=false
+
+  # construit l'image de l'application et vérifie que le site répond dans les conteneurs
+  docker:
+    name: Image Docker
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Créer le fichier .env de la CI
+        run: |
+          echo "DISTOPIA_DB_PASSWORD=ci-db-password" > .env
+          echo "DISTOPIA_DB_ROOT_PASSWORD=ci-root-password" >> .env
+
+      - name: Construire et démarrer les conteneurs
+        run: docker compose up -d --build
+
+      - name: Vérifier que l'application répond
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8080/index; then
+              echo "Application démarrée"
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose logs app
+          exit 1
+
+      - name: Arrêter les conteneurs
+        if: always()
+        run: docker compose down -v
