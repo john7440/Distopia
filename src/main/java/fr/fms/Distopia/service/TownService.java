@@ -45,12 +45,23 @@ public class TownService {
      *
      * <p>Unknown identifiers are rejected to prevent accidental creation of towns during update operations</p>
      *
+     * <p>A name already used by another town (case ignored) is rejected, to avoid duplicates in the town lists</p>
+     *
      * @param id the town identifier, or null for creation
      * @param name the town name
      * @return the created or updated town
      * @throws java.util.NoSuchElementException if the provided identifier does not match an existing town
+     * @throws IllegalStateException if another town already has this name
      */
     public Town save(Long id, String name) {
+        // une autre ville du même nom créerait un doublon dans les listes déroulantes
+        boolean nameTaken = townRepository.findByNameIgnoreCase(name)
+                .filter(existing -> !existing.getId().equals(id))
+                .isPresent();
+        if (nameTaken) {
+            throw new IllegalStateException("Cette ville existe déjà");
+        }
+
         Town town = (id != null) ? townRepository.findById(id).orElseThrow() : new Town();
         town.setName(name);
         return townRepository.save(town);
