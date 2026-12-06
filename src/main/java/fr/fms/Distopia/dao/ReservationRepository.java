@@ -8,7 +8,6 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * JPA repository used to manage {@link Reservation} entities
@@ -28,13 +27,15 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     List<Reservation> findByUserIdOrderByReservedAtDesc(Long userId);
 
     /**
-     * Retrieves a Reservation using userId and seanceId (if it exists)
+     * Checks whether at least one Reservation exists for the given user and seance
+     * <p>
+     * Unlike a single-result query, it does not fail when old duplicate reservations exist
      *
      * @param userId the user identifier
      * @param seanceId the seance identifier
-     * @return an optional of Reservation if user and seance exists
+     * @return true if the user already booked the seance
      */
-    Optional<Reservation> findByUserIdAndSeanceId(Long userId, Long seanceId);
+    boolean existsByUserIdAndSeanceId(Long userId, Long seanceId);
 
     /**
      * Retrieves all Reservations using userId and seanceId

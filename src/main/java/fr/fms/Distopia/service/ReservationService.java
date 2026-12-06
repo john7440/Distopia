@@ -179,7 +179,7 @@ public class ReservationService {
      * @return true if the reservation already exists, otherwise false
      */
     public boolean existsByUserAndSeance(Long userId, Long seanceId) {
-        return reservationRepository.findByUserIdAndSeanceId(userId, seanceId).isPresent();
+        return reservationRepository.existsByUserIdAndSeanceId(userId, seanceId);
     }
 
     /**
