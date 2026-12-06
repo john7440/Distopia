@@ -126,6 +126,25 @@ Les formulaires utilisent aussi `BindingResult` pour rediriger l'utilisateur ave
 
 ## Installation
 
+### Démarrage rapide avec Docker
+
+Pour tester Distopia sans installer Java ni MariaDB, seul Docker est nécessaire :
+
+```bash
+git clone https://github.com/john7440/Distopia.git
+cd Distopia
+cp .env.example .env   # puis renseigner les mots de passe, la clé TMDB et le compte admin
+docker compose up -d --build
+```
+Le conteneur `app` est construit depuis le `Dockerfile` et démarre une fois la base `db` prête.  
+Ouvrir ensuite [http://localhost:8080/index](http://localhost:8080/index).
+
+```bash
+docker compose logs -f app   # suivre les logs de l'application
+docker compose down          # arrêter (ajouter -v pour repartir d'une base vide)
+```
+> Les étapes suivantes décrivent l'installation pour développer le projet dans IntelliJ
+
 ### 1. Cloner le dépôt
 
 ```bash
@@ -152,13 +171,18 @@ Copier `.env.example` en `.env` à la racine du projet, puis choisir les mots de
 ```bash
 DISTOPIA_DB_PASSWORD=motDePasseDistopia
 DISTOPIA_DB_ROOT_PASSWORD=motDePasseRoot
+TMDB_API_KEY=votreCleTmdb
+ADMIN_USERNAME=admin
+ADMIN_EMAIL=admin@distopia.fr
+ADMIN_PASSWORD=motDePasseAdmin
 ```
+> Les variables `TMDB_API_KEY` et `ADMIN_*` ne sont lues dans ce fichier que par le conteneur `app`
 > Le fichier `.env` est ignoré par Git : aucun mot de passe n'est stocké dans le dépôt
 
 ### 5. Lancer la base MariaDB avec Docker Compose
 
 ```bash
-docker compose up -d
+docker compose up -d db
 ```
 Le conteneur `db` (MariaDB 11.4) écoute sur `127.0.0.1:3308`.  
 Au premier démarrage, le script `docs/08-Data-Model/schema.sql` crée les tables (la base est persistée dans le volume `mariadb-data`).
@@ -282,6 +306,14 @@ Puis ouvrir votre navigateur à l'adresse : [http://localhost:8080/index](http:/
 
 > Les variables d'environnement (`DB_PASS`, `TMDB_API_KEY`, `ADMIN_*`) doivent être définies dans la configuration de lancement d'IntelliJ ou dans le terminal
 
+**Option C - Docker :**
+
+```bash
+docker compose up -d --build
+```
+L'application et la base tournent dans deux conteneurs (voir [Démarrage rapide avec Docker](#démarrage-rapide-avec-docker)).  
+L'image est construite en deux étapes : le jar est compilé dans une image JDK, puis copié dans une image JRE plus légère où l'application tourne avec un utilisateur non root.
+
 ### Tableau des routes
 
 | Route                                  | Accès    | Description                                         |
@@ -334,6 +366,7 @@ src
     └── java
         └── fr.fms.Distopia
 ```
+À la racine : `Dockerfile` (image de l'application), `compose.yaml` (application + MariaDB), `compose.test.yaml` (base des tests d'intégration) et `.github/workflows/ci.yml` (CI).
 ### Packages principaux
 
 | Package      | Rôle                          |
@@ -426,6 +459,7 @@ Le workflow GitHub Actions `.github/workflows/ci.yml` se lance à chaque push su
 
 - **Build et tests** : compilation, tests unitaires, MVC, H2 et Selenium (Chrome headless), rapport JaCoCo en artefact
 - **Tests d'intégration MariaDB** : une base MariaDB 11.4 est démarrée en service pour les tests `MariaDb*`
+- **Image Docker** : `docker compose up -d --build` construit l'image de l'application, puis le job vérifie que la page d'accueil répond
 
 ## Accessibilité et qualité
 
