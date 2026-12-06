@@ -454,6 +454,17 @@ class SeanceControllerTest {
         verify(redirectAttributes, never()).addFlashAttribute(eq("warning"), any());
     }
 
+    @Test
+    @DisplayName("deleteFilteredSeances() - encodes the keyword in the redirect URL")
+    void deleteFilteredSeances_ShouldEncodeKeywordInRedirectUrl() {
+        when(seanceService.deleteByAdminFilters("star & wars", null, false)).thenReturn(0);
+
+        String view = seanceController.deleteFilteredSeances("star & wars", null, false, null, null,
+                redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/seances?keyword=star%20%26%20wars");
+    }
+
     //---------------------------tests for deleteSelectedSeances()-----------------------------------
     @Test
     @DisplayName("deleteSelectedSeances() - redirects with warning when no seance is selected")
