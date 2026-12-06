@@ -96,6 +96,19 @@ class CinemaControllerTest {
                 .andExpect(model().attribute("keyword", "Ciné"));
     }
 
+    @Test
+    @DisplayName("/cinemas - Should display the first page when the page is negative")
+    void cinemas_shouldDisplayFirstPageWhenPageIsNegative() throws Exception {
+        when(cinemaService.searchPublic(null, null, null, 0)).thenReturn(new PageImpl<>(List.of()));
+        when(cinemaService.getAllDepartments()).thenReturn(List.of());
+        when(townService.getAll()).thenReturn(List.of());
+
+        mockMvc.perform(get("/cinemas").param("page", "-2"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("cinemas"))
+                .andExpect(model().attribute("currentPage", 0));
+    }
+
     //------------------------test for import-cinemas------------------
     @Test
     @DisplayName("/admin/import-cinemas - Should import cinemas successfully")
@@ -206,6 +219,23 @@ class CinemaControllerTest {
     }
 
 
+
+    @Test
+    @DisplayName("/admin/cinemas - Should fall back to the default sort when the URL values are invalid")
+    void adminCinemas_ShouldFallBackToDefaultSortWhenUrlValuesAreInvalid() throws Exception {
+        when(cinemaService.searchAdmin(null, "name", "asc", 0, false)).thenReturn(new PageImpl<>(List.of()));
+        when(townService.getAll()).thenReturn(List.of());
+
+        mockMvc.perform(get("/admin/cinemas")
+                        .with(user("admin").roles("ADMIN"))
+                        .param("sortField", "password")
+                        .param("sortDir", "sideways")
+                        .param("page", "-1"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin-cinemas"))
+                .andExpect(model().attribute("sortField", "name"))
+                .andExpect(model().attribute("currentPage", 0));
+    }
 
     //----------------------------test for admin-saveCinema-----------------------------
     @Test
