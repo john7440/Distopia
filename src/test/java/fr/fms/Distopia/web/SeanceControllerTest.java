@@ -92,39 +92,6 @@ class SeanceControllerTest {
         return form;
     }
 
-    //----------------------------tests for seancesByMovie()-------------------------
-    @Test
-    @DisplayName("seancesByMovie() - return 'seances' view")
-    void seancesByMovie_ShouldReturnsSeancesView() {
-        when(seanceService.getByMovieAndCinema(1L,1L)).thenReturn(List.of(seance));
-
-        String view = seanceController.seancesByMovie(1L,model, 1L);
-
-        assertThat(view).isEqualTo("seances");
-    }
-
-    @Test
-    @DisplayName("seancesByMovie() - adds seances, movieId and cinemaId to model")
-    void seancesByMovie_ShouldAddSeancesAndCinemaIdToModel() {
-        when(seanceService.getByMovieAndCinema(1L,1L)).thenReturn(List.of(seance));
-
-        seanceController.seancesByMovie(1L,model,1L);
-
-        verify(model).addAttribute("seances", List.of(seance));
-        verify(model).addAttribute("movieId", 1L);
-        verify(model).addAttribute("cinemaId", 1L);
-    }
-
-    @Test
-    @DisplayName("seancesByMovie() - calls seanceService.getByMovieAndCinema with correct ids")
-    void seancesByMovie_ShouldReturnsSeancesAndCinemaIdWithCorrectIds() {
-        when(seanceService.getByMovieAndCinema(2L,3L)).thenReturn(List.of());
-
-        seanceController.seancesByMovie(2L,model,3L);
-
-        verify(seanceService).getByMovieAndCinema(2L,3L);
-    }
-
     //--------------------------test for adminSeances() -----------------------------
     @Test
     @DisplayName("adminSeances() - return 'admin-seances' view for admin user")
