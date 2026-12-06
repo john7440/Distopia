@@ -111,6 +111,19 @@ class TmdbControllerTest {
     }
 
     @Test
+    @DisplayName("importMovie() - adds a warning when no seance could be generated")
+    void importMovie_ShouldAddWarningWhenGenerationHasErrors() {
+        when(tmdbClient.getDetail(1L)).thenReturn(validDetail);
+        when(movieService.save(any(),any(),any(),any(),anyInt(),any(),any(),any(), any(), any())).thenReturn(new Movie());
+        when(seanceGeneratorService.generateForMovie(any()))
+                .thenReturn(new SeanceGeneratorService.GeneratorResult(0, 0, List.of("Aucun cinéma en base !")));
+
+        tmdbController.importMovie(1L, null, redirectAttributes);
+
+        verify(redirectAttributes).addFlashAttribute("warning", "Avertissements: Aucun cinéma en base !");
+    }
+
+    @Test
     @DisplayName("importMovie() - adds flash error and message when tmdb returns null")
     void importMovie_ShouldAddFlashErrorWhenTmdbReturnsNull() {
         when(tmdbClient.getDetail(99L)).thenReturn(null);
