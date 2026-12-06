@@ -281,8 +281,7 @@ class ReservationServiceTest {
     @Test
     @DisplayName("existsByUserAndSeance() - return true if the booking exist")
     void existsByUserAndSeance_ShouldReturnTrueIfBookingExist() {
-        when(reservationRepository.findByUserIdAndSeanceId(1L,1L))
-                .thenReturn(Optional.of(new Reservation()));
+        when(reservationRepository.existsByUserIdAndSeanceId(1L,1L)).thenReturn(true);
 
         assertThat(reservationService.existsByUserAndSeance(1L,1L)).isTrue();
     }
@@ -290,8 +289,7 @@ class ReservationServiceTest {
     @Test
     @DisplayName("existsByUserAndSeance() - return false if the booking not exist")
     void existsByUserAndSeance_ShouldReturnFalseIfBookingNotExist() {
-        when(reservationRepository.findByUserIdAndSeanceId(1L,1L))
-                .thenReturn(Optional.empty());
+        when(reservationRepository.existsByUserIdAndSeanceId(1L,1L)).thenReturn(false);
 
         assertThat(reservationService.existsByUserAndSeance(1L,1L)).isFalse();
     }
