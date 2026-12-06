@@ -92,6 +92,14 @@ public class ReservationService {
      */
     public record ReservationHistory(List<Reservation> upcoming, List<Reservation> past) {
         /**
+         * Copies both lists so the history cannot be modified from outside
+         */
+        public ReservationHistory {
+            upcoming = List.copyOf(upcoming);
+            past = List.copyOf(past);
+        }
+
+        /**
          * @return the total number of reservations
          */
         public int total() {

@@ -325,6 +325,13 @@ public class SeanceService {
      * @param seances     the seances of the selected day, sorted by time
      */
     public record Schedule(List<LocalDate> days, LocalDate selectedDay, List<Seance> seances) {
+        /**
+         * Copies both lists so the schedule cannot be modified from outside
+         */
+        public Schedule {
+            days = List.copyOf(days);
+            seances = List.copyOf(seances);
+        }
     }
 
     /**

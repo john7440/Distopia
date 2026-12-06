@@ -71,6 +71,18 @@ class ReservationServiceTest {
         assertThat(history.total()).isZero();
     }
 
+    @Test
+    @DisplayName("getHistoryByUser() - returns lists that cannot be modified")
+    void getHistoryByUser_ShouldReturnUnmodifiableLists() {
+        Reservation tomorrow = reservationAt(LocalDateTime.now().plusDays(1));
+        when(reservationRepository.findByUserIdOrderByReservedAtDesc(1L)).thenReturn(List.of(tomorrow));
+
+        ReservationService.ReservationHistory history = reservationService.getHistoryByUser(1L);
+
+        assertThatThrownBy(() -> history.upcoming().clear()).isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> history.past().add(tomorrow)).isInstanceOf(UnsupportedOperationException.class);
+    }
+
     //--------------------helpers avec données réutilisables----------------
     private Reservation reservationAt(LocalDateTime seanceDateTime) {
         Seance seance = new Seance();

@@ -424,6 +424,13 @@ public class SeanceGeneratorService {
      */
     public record GeneratorResult(int moviesImported, int seancesCreated, int trailersUpdated,List<String> errors) {
         /**
+         * Copies the error list so the result cannot be modified from outside
+         */
+        public GeneratorResult {
+            errors = List.copyOf(errors);
+        }
+
+        /**
          * Builds a result without any trailer update
          *
          * @param moviesImported the number of imported movies
