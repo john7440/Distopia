@@ -366,7 +366,7 @@ src
     └── java
         └── fr.fms.Distopia
 ```
-À la racine : `Dockerfile` (image de l'application), `compose.yaml` (application + MariaDB), `compose.test.yaml` (base des tests d'intégration) et `.github/workflows/ci.yml` (CI).
+À la racine : `Dockerfile` (image de l'application), `compose.yaml` (application + MariaDB), `compose.test.yaml` (base des tests d'intégration), `spotbugs-exclude.xml` (alertes SpotBugs écartées) et `.github/workflows/ci.yml` (CI).
 ### Packages principaux
 
 | Package      | Rôle                          |
@@ -415,6 +415,13 @@ Sans Chrome installé, les tests Selenium peuvent être exclus :
 .\mvnw.cmd test "-Dtest=!*SeleniumTest"
 ```
 ![Resultats Tests](docs/05-Test-Coverage/ResultsUnitTests.png)
+### Lancer l'analyse statique
+
+```bash
+./mvnw compile spotbugs:check   # échoue si SpotBugs ou FindSecBugs trouve une alerte
+./mvnw compile spotbugs:gui     # parcourir les alertes dans une interface graphique
+```
+
 ### Générer le rapport Jacoco
 ```bash
 mvn clean verify
@@ -450,6 +457,7 @@ Le projet inclus également des tests Selenium pour :
 - AssertJ
 - MockMvc
 - JaCoCo
+- SpotBugs + FindSecBugs
 - Selenium
 - h2database
 
@@ -459,6 +467,7 @@ Le workflow GitHub Actions `.github/workflows/ci.yml` se lance à chaque push su
 
 - **Build et tests** : compilation, tests unitaires, MVC, H2 et Selenium (Chrome headless), rapport JaCoCo en artefact
 - **Tests d'intégration MariaDB** : une base MariaDB 11.4 est démarrée en service pour les tests `MariaDb*`
+- **Analyse statique** : SpotBugs avec l'extension FindSecBugs (bugs probables et failles de sécurité OWASP), le build échoue si une alerte apparaît. Les alertes écartées sont justifiées dans `spotbugs-exclude.xml`
 - **Image Docker** : `docker compose up -d --build` construit l'image de l'application, puis le job vérifie que la page d'accueil répond
 
 ## Accessibilité et qualité
