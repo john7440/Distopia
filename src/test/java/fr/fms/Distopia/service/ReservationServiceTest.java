@@ -296,50 +296,22 @@ class ReservationServiceTest {
         assertThat(reservationService.existsByUserAndSeance(1L,1L)).isFalse();
     }
 
-    //--------------test getMovieIdBySeance()-------------------------------
+    //--------------tests findSeance()-------------------------------
     @Test
-    @DisplayName("getMovieIdBySeance() - returns the correct movieId of the seance")
-    void getMovieIdBySeance_ShouldReturnMovieIdBySeance() {
-        Movie movie = new Movie();
-        movie.setId(10L);
-
+    @DisplayName("findSeance() - returns the seance when it exists")
+    void findSeance_ShouldReturnSeanceWhenItExists() {
         Seance seance = new Seance();
-        seance.setMovie(movie);
-
         when(seanceRepository.findById(1L)).thenReturn(Optional.of(seance));
 
-        assertThat(reservationService.getMovieIdBySeance(1L)).isEqualTo(10L);
+        assertThat(reservationService.findSeance(1L)).containsSame(seance);
     }
 
     @Test
-    @DisplayName("getMovieIdBySeance() - returns null if empty")
-    void getMovieIdBySeance_ShouldReturnNullIfEmpty() {
+    @DisplayName("findSeance() - returns empty when the seance does not exist")
+    void findSeance_ShouldReturnEmptyWhenSeanceDoesNotExist() {
         when(seanceRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThat(reservationService.getMovieIdBySeance(1L)).isNull();
-    }
-
-    //---------------------tests getCinemaIdBySeance()------------------
-    @Test
-    @DisplayName("getCinemaBySeance() - returns the correct cinemaId of the seance")
-    void getCinemaIdBySeance_ShouldReturnCinemaIdBySeance() {
-        Cinema cinema = new Cinema();
-        cinema.setId(10L);
-
-        Seance seance = new Seance();
-        seance.setCinema(cinema);
-
-        when(seanceRepository.findById(1L)).thenReturn(Optional.of(seance));
-
-        assertThat(reservationService.getCinemaIdBySeance(1L)).isEqualTo(10L);
-    }
-
-    @Test
-    @DisplayName("getCinemaBySeance() - returns ull if empty")
-    void getCinemaIdBySeance_ShouldReturnNullIfEmpty() {
-        when(seanceRepository.findById(1L)).thenReturn(Optional.empty());
-
-        assertThat(reservationService.getCinemaIdBySeance(1L)).isNull();
+        assertThat(reservationService.findSeance(1L)).isEmpty();
     }
 
 

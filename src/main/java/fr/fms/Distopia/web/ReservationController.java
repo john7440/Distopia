@@ -1,5 +1,6 @@
 package fr.fms.Distopia.web;
 
+import fr.fms.Distopia.entities.Seance;
 import fr.fms.Distopia.entities.User;
 import fr.fms.Distopia.exceptions.NoSeatsAvailableException;
 import fr.fms.Distopia.service.ReservationService;
@@ -13,7 +14,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.format.DateTimeFormatter;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 /**
  * Controller responsible for handling user reservations and related web requests
@@ -61,7 +64,8 @@ public class ReservationController {
      * @param confirmed          whether the user confirmed adding seats to an existing reservation
      * @param user               the currently authenticated user
      * @param redirectAttributes the Spring {@link RedirectAttributes} used to pass flash messages across the redirect
-     * @return a redirection URL to the user's reservations page, or to the login page if unauthenticated
+     * @return a redirection URL to the movie page when the seance is already booked (to confirm the added seats),
+     * otherwise to the user's reservations page
      */
     @SuppressWarnings("SpringMVCViewInspection")
     @PostMapping("/reserve")
@@ -74,11 +78,17 @@ public class ReservationController {
         boolean alreadyBooked = reservationService.existsByUserAndSeance(user.getId(), seanceId);
 
         if (alreadyBooked && (confirmed == null || !confirmed)){
+            Optional<Seance> seance = reservationService.findSeance(seanceId);
+            if (seance.isEmpty()) {
+                redirectAttributes.addFlashAttribute("error", "La séance n'est plus disponible");
+                return "redirect:/my-reservations";
+            }
             redirectAttributes.addFlashAttribute("confirmNeeded", true);
             redirectAttributes.addFlashAttribute("pendingSeanceId", seanceId);
             redirectAttributes.addFlashAttribute("pendingQuantity", quantity);
-            return "redirect:/seances?movieId=" + reservationService.getMovieIdBySeance(seanceId) + "&cinemaId=" +
-                    reservationService.getCinemaIdBySeance(seanceId);
+            redirectAttributes.addFlashAttribute("pendingSeanceTime",
+                    seance.get().getDateTime().format(DateTimeFormatter.ofPattern("HH:mm")));
+            return redirectToMovieSeances(seance.get());
         }
 
         try {
@@ -91,5 +101,17 @@ public class ReservationController {
         }
 
         return "redirect:/my-reservations";
+    }
+
+    /**
+     * Builds the redirection to the seances of the movie page, on the cinema and the day of the given seance
+     * @param seance the seance the user wants to book
+     * @return the redirection URL, anchored on the seances section
+     */
+    private String redirectToMovieSeances(Seance seance) {
+        return "redirect:/movie?id=" + seance.getMovie().getId()
+                + "&cinemaId=" + seance.getCinema().getId()
+                + "&date=" + seance.getDateTime().toLocalDate()
+                + "#seances";
     }
 }
