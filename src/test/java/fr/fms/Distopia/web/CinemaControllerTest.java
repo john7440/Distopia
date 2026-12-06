@@ -254,7 +254,8 @@ class CinemaControllerTest {
                         .param("imageUrl", "image.jpg")
                         .param("department", "64"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/cinemas"));
+                .andExpect(redirectedUrl("/admin/cinemas"))
+                .andExpect(flash().attribute("message", "Cinéma ajouté avec succès"));
 
         verify(cinemaService).save(isNull(), eq("UGC"), eq("26 rue du test"),
                 eq(1L), eq("https://ugc.fr"), eq(43.48), eq(-1.57),

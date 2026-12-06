@@ -362,10 +362,11 @@ class MovieControllerTest {
     void deleteMovie_ShouldSoftDeleteMovieAndRedirectsForAdminUser(){
         authenticate(adminUser);
 
-        String view = movieController.deleteMovie(1L);
+        String view = movieController.deleteMovie(1L, redirectAttributes);
 
         assertThat(view).isEqualTo("redirect:/admin/movies");
         verify(movieService).softDelete(1L);
+        verify(redirectAttributes).addFlashAttribute("message", "Film supprimé avec succès");
     }
 
     //-----------------------tests for movieDetail()----------------------
