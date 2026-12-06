@@ -142,6 +142,11 @@ public class TmdbController {
                 result.seancesCreated() / (7 * 3)
         ));
 
+        // sans cinéma en base, aucune séance n'est générée : on le signale au lieu de l'ignorer
+        if (result.hasErrors()) {
+            ra.addFlashAttribute("warning", "Avertissements: " + String.join(" | ", result.errors()));
+        }
+
         logger.info("Movie '{}' imported from TMDB id {} with {} generated seances",
                 title, tmdbId, result.seancesCreated());
 
