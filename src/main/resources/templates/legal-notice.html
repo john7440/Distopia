@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title>Distopia — Mentions légales</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <div class="container py-4">
+
+        <header class="page-hero">
+            <p class="page-hero-eyebrow">Infos légales</p>
+            <h1 class="page-hero-title">Mentions légales</h1>
+            <p class="page-hero-lead">Éditeur du site, sources des données et crédits des images</p>
+        </header>
+
+        <div class="reading-width">
+
+            <section class="mb-5" aria-labelledby="editorTitle">
+                <h2 id="editorTitle" class="h4 fw-bold">Éditeur</h2>
+                <p>
+                    Distopia est un projet pédagogique réalisé par
+                    <a href="https://github.com/john7440">Jonathan Maier</a> dans le cadre de la préparation
+                    du titre professionnel Concepteur Développeur d’Applications (CDA).
+                </p>
+                <p>
+                    Le réseau de cinémas, les séances et les réservations sont fictifs : aucune place
+                    n’est vendue et aucun paiement n’est demandé.
+                </p>
+            </section>
+
+            <section class="mb-5" aria-labelledby="hostingTitle">
+                <h2 id="hostingTitle" class="h4 fw-bold">Hébergement</h2>
+                <p>
+                    L’application est exécutée en local ou sur un environnement de démonstration le temps
+                    de l’évaluation. Le code source est disponible sur
+                    <a href="https://github.com/john7440/Distopia">GitHub</a>.
+                </p>
+            </section>
+
+            <section class="mb-5" aria-labelledby="dataTitle">
+                <h2 id="dataTitle" class="h4 fw-bold">Sources des données</h2>
+                <ul>
+                    <li>
+                        Films, affiches, images et bandes-annonces :
+                        <a href="https://www.themoviedb.org/">The Movie Database (TMDB)</a>.
+                        Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.
+                    </li>
+                    <li>Bandes-annonces : lecteur YouTube (youtube-nocookie.com), chargé uniquement au clic.</li>
+                    <li>Liste des cinémas : fichier CSV d’exemple fourni avec le projet.</li>
+                </ul>
+            </section>
+
+            <section class="mb-5" aria-labelledby="creditsTitle">
+                <h2 id="creditsTitle" class="h4 fw-bold">Crédits des images</h2>
+                <ul>
+                    <li>
+                        Bandeaux des pages Films et Cinémas : images générées par intelligence artificielle
+                        avec les modèles Z-Image-Turbo et FLUX.1 Krea.
+                    </li>
+                    <!-- TODO(John) : indiquer la source des photos de static/images/cinemas -->
+                    <li>Photos d’illustration des cinémas : banque d’images.</li>
+                    <li>
+                        Icônes : <a href="https://icons.getbootstrap.com/">Bootstrap Icons</a> (licence MIT).
+                    </li>
+                </ul>
+            </section>
+
+        </div>
+    </div>
+</section>
+</body>
+</html>
