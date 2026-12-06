@@ -22,8 +22,8 @@ import java.util.NoSuchElementException;
 /**
  * Controller responsible for handling seance related web requests
  * <p>
- * This class manages both public views, such as displaying the schedule for a specific movie,
- * and secure administrative views for managing the life cycle of seances
+ * This class manages the secure administrative views for managing the life cycle of seances.
+ * The public seances of a movie are displayed on the movie page (see {@link MovieController})
  */
 @Controller
 public class SeanceController {
@@ -42,26 +42,6 @@ public class SeanceController {
     private static final String ERROR =  "error";
     private static final String MESSAGE =  "message";
     private static final String REDIRECT_ADMIN_SEANCES = "redirect:/admin/seances";
-
-    //----------------seances d'un film----------------
-    /**
-     * Handles the visitor request to display all scheduled seances for a specific movie
-     * <p>
-     * It also passes the current {@code cinemaId} to the view to maintain user context
-     * (to allow the user to easily navigate back to the cinema's movie list)
-     *
-     * @param movieId  the unique identifier of the movie whose schedule is being requested
-     * @param model    the Spring {@link Model} used to pass data to the view
-     * @param cinemaId the identifier of the current cinema context
-     * @return the view name "seances"
-     */
-    @GetMapping("/seances")
-    public String seancesByMovie(@RequestParam Long movieId, Model model,  @RequestParam Long cinemaId){
-        model.addAttribute(SEANCES, seanceService.getByMovieAndCinema(movieId, cinemaId));
-        model.addAttribute("movieId", movieId);
-        model.addAttribute("cinemaId", cinemaId);
-        return SEANCES;
-    }
 
     //-------------page de gestion des séances------------
     /**
