@@ -192,6 +192,7 @@ public class CinemaController {
         try {
             cinemaService.save(form.getId(), form.getName(), form.getAddress(), form.getTownId(), form.getWebsite(),
                     form.getLatitude(), form.getLongitude(), form.getImageUrl(), form.getDepartment());
+            ra.addFlashAttribute(MESSAGE, form.getId() == null ? "Cinéma ajouté avec succès" : "Cinéma modifié avec succès");
         } catch (NoSuchElementException e) {
             ra.addFlashAttribute(ERROR, "Ce cinéma n'existe pas ou a été supprimé");
         } catch (IllegalStateException e) {

@@ -206,11 +206,13 @@ public class MovieController {
      * as deleted and disables its upcoming scheduled seances.
      *
      * @param id      the unique identifier of the movie to soft-delete
+     * @param redirectAttributes flash messages for the admin page
      * @return a redirection URL to the admin movies page, or the default redirection if unauthorized
      */
     @PostMapping("/admin/deleteMovie")
-    public String deleteMovie(@RequestParam Long id){
+    public String deleteMovie(@RequestParam Long id, RedirectAttributes redirectAttributes){
         movieService.softDelete(id);
+        redirectAttributes.addFlashAttribute(MESSAGE, "Film supprimé avec succès");
         return REDIRECT_ADMIN_MOVIES;
     }
 
