@@ -20,6 +20,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Set;
 
 /**
  * Controller responsible for handling cinema-related web requests,
@@ -42,6 +43,9 @@ public class CinemaController {
     private static final String ADMIN_REDIRECT = "redirect:/admin/cinemas";
     private static final String ERROR = "error";
     private static final String MESSAGE = "message";
+
+    /** Fields the admin cinema list can be sorted by: any other value falls back to the name */
+    private static final Set<String> ADMIN_SORT_FIELDS = Set.of("name", "town.name");
 
     //---------pour visiteur — cinémas d'une ville-----------------
     /**
@@ -67,6 +71,8 @@ public class CinemaController {
                                 @RequestParam(required = false) String department,
                                 @RequestParam(defaultValue = "0") int page,Model model){
 
+        // une page négative ferait échouer la pagination : on revient à la première page
+        page = Math.max(page, 0);
         Page<Cinema> cinemaPage = cinemaService.searchPublic(keyword, townId,department, page);
         List<String> departments = cinemaService.getAllDepartments();
 
@@ -130,6 +136,11 @@ public class CinemaController {
                                @RequestParam(required = false) Long editId,
                                @RequestParam(defaultValue = "false") boolean includeDeleted,
                                Model model) {
+
+        // un tri ou une page invalide (URL modifiée à la main) ferait échouer la requête : on revient aux valeurs par défaut
+        sortField = ADMIN_SORT_FIELDS.contains(sortField) ? sortField : "name";
+        sortDir = "desc".equalsIgnoreCase(sortDir) ? "desc" : "asc";
+        page = Math.max(page, 0);
 
         Page<Cinema> cinemaPage = cinemaService.searchAdmin(keyword, sortField, sortDir, page, includeDeleted);
 

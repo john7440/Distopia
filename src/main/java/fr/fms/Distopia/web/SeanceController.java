@@ -18,6 +18,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Set;
 
 /**
  * Controller responsible for handling seance related web requests
@@ -43,6 +44,9 @@ public class SeanceController {
     private static final String MESSAGE =  "message";
     private static final String REDIRECT_ADMIN_SEANCES = "redirect:/admin/seances";
 
+    /** Fields the admin seance list can be sorted by: any other value falls back to the date */
+    private static final Set<String> ADMIN_SORT_FIELDS = Set.of("dateTime");
+
     //-------------page de gestion des séances------------
     /**
      * Displays the seance administration page<p>
@@ -65,6 +69,11 @@ public class SeanceController {
                                @RequestParam(defaultValue = "dateTime") String sortField,
                                @RequestParam(defaultValue = "asc") String sortDir,
                                Model model) {
+
+        // un tri ou une page invalide (URL modifiée à la main) ferait échouer la requête : on revient aux valeurs par défaut
+        sortField = ADMIN_SORT_FIELDS.contains(sortField) ? sortField : "dateTime";
+        sortDir = "desc".equalsIgnoreCase(sortDir) ? "desc" : "asc";
+        page = Math.max(page, 0);
 
         Page<Seance> seancePage =
                 seanceService.searchAdmin(keyword, cinemaId,showArchived, sortField, sortDir, page);
