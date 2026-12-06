@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
@@ -182,24 +183,11 @@ public class ReservationService {
     }
 
     /**
-     * Retrieves the movie identifier associated with a seance
+     * Retrieves a seance, to send the user back to the page where it can be booked
      * @param seanceId the seance identifier
-     * @return the movie identifier, or null if the seance does not exist
+     * @return the seance, or empty if it does not exist
      */
-    public Long getMovieIdBySeance(Long seanceId) {
-        return seanceRepository.findById(seanceId)
-                .map(s -> s.getMovie().getId())
-                .orElse(null);
-    }
-
-    /**
-     * Retrieves the cinema identifier associated with a seance
-     * @param seanceId the seance identifier
-     * @return the cinema identifier, or null if the seance does not exist
-     */
-    public Long getCinemaIdBySeance(Long seanceId) {
-        return seanceRepository.findById(seanceId)
-                .map(s -> s.getCinema().getId())
-                .orElse(null);
+    public Optional<Seance> findSeance(Long seanceId) {
+        return seanceRepository.findById(seanceId);
     }
 }

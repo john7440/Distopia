@@ -1,8 +1,11 @@
 package fr.fms.Distopia.web;
 
 
+import fr.fms.Distopia.entities.Cinema;
+import fr.fms.Distopia.entities.Movie;
 import fr.fms.Distopia.entities.Reservation;
 import fr.fms.Distopia.entities.Role;
+import fr.fms.Distopia.entities.Seance;
 import fr.fms.Distopia.entities.User;
 import fr.fms.Distopia.exceptions.NoSeatsAvailableException;
 import fr.fms.Distopia.service.ReservationService;
@@ -16,8 +19,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ui.Model;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
@@ -88,15 +93,28 @@ class ReservationControllerTest {
     @DisplayName("reserveSeance() - asks for confirmation when already booked and confirmed is null")
     void reserveSeance_ShouldAddConfirmation_WhenAlreadyBookedAndConfirmedIsNull(){
         when(reservationService.existsByUserAndSeance(1L,1L)).thenReturn(true);
-        when(reservationService.getMovieIdBySeance(1L)).thenReturn(10L);
-        when(reservationService.getCinemaIdBySeance(1L)).thenReturn(5L);
+        when(reservationService.findSeance(1L)).thenReturn(Optional.of(seanceOf(10L, 5L, LocalDateTime.of(2026, 12, 5, 20, 45))));
 
         String view = reservationController.reserveSeance(1L,1,null,connectedUser,redirectAttributes);
 
-        assertThat(view).startsWith("redirect:/seances");
+        assertThat(view).isEqualTo("redirect:/movie?id=10&cinemaId=5&date=2026-12-05#seances");
+        verify(redirectAttributes).addFlashAttribute("pendingSeanceTime", "20:45");
         verify(redirectAttributes).addFlashAttribute("confirmNeeded", true);
         verify(redirectAttributes).addFlashAttribute("pendingSeanceId", 1L);
         verify(redirectAttributes).addFlashAttribute("pendingQuantity", 1);
+        verify(reservationService,never()).createReservation(any(),any(),anyInt());
+    }
+
+    @Test
+    @DisplayName("reserveSeance() - goes back to the reservations with an error when the already booked seance no longer exists")
+    void reserveSeance_ShouldRedirectToReservations_WhenAlreadyBookedSeanceNoLongerExists(){
+        when(reservationService.existsByUserAndSeance(1L,1L)).thenReturn(true);
+        when(reservationService.findSeance(1L)).thenReturn(Optional.empty());
+
+        String view = reservationController.reserveSeance(1L,1,null,connectedUser,redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/my-reservations");
+        verify(redirectAttributes).addFlashAttribute("error", "La séance n'est plus disponible");
         verify(reservationService,never()).createReservation(any(),any(),anyInt());
     }
 
@@ -148,4 +166,16 @@ class ReservationControllerTest {
         verify(reservationService).createReservation(99L, 1L, 1);
     }
 
+
+    private Seance seanceOf(Long movieId, Long cinemaId, LocalDateTime dateTime) {
+        Movie movie = new Movie();
+        movie.setId(movieId);
+        Cinema cinema = new Cinema();
+        cinema.setId(cinemaId);
+        Seance seance = new Seance();
+        seance.setMovie(movie);
+        seance.setCinema(cinema);
+        seance.setDateTime(dateTime);
+        return seance;
+    }
 }
