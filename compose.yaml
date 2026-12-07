@@ -65,7 +65,7 @@ services:
       MONGO_PORT: "27017"
       MONGO_USER: distopia
       MONGO_PASS: ${DISTOPIA_MONGO_PASSWORD:?MongoDB password required}
-      TMDB_API_KEY: ${TMDB_API_KEY:-}
+      TMDB_API_TOKEN: ${TMDB_API_TOKEN:-}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}

@@ -28,7 +28,7 @@ ainsi que la quantité de place(s) désirée(s)
 - Ajouter, modifier ou supprimer des **Cinémas**
 - Importer des cinémas depuis un fichier CSV
 - Ajouter, modifier ou supprimer des **Films**
-- Rechercher et importer des films depuis l'API TMDB grâce à une clé API
+- Rechercher et importer des films depuis l'API TMDB grâce à un jeton d'API (API Read Access Token)
 - Ajouter, modifier ou supprimer des **Séances**
 - Générer automatiquement des séances fictives pour les films importés
 - Restaurer un film ou un cinéma supprimé (suppression logique)
