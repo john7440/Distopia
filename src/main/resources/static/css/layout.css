@@ -393,37 +393,8 @@ main:focus {
 }
 
 /* ===========================================
-   En-tête des pages d'administration : plus sobre que le bandeau public
+   Administration : onglets (le reste est dans admin.css)
    ===========================================*/
-.admin-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1rem;
-}
-
-.admin-header-eyebrow {
-    margin-bottom: .25rem;
-    color: var(--dp-accent-text);
-    font-size: .75rem;
-    font-weight: 700;
-    letter-spacing: .14em;
-    text-transform: uppercase;
-}
-
-.admin-header-title {
-    margin: 0;
-    font-size: clamp(1.6rem, 1.3rem + 1vw, 2.1rem);
-    font-weight: 800;
-    letter-spacing: -.02em;
-}
-
-.admin-header-title .bi {
-    color: var(--dp-accent-text);
-}
-
 /* onglets entre les sections de l'administration */
 .admin-nav {
     display: flex;

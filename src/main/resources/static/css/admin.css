@@ -1,0 +1,309 @@
+/* ==========================================================================
+   Pages d'administration : même langage visuel que les pages publiques
+   (bandeau projecteur, panneau flottant, cartes arrondies)
+   ========================================================================== */
+
+/* bandeau : plus compact que le bandeau public, les actions à droite */
+.page-hero--admin {
+    padding-block: clamp(1.75rem, 1.25rem + 1.5vw, 2.5rem);
+}
+
+.page-hero--admin .page-hero-title {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.8rem);
+}
+
+.page-hero--admin .page-hero-title .bi {
+    color: #c7c9ff;
+}
+
+.page-hero--admin.page-hero--with-panel {
+    padding-bottom: 5.5rem;
+}
+
+.page-hero-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem;
+}
+
+.page-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.page-hero-actions form {
+    display: inline;
+}
+
+/* images panoramiques déjà utilisées par les pages publiques */
+.page-hero--admin-cinemas {
+    --page-hero-image: url("../images/heroes/cinemas.jpg");
+}
+
+.page-hero--admin-movies {
+    --page-hero-image: url("../images/heroes/movies.jpg");
+}
+
+/* panneau flottant : onglets de l'administration sous le bandeau */
+.admin-panel {
+    margin-bottom: 1.75rem;
+    padding: .6rem .75rem;
+}
+
+.admin-panel .admin-nav {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+/* barre de recherche et de filtres */
+.admin-toolbar {
+    margin-bottom: 1.25rem;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--dp-line);
+    border-radius: 1.25rem;
+    background: var(--dp-surface);
+}
+
+.admin-toolbar > .row {
+    margin-bottom: 0 !important;
+}
+
+.admin-count {
+    margin-bottom: .75rem;
+    color: var(--bs-secondary-color);
+    font-size: .875rem;
+}
+
+/* tableaux : carte arrondie, en-tête discret au lieu du bandeau noir */
+.admin-table-card {
+    overflow: hidden;
+    border: 1px solid var(--dp-line);
+    border-radius: 1.25rem;
+    background: var(--dp-surface);
+}
+
+.admin-table-card .table {
+    --bs-table-bg: transparent;
+    --bs-table-hover-bg: rgba(var(--dp-accent-rgb), .06);
+    margin-bottom: 0;
+}
+
+.admin-table-card .table > :not(caption) > * > * {
+    padding: .85rem 1rem;
+    border-bottom-color: var(--dp-line);
+}
+
+.admin-thead th {
+    background: var(--dp-surface-2) !important;
+    color: var(--bs-secondary-color) !important;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.admin-sort {
+    color: inherit;
+    text-decoration: none;
+}
+
+.admin-sort:hover {
+    color: var(--dp-accent-text);
+}
+
+/* une ligne supprimée reste lisible mais passe au second plan */
+.admin-table-card tr.is-deleted > * {
+    background: var(--dp-surface-2) !important;
+    color: var(--bs-secondary-color);
+}
+
+/* boutons d'action alignés, jamais sur deux lignes */
+.admin-actions {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: .4rem;
+}
+
+.admin-actions form {
+    display: inline;
+}
+
+/* étiquettes : villes, genres, cinémas */
+.admin-chip {
+    display: inline-block;
+    padding: .3rem .65rem;
+    border: 1px solid var(--dp-line);
+    border-radius: 999px;
+    background: var(--dp-surface-2);
+    color: var(--dp-text);
+    font-size: .78rem;
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+/* statuts : pastille de couleur + texte, la couleur n'est jamais la seule information */
+.admin-status {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .3rem .7rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.admin-status::before {
+    content: "";
+    width: .5rem;
+    height: .5rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.admin-status--on {
+    background: rgba(25, 135, 84, .12);
+    color: #146c43;
+}
+
+.admin-status--off {
+    background: var(--dp-surface-2);
+    color: var(--bs-secondary-color);
+}
+
+.admin-status--danger {
+    background: rgba(220, 53, 69, .12);
+    color: #b02a37;
+}
+
+[data-bs-theme="dark"] .admin-status--on {
+    background: rgba(117, 183, 152, .16);
+    color: #75b798;
+}
+
+[data-bs-theme="dark"] .admin-status--danger {
+    background: rgba(234, 134, 143, .16);
+    color: #ea868f;
+}
+
+/* vignettes des films : format affiche */
+.admin-thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.25rem;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: .6rem;
+    background: var(--dp-surface-2);
+    color: var(--bs-secondary-color);
+    font-size: 1.25rem;
+}
+
+.admin-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* icône des cinémas dans la liste */
+.admin-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: .75rem;
+    background: rgba(var(--dp-accent-rgb), .12);
+    color: var(--dp-accent-text);
+    font-size: 1.1rem;
+}
+
+/* carte mise en avant (import des films à l'affiche) */
+.admin-feature {
+    margin-bottom: 1.5rem;
+    padding: 1.5rem 1.75rem;
+    border-radius: 1.25rem;
+    background:
+            radial-gradient(120% 160% at 0% 0%, rgba(165, 168, 255, .30), transparent 50%),
+            linear-gradient(160deg, #1a1b33 0%, #0f1117 70%);
+    color: #fff;
+}
+
+.admin-feature p {
+    color: rgba(255, 255, 255, .78);
+}
+
+/* sections de page (ex. derniers imports) */
+.admin-section-title {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 2.5rem 0 1rem;
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+/* modales : coins arrondis comme les cartes */
+.modal-content {
+    border: 1px solid var(--dp-line);
+    border-radius: 1.25rem;
+}
+
+/* thème clair : rouge et vert un peu plus foncés, pour rester au-dessus de 4,5:1 sur les fonds gris */
+.btn-outline-danger {
+    --bs-btn-color: #b02a37;
+    --bs-btn-border-color: #b02a37;
+}
+
+.btn-outline-success {
+    --bs-btn-color: #146c43;
+    --bs-btn-border-color: #146c43;
+}
+
+/* thème sombre : le rouge et le vert de Bootstrap n'atteignent que 3,8:1 sur les cartes */
+[data-bs-theme="dark"] .btn-outline-danger {
+    --bs-btn-color: #ea868f;
+    --bs-btn-border-color: #ea868f;
+    --bs-btn-hover-color: #12141a;
+    --bs-btn-hover-bg: #ea868f;
+    --bs-btn-hover-border-color: #ea868f;
+    --bs-btn-active-color: #12141a;
+    --bs-btn-active-bg: #ea868f;
+    --bs-btn-active-border-color: #ea868f;
+}
+
+[data-bs-theme="dark"] .btn-outline-success {
+    --bs-btn-color: #75b798;
+    --bs-btn-border-color: #75b798;
+    --bs-btn-hover-color: #12141a;
+    --bs-btn-hover-bg: #75b798;
+    --bs-btn-hover-border-color: #75b798;
+    --bs-btn-active-color: #12141a;
+    --bs-btn-active-bg: #75b798;
+    --bs-btn-active-border-color: #75b798;
+}
+
+@media (max-width: 767.98px) {
+    .page-hero-actions {
+        width: 100%;
+    }
+}
+
+.admin-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    white-space: nowrap;
+}
