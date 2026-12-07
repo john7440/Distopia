@@ -1,5 +1,6 @@
 package fr.fms.Distopia.web;
 
+import fr.fms.Distopia.service.LoginAttemptService;
 import fr.fms.Distopia.entities.Cinema;
 import fr.fms.Distopia.entities.ImportType;
 import fr.fms.Distopia.service.ImportLogService;
@@ -36,7 +37,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(CinemaController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, LoginAttemptService.class})
 @TestPropertySource(properties = {"spring.autoconfigure.exclude= org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration"})
 class CinemaControllerTest {
 

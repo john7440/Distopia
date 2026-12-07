@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const params = new URLSearchParams(globalThis.location.search);
 
     // paramètres à usage unique
-    const ONE_SHOT_PARAMS = ['loginError', 'openLogin', 'registerError', 'openRegister', 'registered'];
+    const ONE_SHOT_PARAMS = ['loginError', 'loginBlocked', 'openLogin', 'registerError', 'openRegister', 'registered'];
 
     function showToast(id, delay = 4000) {
         const el = document.getElementById(id);
@@ -35,6 +35,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (params.has('loginError'))    { showModal('loginModal');    showToast('toastLoginError'); }
     if (params.has('openLogin'))     { showModal('loginModal'); }
+    if (params.has('loginBlocked'))  { showModal('loginModal'); }
     if (params.has('registerError')) { showModal('registerModal'); showToast('toastRegisterError'); }
     if (params.has('openRegister'))  { showModal('registerModal'); }
     if (params.has('registered'))    { showModal('loginModal');    showToast('toastRegistered'); }

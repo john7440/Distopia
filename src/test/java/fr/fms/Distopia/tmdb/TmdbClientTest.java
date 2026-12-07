@@ -13,6 +13,9 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClientException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -20,6 +23,9 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 @ExtendWith(MockitoExtension.class)
 class TmdbClientTest {
@@ -41,7 +47,7 @@ class TmdbClientTest {
         movie.setReleaseDate(LocalDate.now().toString());
 
         ReflectionTestUtils.setField(tmdbClient, "restTemplate", restTemplate);
-        ReflectionTestUtils.setField(tmdbClient, "apiKey", "FAKE_KEY_TEST");
+        ReflectionTestUtils.setField(tmdbClient, "apiToken", "FAKE_KEY_TEST");
     }
 
     @Test
@@ -61,9 +67,9 @@ class TmdbClientTest {
     }
 
     @Test
-    @DisplayName("TMDB client - returns empty results without calling TMDB when API key is blank")
-    void tmdbClient_ShouldReturnEmptyResultsWithoutCallingTmdbWhenApiKeyIsBlank() {
-        ReflectionTestUtils.setField(tmdbClient, "apiKey", "");
+    @DisplayName("TMDB client - returns empty results without calling TMDB when API token is blank")
+    void tmdbClient_ShouldReturnEmptyResultsWithoutCallingTmdbWhenApiTokenIsBlank() {
+        ReflectionTestUtils.setField(tmdbClient, "apiToken", "");
 
         assertThat(tmdbClient.search("Inception")).isEmpty();
         assertThat(tmdbClient.getNowPlaying()).isEmpty();
@@ -73,6 +79,36 @@ class TmdbClientTest {
         assertThat(tmdbClient.getBackdropPaths(1L, 5)).isEmpty();
 
         verifyNoInteractions(restTemplate);
+    }
+
+    //-----------------tests for configureAuthentication()-----------------
+    @Test
+    @DisplayName("configureAuthentication() - sends the token in the Authorization header, not in the URL")
+    void configureAuthentication_ShouldSendBearerTokenInHeader() {
+        TmdbClient realClient = new TmdbClient();
+        ReflectionTestUtils.setField(realClient, "apiToken", "FAKE_TOKEN");
+        RestTemplate realRestTemplate = (RestTemplate) ReflectionTestUtils.getField(realClient, "restTemplate");
+        realClient.configureAuthentication();
+
+        MockRestServiceServer server = MockRestServiceServer.bindTo(realRestTemplate).build();
+        server.expect(requestTo("https://api.themoviedb.org/3/movie/now_playing?language=fr-FR&region=FR&page=1"))
+                .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer FAKE_TOKEN"))
+                .andRespond(withSuccess("{\"results\":[]}", MediaType.APPLICATION_JSON));
+
+        assertThat(realClient.getNowPlaying()).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    @DisplayName("configureAuthentication() - adds no authentication when the token is blank")
+    void configureAuthentication_ShouldAddNothingWhenTokenIsBlank() {
+        TmdbClient realClient = new TmdbClient();
+        ReflectionTestUtils.setField(realClient, "apiToken", " ");
+        RestTemplate realRestTemplate = (RestTemplate) ReflectionTestUtils.getField(realClient, "restTemplate");
+
+        realClient.configureAuthentication();
+
+        assertThat(realRestTemplate.getInterceptors()).isEmpty();
     }
 
     //-----------------tests for search()-----------------

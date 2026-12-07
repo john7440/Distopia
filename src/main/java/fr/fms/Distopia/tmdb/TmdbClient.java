@@ -1,6 +1,7 @@
 package fr.fms.Distopia.tmdb;
 
 
+import fr.fms.Distopia.config.CacheConfig;
 import fr.fms.Distopia.tmdb.dto.TmdbMovieDto;
 import fr.fms.Distopia.tmdb.dto.TmdbSearchResponse;
 import fr.fms.Distopia.tmdb.dto.TmdbVideosResponse;
@@ -8,6 +9,8 @@ import fr.fms.Distopia.tmdb.dto.TmdbImageDto;
 import fr.fms.Distopia.tmdb.dto.TmdbImagesResponse;
 import org.springframework.web.client.RestClientException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -30,6 +33,11 @@ import java.util.Optional;
  *     <li>retrieving trailers</li>
  *     <li>retrieving now-playing and upcoming movies</li>
  * </ul>
+ * <p>
+ * Requests are authenticated with the TMDB API Read Access Token sent in the
+ * <code>Authorization: Bearer</code> header, so the secret never appears in the URLs
+ * (and therefore not in proxy or server logs).
+ * Answers are cached for a few hours (see {@link CacheConfig})
  */
 @Service
 public class TmdbClient {
@@ -37,18 +45,35 @@ public class TmdbClient {
     private static final Logger logger = LoggerFactory.getLogger(TmdbClient.class);
 
     private boolean isConfigured() {
-        return apiKey != null && !apiKey.isBlank();
+        return apiToken != null && !apiToken.isBlank();
     }
 
+    /**
+     * Adds the bearer token to every TMDB request, or warns when no token is configured
+     */
     @PostConstruct
-    void warnIfNotConfigured() {
+    void configureAuthentication() {
         if (!isConfigured()) {
-            logger.warn("TMDB API key is not configured (TMDB_API_KEY): TMDB features are disabled");
+            logger.warn("TMDB API token is not configured (TMDB_API_TOKEN): TMDB features are disabled");
+            return;
         }
+        restTemplate.getInterceptors().add(bearerTokenInterceptor());
     }
 
-    @Value("${tmdb.api.key}")
-    private String apiKey;
+    /**
+     * Creates the interceptor that sends the API Read Access Token in the Authorization header
+     *
+     * @return the interceptor adding <code>Authorization: Bearer &lt;token&gt;</code>
+     */
+    private ClientHttpRequestInterceptor bearerTokenInterceptor() {
+        return (request, body, execution) -> {
+            request.getHeaders().setBearerAuth(apiToken);
+            return execution.execute(request, body);
+        };
+    }
+
+    @Value("${tmdb.api.token}")
+    private String apiToken;
 
     private static final int CONNECT_TIMEOUT_MS = 3000;
     private static final int READ_TIMEOUT_MS = 5000;
@@ -73,7 +98,7 @@ public class TmdbClient {
             return List.of();
         }
         String encoded =  URLEncoder.encode(query, StandardCharsets.UTF_8);
-        String url = BASE_URL + "search/movie?api_key=" + apiKey + "&query=" + encoded + "&language=fr-FR&page=1";
+        String url = BASE_URL + "search/movie?query=" + encoded + "&language=fr-FR&page=1";
         TmdbSearchResponse response = restTemplate.getForObject(url, TmdbSearchResponse.class);
         return response !=null ? response.getResults() : List.of();
     }
@@ -93,11 +118,12 @@ public class TmdbClient {
      * @param tmdbId the TMDB movie identifier
      * @return the detailed TMDB movie information or null when the API key is not configured
      */
+    @Cacheable(cacheNames = CacheConfig.TMDB_DETAILS, unless = "#result == null")
     public TmdbMovieDto getDetail(Long tmdbId){
         if (!isConfigured()) {
             return null;
         }
-        String url =  BASE_URL + "movie/" + tmdbId + "?api_key=" + apiKey + "&language=fr-FR";
+        String url =  BASE_URL + "movie/" + tmdbId + "?language=fr-FR";
         return restTemplate.getForObject(url, TmdbMovieDto.class);
     }
 
@@ -114,13 +140,14 @@ public class TmdbClient {
      * @param tmdbId the TMDB movie identifier
      * @return the embeddable YouTube trailer URL, or null if no trailer is found /API key not configured
      */
+    @Cacheable(CacheConfig.TMDB_TRAILERS)
     public String getTrailerUrl(Long tmdbId){
         if (!isConfigured()) {
             return null;
         }
-        String baseUrl = BASE_URL + "movie/" + tmdbId + "/videos?api_key=" + apiKey;
+        String baseUrl = BASE_URL + "movie/" + tmdbId + "/videos";
 
-        return findYoutubeTrailer(baseUrl + "&language=fr-FR", true).or(() -> findYoutubeTrailer(baseUrl, false)).orElse(null);
+        return findYoutubeTrailer(baseUrl + "?language=fr-FR", true).or(() -> findYoutubeTrailer(baseUrl, false)).orElse(null);
     }
 
     /**
@@ -156,12 +183,12 @@ public class TmdbClient {
      * @return the file paths of the backdrops, or an empty list when none is found,
      * TMDB is unavailable or the API key is not configured
      */
+    @Cacheable(cacheNames = CacheConfig.TMDB_BACKDROPS, unless = "#result.isEmpty()")
     public List<String> getBackdropPaths(Long tmdbId, int limit) {
         if (!isConfigured() || tmdbId == null || limit <= 0) {
             return List.of();
         }
-        String url = BASE_URL + "movie/" + tmdbId + "/images?api_key=" + apiKey
-                + "&language=fr&include_image_language=fr,null";
+        String url = BASE_URL + "movie/" + tmdbId + "/images?language=fr&include_image_language=fr,null";
         try {
             TmdbImagesResponse response = restTemplate.getForObject(url, TmdbImagesResponse.class);
             if (response == null || response.getBackdrops() == null) {
@@ -197,11 +224,12 @@ public class TmdbClient {
      * @return a list of movies currently playing in France, or an empty list if no response is returned or
      *          Returns an empty list when the API key is not configured
      */
+    @Cacheable(cacheNames = CacheConfig.TMDB_NOW_PLAYING, unless = "#result.isEmpty()")
     public List<TmdbMovieDto> getNowPlaying(){
         if (!isConfigured()) {
             return List.of();
         }
-        String url = BASE_URL + "movie/now_playing?api_key=" + apiKey +  "&language=fr-FR&region=FR&page=1";
+        String url = BASE_URL + "movie/now_playing?language=fr-FR&region=FR&page=1";
         TmdbSearchResponse response = restTemplate.getForObject(url, TmdbSearchResponse.class);
         return response !=null ? response.getResults() : List.of();
     }
@@ -213,12 +241,12 @@ public class TmdbClient {
      * @return a list of upcoming movies, or an empty list if no response is returned or Returns an empty list when the
      * API key is not configured
      */
+    @Cacheable(cacheNames = CacheConfig.TMDB_UPCOMING, unless = "#result.isEmpty()")
     public List<TmdbMovieDto> getUpcoming() {
         if (!isConfigured()) {
             return List.of();
         }
-        String url = BASE_URL + "movie/upcoming?api_key=" + apiKey
-                + "&language=fr-FR&region=FR&page=1";
+        String url = BASE_URL + "movie/upcoming?language=fr-FR&region=FR&page=1";
         TmdbSearchResponse response = restTemplate.getForObject(url, TmdbSearchResponse.class);
         return response != null ? response.getResults() : List.of();
     }
@@ -228,9 +256,15 @@ public class TmdbClient {
      * This method fetches each movie detail to complete the
      * displayed data
      *
+     * <p>
+     * The result is cached by list of movie identifiers: the home page then calls TMDB
+     * once every few hours instead of once per movie and per page view
+     *
      * @param movies the TMDB movie summaries to enrich
      * @return the enriched movie list
      */
+    @Cacheable(cacheNames = CacheConfig.TMDB_ENRICHED_MOVIES, key = "#movies == null ? 'none' : #movies.![id]",
+            unless = "#result.isEmpty()")
     public List<TmdbMovieDto> enrichWithDetails(List<TmdbMovieDto> movies) {
         if (movies == null || movies.isEmpty()) {
             return List.of();

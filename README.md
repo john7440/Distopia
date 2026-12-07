@@ -123,6 +123,8 @@ Les formulaires utilisent aussi `BindingResult` pour rediriger l'utilisateur ave
 | **Base de données** | MariaDB 11.4 (Docker Compose), H2 pour les tests |
 | **NoSQL**           | MongoDB 8.0 (Spring Data MongoDB) pour le journal des imports |
 | **API externe**     | TMDB API                                   |
+| **Cache**           | Spring Cache + Caffeine (réponses TMDB gardées 6 h) |
+| **Supervision**     | Spring Boot Actuator (caches et métriques, admin seulement) |
 | **Frontend**        | Bootstrap 5.3, Bootstrap Icons, JavaScript |
 | **Build**           | Maven (wrapper `mvnw`)                     |
 | **Tests**           | JUnit 5, Mockito, AssertJ, MockMvc, Selenium |
@@ -182,12 +184,12 @@ Copier `.env.example` en `.env` à la racine du projet, puis choisir les mots de
 DISTOPIA_DB_PASSWORD=motDePasseDistopia
 DISTOPIA_DB_ROOT_PASSWORD=motDePasseRoot
 DISTOPIA_MONGO_PASSWORD=motDePasseMongo
-TMDB_API_KEY=votreCleTmdb
+TMDB_API_TOKEN=votreJetonTmdb
 ADMIN_USERNAME=admin
 ADMIN_EMAIL=admin@distopia.fr
 ADMIN_PASSWORD=motDePasseAdmin
 ```
-> Les variables `TMDB_API_KEY` et `ADMIN_*` ne sont lues dans ce fichier que par le conteneur `app`
+> Les variables `TMDB_API_TOKEN` et `ADMIN_*` ne sont lues dans ce fichier que par le conteneur `app`
 > Le fichier `.env` est ignoré par Git : aucun mot de passe n'est stocké dans le dépôt
 
 ### 5. Lancer les bases avec Docker Compose
@@ -225,7 +227,7 @@ spring.jpa.hibernate.ddl-auto=validate
 spring.jpa.show-sql=false
 
 # APIs
-tmdb.api.key=${TMDB_API_KEY:}
+tmdb.api.token=${TMDB_API_TOKEN:}
 
 #first admin account, created at startup when all three values are set
 distopia.admin.username=${ADMIN_USERNAME:}
@@ -246,7 +248,7 @@ Le projet utilise des variables d'environnement pour éviter de stocker les mots
 | `MONGO_PASS`     | non         | Mot de passe MongoDB (`DISTOPIA_MONGO_PASSWORD`) : sans MongoDB, seul l'historique des imports est indisponible |
 | `MONGO_USER`     | non         | Utilisateur MongoDB (par défaut `distopia`)                 |
 | `MONGO_HOST` / `MONGO_PORT` | non | Hôte et port MongoDB (par défaut `127.0.0.1:27018`)    |
-| `TMDB_API_KEY`   | non         | Clé API TMDB : sans elle, l'accueil et l'import TMDB sont vides |
+| `TMDB_API_TOKEN` | non         | Jeton TMDB « API Read Access Token » : sans lui, l'accueil et l'import TMDB sont vides |
 | `ADMIN_USERNAME` | non         | Nom du premier compte administrateur                        |
 | `ADMIN_EMAIL`    | non         | Email du premier compte administrateur                      |
 | `ADMIN_PASSWORD` | non         | Mot de passe du premier compte administrateur               |
@@ -280,7 +282,9 @@ Possibilité d'ajout de film manuellement.
 
 L'administrateur peut rechercher et importer des films depuis TMDB via: `/admin/import-movies`
 
-> Pour cette méthode, il faut une clé API TMDB à renseigner dans la variable d'environnement TMDB_API_KEY
+> Pour cette méthode, il faut le jeton TMDB **API Read Access Token** dans la variable d'environnement `TMDB_API_TOKEN`
+> (sur themoviedb.org : Paramètres > API). Ce n'est pas la « clé API » courte : le jeton est envoyé dans l'en-tête
+> `Authorization: Bearer`, il n'apparaît donc jamais dans les URL ni dans les journaux.
 
 Lors de l'import TMDB, l'application récupère automatiquement :
 - le titre 
@@ -293,6 +297,16 @@ Lors de l'import TMDB, l'application récupère automatiquement :
 - l'identifiant TMDB
 
 Note : L'identifiant TMDB est stocké en base afin d'éviter les confusions entre les films locaux et les films issus de l'API
+
+Les réponses de TMDB (films à l'affiche, prochaines sorties, détails, bandes-annonces, images) sont gardées
+**6 heures** dans un cache mémoire Caffeine (`CacheConfig`). L'accueil n'appelle donc plus TMDB à chaque visite
+(auparavant : une requête par film affiché). Les réponses vides ou en erreur ne sont pas mises en cache.
+
+Un administrateur connecté peut vérifier le cache avec **Spring Boot Actuator** (réservé au rôle ADMIN, seuls
+ces deux points d'entrée sont exposés) :
+- [`/actuator/caches`](http://localhost:8080/actuator/caches) : la liste des caches TMDB
+- [`/actuator/metrics/cache.gets?tag=name:tmdbNowPlaying&tag=result:hit`](http://localhost:8080/actuator/metrics/cache.gets?tag=name:tmdbNowPlaying&tag=result:hit) :
+  le nombre de fois où les films à l'affiche ont été servis depuis le cache (`result:miss` = appels réels à TMDB)
 
 ### Génération automatique des séances
 
@@ -314,12 +328,12 @@ Clic droit -> `Run 'DistopiaApplication.main()'`
 
 ```powershell
 $env:DB_PASS="motDePasseDistopia"
-$env:TMDB_API_KEY="votreCleTmdb"
+$env:TMDB_API_TOKEN="votreJetonTmdb"
 .\mvnw.cmd spring-boot:run
 ```
 Puis ouvrir votre navigateur à l'adresse : [http://localhost:8080/index](http://localhost:8080/index)
 
-> Les variables d'environnement (`DB_PASS`, `MONGO_PASS`, `TMDB_API_KEY`, `ADMIN_*`) doivent être définies dans la configuration de lancement d'IntelliJ ou dans le terminal
+> Les variables d'environnement (`DB_PASS`, `MONGO_PASS`, `TMDB_API_TOKEN`, `ADMIN_*`) doivent être définies dans la configuration de lancement d'IntelliJ ou dans le terminal
 
 **Option C - Docker :**
 
@@ -535,10 +549,11 @@ L'application utilise Spring Security.
 Règles principales :
 - les pages publiques sont accessibles sans authentification
 - les réservations nécessitent un utilisateur connecté
-- les routes /admin/** nécessitent le rôle ADMIN
+- les routes /admin/** et /actuator/** nécessitent le rôle ADMIN
 - tous les formulaires POST sont protégés par un jeton CSRF
 
 Les mots de passe sont hachés avec BCrypt.  
+Après **5 échecs de connexion** sur un même nom d'utilisateur, la connexion est bloquée **15 minutes** (`LoginAttemptService`, `LoginAttemptFilter`) : le mot de passe n'est même plus vérifié, ce qui arrête une attaque par force brute.  
 Les réservations verrouillent la séance (verrou pessimiste) pour ne jamais vendre plus de places que disponibles.  
 Les identifiants (base, TMDB, administrateur) sont lus depuis des variables d'environnement, jamais depuis le code.  
 Le tri et la pagination des listes d'administration n'acceptent que des valeurs autorisées, et les erreurs 403 et 500 ont leurs propres pages.  
