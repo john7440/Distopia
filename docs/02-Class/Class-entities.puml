@@ -65,6 +65,26 @@ class Reservation {
     - BigDecimal unitPriceAtBooking
 }
 
+package "MongoDB (document import_logs)" {
+    class ImportLog <<document>> {
+        - String id
+        - ImportType type
+        - LocalDateTime importedAt
+        - String username
+        - String summary
+        - Map<String, Object> details
+        - List<String> warnings
+    }
+
+    enum ImportType {
+        TMDB_MOVIE
+        TMDB_NOW_PLAYING
+        CINEMA_CSV
+    }
+}
+
+ImportLog --> ImportType
+
 User --> Role
 
 Town "1" <-- "0..*" Cinema : belongs to

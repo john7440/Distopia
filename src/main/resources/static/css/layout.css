@@ -114,6 +114,20 @@
     --bs-btn-disabled-border-color: #f3f4f6;
 }
 
+/* Le gris #6c757d des boutons « outline-secondary » n'atteint que 3.7:1 sur les cartes sombres : on l'éclaircit */
+[data-bs-theme="dark"] .btn-outline-secondary {
+    --bs-btn-color: var(--dp-muted);
+    --bs-btn-border-color: var(--dp-muted);
+    --bs-btn-hover-color: #12141a;
+    --bs-btn-hover-bg: var(--dp-muted);
+    --bs-btn-hover-border-color: var(--dp-muted);
+    --bs-btn-active-color: #12141a;
+    --bs-btn-active-bg: var(--dp-muted);
+    --bs-btn-active-border-color: var(--dp-muted);
+    --bs-btn-disabled-color: var(--dp-muted);
+    --bs-btn-disabled-border-color: var(--dp-muted);
+}
+
 /* ==========================================================================
    Lien d'évitement : invisible, il apparaît au premier appui sur Tab
    ========================================================================== */
