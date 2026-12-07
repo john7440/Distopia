@@ -116,7 +116,8 @@ class ReservationFlowSeleniumTest {
 
         assertThat(savedReservation.getQuantity()).isEqualTo(1);
         assertThat(savedReservation.getUnitPriceAtBooking()).isEqualByComparingTo("9.50");
-        assertThat(driver.findElement(By.tagName("body")).getText()).contains("9.50");
+        // le séparateur décimal dépend de la langue du navigateur : 9.50 en anglais, 9,50 en français
+        assertThat(driver.findElement(By.tagName("body")).getText()).containsPattern("9[.,]50");
 
     }
 
