@@ -66,9 +66,4 @@ ACinemas -right- AFilms
 AFilms -right- ASeances
 ASeances -right- AImport
 
-legend bottom left
-  Le menu en haut de chaque écran mène aussi à Accueil, Films, Cinémas, Connexion et Mes réservations.
-  L'administration est accessible depuis le menu utilisateur, ses pages partagent une barre de navigation.
-  Une URL /admin/** ouverte sans le rôle ADMIN affiche la page 403 « Accès refusé ».
-endlegend
 @enduml
