@@ -1,6 +1,7 @@
 package fr.fms.Distopia.tmdb;
 
 
+import fr.fms.Distopia.config.CacheConfig;
 import fr.fms.Distopia.tmdb.dto.TmdbMovieDto;
 import fr.fms.Distopia.tmdb.dto.TmdbSearchResponse;
 import fr.fms.Distopia.tmdb.dto.TmdbVideosResponse;
@@ -8,6 +9,7 @@ import fr.fms.Distopia.tmdb.dto.TmdbImageDto;
 import fr.fms.Distopia.tmdb.dto.TmdbImagesResponse;
 import org.springframework.web.client.RestClientException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -34,7 +36,8 @@ import java.util.Optional;
  * <p>
  * Requests are authenticated with the TMDB API Read Access Token sent in the
  * <code>Authorization: Bearer</code> header, so the secret never appears in the URLs
- * (and therefore not in proxy or server logs)
+ * (and therefore not in proxy or server logs).
+ * Answers are cached for a few hours (see {@link CacheConfig})
  */
 @Service
 public class TmdbClient {
@@ -115,6 +118,7 @@ public class TmdbClient {
      * @param tmdbId the TMDB movie identifier
      * @return the detailed TMDB movie information or null when the API key is not configured
      */
+    @Cacheable(cacheNames = CacheConfig.TMDB_DETAILS, unless = "#result == null")
     public TmdbMovieDto getDetail(Long tmdbId){
         if (!isConfigured()) {
             return null;
@@ -136,6 +140,7 @@ public class TmdbClient {
      * @param tmdbId the TMDB movie identifier
      * @return the embeddable YouTube trailer URL, or null if no trailer is found /API key not configured
      */
+    @Cacheable(CacheConfig.TMDB_TRAILERS)
     public String getTrailerUrl(Long tmdbId){
         if (!isConfigured()) {
             return null;
@@ -178,6 +183,7 @@ public class TmdbClient {
      * @return the file paths of the backdrops, or an empty list when none is found,
      * TMDB is unavailable or the API key is not configured
      */
+    @Cacheable(cacheNames = CacheConfig.TMDB_BACKDROPS, unless = "#result.isEmpty()")
     public List<String> getBackdropPaths(Long tmdbId, int limit) {
         if (!isConfigured() || tmdbId == null || limit <= 0) {
             return List.of();
@@ -218,6 +224,7 @@ public class TmdbClient {
      * @return a list of movies currently playing in France, or an empty list if no response is returned or
      *          Returns an empty list when the API key is not configured
      */
+    @Cacheable(cacheNames = CacheConfig.TMDB_NOW_PLAYING, unless = "#result.isEmpty()")
     public List<TmdbMovieDto> getNowPlaying(){
         if (!isConfigured()) {
             return List.of();
@@ -234,6 +241,7 @@ public class TmdbClient {
      * @return a list of upcoming movies, or an empty list if no response is returned or Returns an empty list when the
      * API key is not configured
      */
+    @Cacheable(cacheNames = CacheConfig.TMDB_UPCOMING, unless = "#result.isEmpty()")
     public List<TmdbMovieDto> getUpcoming() {
         if (!isConfigured()) {
             return List.of();
@@ -248,10 +256,15 @@ public class TmdbClient {
      * This method fetches each movie detail to complete the
      * displayed data
      *
+     * <p>
+     * The result is cached by list of movie identifiers: the home page then calls TMDB
+     * once every few hours instead of once per movie and per page view
      *
      * @param movies the TMDB movie summaries to enrich
      * @return the enriched movie list
      */
+    @Cacheable(cacheNames = CacheConfig.TMDB_ENRICHED_MOVIES, key = "#movies == null ? 'none' : #movies.![id]",
+            unless = "#result.isEmpty()")
     public List<TmdbMovieDto> enrichWithDetails(List<TmdbMovieDto> movies) {
         if (movies == null || movies.isEmpty()) {
             return List.of();
