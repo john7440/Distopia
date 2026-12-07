@@ -395,7 +395,7 @@ src
     └── java
         └── fr.fms.Distopia
 ```
-À la racine : `Dockerfile` (image de l'application), `compose.yaml` (application + MariaDB), `compose.test.yaml` (base des tests d'intégration), `spotbugs-exclude.xml` (alertes SpotBugs écartées) et `.github/workflows/ci.yml` (CI).
+À la racine : `Dockerfile` (image de l'application), `compose.yaml` (application + MariaDB + MongoDB), `compose.test.yaml` (base des tests d'intégration), `spotbugs-exclude.xml` (alertes SpotBugs écartées) et `.github/workflows/ci.yml` (CI).
 ### Packages principaux
 
 | Package      | Rôle                          |
