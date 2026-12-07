@@ -5,6 +5,7 @@ corrections d'accessibilité, de SEO et de responsive.
 
 - `avant/` : état initial
 - `intermediaire/` : après les corrections de structure, d'accessibilité et de SEO
+- `apres/` : audit final, après la façade YouTube et le thème sombre
 
 ## Méthode
 
@@ -24,12 +25,20 @@ Choix de périmètre :
 
 ## Résultats (mobile / desktop)
 
+Avant → intermédiaire → **final** :
+
 | Page | Accessibilité | Best Practices | SEO |
 |---|---|---|---|
-| `/` | 80 / 80 → **100 / 100** | 93 / 96 → **100 / 100** | 83 / 83 → **100 / 100** |
-| `/cinemas` | 75 / 75 → **100 / 100** | 93 / 96 → **100 / 100** | 83 / 83 → **100 / 100** |
-| `/movies` | 80 / 80 → **100 / 100** | 89 / 93 → **100 / 100** | 83 / 83 → **100 / 100** |
-| `/movie?id=1` | 75 / 75 → **100 / 100** | 89 / 93 → **96 / 96** | 83 / 83 → **100 / 100** |
+| `/` | 80 / 80 → 100 / 100 → **100 / 100** | 93 / 96 → 100 / 100 → **100 / 100** | 83 / 83 → 100 / 100 → **100 / 100** |
+| `/cinemas` | 75 / 75 → 100 / 100 → **96 / 96** * | 93 / 96 → 100 / 100 → **100 / 100** | 83 / 83 → 100 / 100 → **100 / 100** |
+| `/movies` | 80 / 80 → 100 / 100 → **97 / 97** * | 89 / 93 → 100 / 100 → **100 / 100** | 83 / 83 → 100 / 100 → **100 / 100** |
+| `/movie?id=1` | 75 / 75 → 100 / 100 → **100 / 100** | 89 / 93 → 96 / 96 → **100 / 100** | 83 / 83 → 100 / 100 → **100 / 100** |
+
+\* L'audit final a été lancé avec le **thème sombre** (préférence du système), alors que les audits précédents
+utilisaient le thème clair. Il a révélé un contraste insuffisant (3.7:1 au lieu de 4.5:1) sur les boutons
+`btn-outline-secondary` (« Itinéraire », « Site web », tri des films) posés sur les cartes sombres.
+**Corrigé depuis** dans `layout.css` : en thème sombre, ces boutons prennent la couleur atténuée du thème
+(`--dp-muted`, contraste 7.8:1). Les rapports `apres/` sont conservés tels quels comme trace de la détection.
 
 ## Corrections apportées
 
@@ -58,7 +67,7 @@ l'utilisateur, ce qui supprime le cookie tiers et répond aussi à l'exigence RG
 
 ## Audit final (`apres/`)
 
-À lancer sur la base de démonstration avec une clé TMDB, pour que l'accueil et les fiches aient les mêmes
+Lancé sur la base de démonstration avec une clé TMDB, pour que l'accueil et les fiches aient les mêmes
 contenus qu'aux audits précédents :
 
 ```bash
