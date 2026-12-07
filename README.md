@@ -124,6 +124,7 @@ Les formulaires utilisent aussi `BindingResult` pour rediriger l'utilisateur ave
 | **NoSQL**           | MongoDB 8.0 (Spring Data MongoDB) pour le journal des imports |
 | **API externe**     | TMDB API                                   |
 | **Cache**           | Spring Cache + Caffeine (réponses TMDB gardées 6 h) |
+| **Supervision**     | Spring Boot Actuator (caches et métriques, admin seulement) |
 | **Frontend**        | Bootstrap 5.3, Bootstrap Icons, JavaScript |
 | **Build**           | Maven (wrapper `mvnw`)                     |
 | **Tests**           | JUnit 5, Mockito, AssertJ, MockMvc, Selenium |
@@ -300,6 +301,12 @@ Note : L'identifiant TMDB est stocké en base afin d'éviter les confusions entr
 Les réponses de TMDB (films à l'affiche, prochaines sorties, détails, bandes-annonces, images) sont gardées
 **6 heures** dans un cache mémoire Caffeine (`CacheConfig`). L'accueil n'appelle donc plus TMDB à chaque visite
 (auparavant : une requête par film affiché). Les réponses vides ou en erreur ne sont pas mises en cache.
+
+Un administrateur connecté peut vérifier le cache avec **Spring Boot Actuator** (réservé au rôle ADMIN, seuls
+ces deux points d'entrée sont exposés) :
+- [`/actuator/caches`](http://localhost:8080/actuator/caches) : la liste des caches TMDB
+- [`/actuator/metrics/cache.gets?tag=name:tmdbNowPlaying&tag=result:hit`](http://localhost:8080/actuator/metrics/cache.gets?tag=name:tmdbNowPlaying&tag=result:hit) :
+  le nombre de fois où les films à l'affiche ont été servis depuis le cache (`result:miss` = appels réels à TMDB)
 
 ### Génération automatique des séances
 
@@ -542,7 +549,7 @@ L'application utilise Spring Security.
 Règles principales :
 - les pages publiques sont accessibles sans authentification
 - les réservations nécessitent un utilisateur connecté
-- les routes /admin/** nécessitent le rôle ADMIN
+- les routes /admin/** et /actuator/** nécessitent le rôle ADMIN
 - tous les formulaires POST sont protégés par un jeton CSRF
 
 Les mots de passe sont hachés avec BCrypt.  
