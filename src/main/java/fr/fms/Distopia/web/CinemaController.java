@@ -1,8 +1,10 @@
 package fr.fms.Distopia.web;
 
 import fr.fms.Distopia.entities.Cinema;
+import fr.fms.Distopia.entities.ImportType;
 import fr.fms.Distopia.service.CinemaCsvImporter;
 import fr.fms.Distopia.service.CinemaService;
+import fr.fms.Distopia.service.ImportLogService;
 import fr.fms.Distopia.service.TownService;
 
 import fr.fms.Distopia.web.form.CinemaForm;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 
@@ -32,11 +35,14 @@ public class CinemaController {
     private final CinemaService cinemaService;
     private final TownService townService;
     private final CinemaCsvImporter cinemaCsvImporter;
+    private final ImportLogService importLogService;
 
-    public CinemaController(CinemaService cinemaService, TownService townService, CinemaCsvImporter cinemaCsvImporter) {
+    public CinemaController(CinemaService cinemaService, TownService townService, CinemaCsvImporter cinemaCsvImporter,
+                            ImportLogService importLogService) {
         this.cinemaService = cinemaService;
         this.townService = townService;
         this.cinemaCsvImporter = cinemaCsvImporter;
+        this.importLogService = importLogService;
     }
 
     private static final String CINEMAS = "cinemas";
@@ -99,10 +105,14 @@ public class CinemaController {
     public String importCinemas(RedirectAttributes redirectAttributes){
         try {
             CinemaCsvImporter.ImportResult result = cinemaCsvImporter.importFromCsv();
-            redirectAttributes.addFlashAttribute(MESSAGE,
-                    result.imported() + " cinémas importés, " + result.skipped() + " ignorés");
+            String summary = result.imported() + " cinémas importés, " + result.skipped() + " ignorés";
+            redirectAttributes.addFlashAttribute(MESSAGE, summary);
+            importLogService.record(ImportType.CINEMA_CSV, summary,
+                    Map.of("imported", result.imported(), "skipped", result.skipped()), List.of());
         }catch (Exception e){
             redirectAttributes.addFlashAttribute(ERROR, "Erreur import : " + e.getMessage());
+            // un échec est aussi journalisé, pour garder la trace de la tentative
+            importLogService.record(ImportType.CINEMA_CSV, "Échec de l'import", Map.of(), List.of(String.valueOf(e.getMessage())));
         }
         return ADMIN_REDIRECT;
     }
