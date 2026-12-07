@@ -63,6 +63,7 @@ imports depuis TMDB (API) et CSV.
 - Gérer les **Séances** : ajouter, modifier, supprimer (bloqué si des réservations existent), archiver les séances passées, supprimer une sélection ou tous les résultats filtrés
 - Générer automatiquement des séances fictives pour les films importés
 - Importer automatiquement des films actuellement à l'affiche depuis TMDB
+- Consulter l'**historique des imports** (films TMDB, films à l'affiche, cinémas CSV) : les 10 derniers imports avec leur résultat et leurs avertissements, enregistrés dans MongoDB
 ---
 
 ## Architecture
@@ -74,10 +75,15 @@ L'application suit une **architecture MVC multi-couches** :
 - **Web Layer** : contrôleurs Spring MVC
 - **Form Layer** : objets de formulaire validés avec Jakarta Validation
 - **Service Layer** : logique métier
-- **Data Access Layer** : repositories Spring Data JPA
-- **Domain Layer** : entités JPA
+- **Data Access Layer** : repositories Spring Data JPA (MariaDB) et Spring Data MongoDB
+- **Domain Layer** : entités JPA et document MongoDB `ImportLog`
 - **External API Layer** : client TMDB
 - **Exception Layer** : exceptions métier et gestion globale des erreurs
+
+### Deux bases de données
+
+- **MariaDB** (relationnel) stocke les données métier liées entre elles : utilisateurs, cinémas, films, séances, réservations. Les clés étrangères et les transactions garantissent leur cohérence
+- **MongoDB** (NoSQL, documents) stocke le journal des imports. Chaque import a des détails différents (identifiant TMDB, nombre de cinémas ignorés...) : un document souple évite de créer une colonne par cas. Si MongoDB est arrêté, le site continue de fonctionner, seul l'historique des imports est indisponible
 
 ### Validation
 
@@ -115,6 +121,7 @@ Les formulaires utilisent aussi `BindingResult` pour rediriger l'utilisateur ave
 | **Sécurité**        | Spring Security                            |
 | **Validation**      | Jakarta Validation                         |
 | **Base de données** | MariaDB 11.4 (Docker Compose), H2 pour les tests |
+| **NoSQL**           | MongoDB 8.0 (Spring Data MongoDB) pour le journal des imports |
 | **API externe**     | TMDB API                                   |
 | **Frontend**        | Bootstrap 5.3, Bootstrap Icons, JavaScript |
 | **Build**           | Maven (wrapper `mvnw`)                     |
@@ -139,7 +146,7 @@ cd Distopia
 cp .env.example .env   # puis renseigner les mots de passe, la clé TMDB et le compte admin
 docker compose up -d --build
 ```
-Le conteneur `app` est construit depuis le `Dockerfile` et démarre une fois la base `db` prête.  
+Le conteneur `app` est construit depuis le `Dockerfile` et démarre une fois les bases `db` (MariaDB) et `mongo` (MongoDB) prêtes.  
 Ouvrir ensuite [http://localhost:8080/index](http://localhost:8080/index).
 
 ```bash
@@ -174,6 +181,7 @@ Copier `.env.example` en `.env` à la racine du projet, puis choisir les mots de
 ```bash
 DISTOPIA_DB_PASSWORD=motDePasseDistopia
 DISTOPIA_DB_ROOT_PASSWORD=motDePasseRoot
+DISTOPIA_MONGO_PASSWORD=motDePasseMongo
 TMDB_API_KEY=votreCleTmdb
 ADMIN_USERNAME=admin
 ADMIN_EMAIL=admin@distopia.fr
@@ -182,13 +190,14 @@ ADMIN_PASSWORD=motDePasseAdmin
 > Les variables `TMDB_API_KEY` et `ADMIN_*` ne sont lues dans ce fichier que par le conteneur `app`
 > Le fichier `.env` est ignoré par Git : aucun mot de passe n'est stocké dans le dépôt
 
-### 5. Lancer la base MariaDB avec Docker Compose
+### 5. Lancer les bases avec Docker Compose
 
 ```bash
-docker compose up -d db
+docker compose up -d db mongo
 ```
 Le conteneur `db` (MariaDB 11.4) écoute sur `127.0.0.1:3308`.  
-Au premier démarrage, le script `docs/08-Data-Model/schema.sql` crée les tables (la base est persistée dans le volume `mariadb-data`).
+Au premier démarrage, le script `docs/08-Data-Model/schema.sql` crée les tables (la base est persistée dans le volume `mariadb-data`).  
+Le conteneur `mongo` (MongoDB 8.0) écoute sur `127.0.0.1:27018` et conserve le journal des imports dans le volume `mongo-data`.
 
 ### 6. Installer les dépendances
 
@@ -234,6 +243,9 @@ Le projet utilise des variables d'environnement pour éviter de stocker les mots
 | `DB_PASS`        | oui         | Mot de passe de l'utilisateur MariaDB (`DISTOPIA_DB_PASSWORD`) |
 | `DB_USER`        | non         | Utilisateur MariaDB (par défaut `distopia`)                 |
 | `DB_URL`         | non         | URL JDBC (par défaut la base Docker sur le port 3308)       |
+| `MONGO_PASS`     | non         | Mot de passe MongoDB (`DISTOPIA_MONGO_PASSWORD`) : sans MongoDB, seul l'historique des imports est indisponible |
+| `MONGO_USER`     | non         | Utilisateur MongoDB (par défaut `distopia`)                 |
+| `MONGO_HOST` / `MONGO_PORT` | non | Hôte et port MongoDB (par défaut `127.0.0.1:27018`)    |
 | `TMDB_API_KEY`   | non         | Clé API TMDB : sans elle, l'accueil et l'import TMDB sont vides |
 | `ADMIN_USERNAME` | non         | Nom du premier compte administrateur                        |
 | `ADMIN_EMAIL`    | non         | Email du premier compte administrateur                      |
@@ -307,14 +319,14 @@ $env:TMDB_API_KEY="votreCleTmdb"
 ```
 Puis ouvrir votre navigateur à l'adresse : [http://localhost:8080/index](http://localhost:8080/index)
 
-> Les variables d'environnement (`DB_PASS`, `TMDB_API_KEY`, `ADMIN_*`) doivent être définies dans la configuration de lancement d'IntelliJ ou dans le terminal
+> Les variables d'environnement (`DB_PASS`, `MONGO_PASS`, `TMDB_API_KEY`, `ADMIN_*`) doivent être définies dans la configuration de lancement d'IntelliJ ou dans le terminal
 
 **Option C - Docker :**
 
 ```bash
 docker compose up -d --build
 ```
-L'application et la base tournent dans deux conteneurs (voir [Démarrage rapide avec Docker](#démarrage-rapide-avec-docker)).  
+L'application et les deux bases (MariaDB et MongoDB) tournent dans trois conteneurs (voir [Démarrage rapide avec Docker](#démarrage-rapide-avec-docker)).  
 L'image est construite en deux étapes : le jar est compilé dans une image JDK, puis copié dans une image JRE plus légère où l'application tourne avec un utilisateur non root.
 
 ### Tableau des routes
@@ -400,7 +412,7 @@ La documentation du projet contient les diagrammes suivants :
 - Diagramme des modules fonctionnels
 - Modèle de données : MCD, MLD et script `schema.sql`
 - Cahier des charges et spécifications (`docs/Specs`)
-- Maquette (`docs/04-Maquette`)
+- Maquette (`docs/04-Maquette`) et schéma d'enchaînement des écrans (`Enchainement-maquettes.puml`)
 - Rapports Lighthouse (`docs/lighthouse`)
 
 Les sources PlantUML (`.puml`) sont à côté de chaque image dans `docs/`.
@@ -446,6 +458,15 @@ docker compose -f compose.test.yaml --env-file mariadb-test.env up -d
 ```
 > La variable `DISTOPIA_TEST_DB_PASSWORD` doit aussi être définie pour Maven
 
+### Tests d'intégration MongoDB
+
+Le journal des imports est testé sur une vraie base MongoDB (port 27019), démarrée par le même fichier `compose.test.yaml` :
+
+```bash
+.\mvnw.cmd test "-Dtest=Mongo*" "-Ddistopia.mongo.tests=true"
+```
+> La variable `DISTOPIA_TEST_MONGO_PASSWORD` doit être définie dans `mariadb-test.env` et pour Maven
+
 ### Tests end-to-end
 
 Le projet inclus également des tests Selenium pour :
@@ -470,6 +491,7 @@ Le workflow GitHub Actions `.github/workflows/ci.yml` se lance à chaque push su
 
 - **Build et tests** : compilation, tests unitaires, MVC, H2 et Selenium (Chrome headless), rapport JaCoCo en artefact
 - **Tests d'intégration MariaDB** : une base MariaDB 11.4 est démarrée en service pour les tests `MariaDb*`
+- **Tests d'intégration MongoDB** : une base MongoDB 8.0 est démarrée en service pour les tests `Mongo*`
 - **Analyse statique** : SpotBugs avec l'extension FindSecBugs (bugs probables et failles de sécurité OWASP), le build échoue si une alerte apparaît. Les alertes écartées sont justifiées dans `spotbugs-exclude.xml`
 - **Image Docker** : `docker compose up -d --build` construit l'image de l'application, puis le job vérifie que la page d'accueil répond
 
