@@ -41,13 +41,35 @@
     display: inline;
 }
 
-/* images panoramiques déjà utilisées par les pages publiques */
+/* bouton secondaire lisible même devant la partie claire de la photo */
+.page-hero-actions .btn-outline-light {
+    background: rgba(12, 13, 26, .6);
+    backdrop-filter: blur(4px);
+}
+
+.page-hero-actions .btn-outline-light:hover {
+    background: #fff;
+}
+
+/* images panoramiques propres à l'administration (générées par IA, libres de droits) */
 .page-hero--admin-cinemas {
-    --page-hero-image: url("../images/heroes/cinemas.jpg");
+    --page-hero-image: url("../images/heroes/admin-cinemas.jpg");
 }
 
 .page-hero--admin-movies {
-    --page-hero-image: url("../images/heroes/movies.jpg");
+    --page-hero-image: url("../images/heroes/admin-movies.jpg");
+}
+
+.page-hero--admin-import {
+    --page-hero-image: url("../images/heroes/admin-import.jpg");
+}
+
+.page-hero--admin-seances {
+    --page-hero-image: url("../images/heroes/admin-seances.jpg");
+}
+
+.page-hero--admin-towns {
+    --page-hero-image: url("../images/heroes/admin-towns.jpg");
 }
 
 /* panneau flottant : onglets de l'administration sous le bandeau */
