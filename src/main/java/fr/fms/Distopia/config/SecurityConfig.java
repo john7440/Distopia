@@ -33,7 +33,7 @@ public class SecurityConfig {
      * <p>
      * Security rules:
      * <ul>
-     *     <li>URLs under <code>/admin/**</code> require the ADMIN role</li>
+     *     <li>URLs under <code>/admin/**</code> and <code>/actuator/**</code> require the ADMIN role</li>
      *     <li>reservation pages require authentication</li>
      *     <li>all other pages remain publicly accessible</li>
      * </ul>
@@ -64,6 +64,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Accès admin uniquement
                         .requestMatchers("/admin/**").hasRole("ADMIN")
+                        // supervision Actuator (caches, métriques) : administrateurs uniquement
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
 
                         // Accès utilisateur connecté
                         .requestMatchers("/my-reservations", "/reserve").authenticated()

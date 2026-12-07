@@ -15,6 +15,9 @@ import java.time.Duration;
  * TMDB data (movies now playing, details, trailers, images) changes a few times a day at most,
  * so it is kept in a Caffeine cache for {@link #TMDB_CACHE_TTL} instead of being fetched again
  * on every page view. The number of entries per cache is bounded by {@link #TMDB_CACHE_MAX_ENTRIES}
+ * <p>
+ * Hits and misses are recorded, so the administrator can check the cache through
+ * <code>/actuator/caches</code> and <code>/actuator/metrics/cache.gets</code>
  */
 @Configuration
 @EnableCaching
@@ -45,7 +48,9 @@ public class CacheConfig {
                 TMDB_DETAILS, TMDB_TRAILERS, TMDB_BACKDROPS);
         cacheManager.setCaffeine(Caffeine.newBuilder()
                 .expireAfterWrite(TMDB_CACHE_TTL)
-                .maximumSize(TMDB_CACHE_MAX_ENTRIES));
+                .maximumSize(TMDB_CACHE_MAX_ENTRIES)
+                // compte les succès et les échecs du cache, visibles dans /actuator/metrics
+                .recordStats());
         return cacheManager;
     }
 }
