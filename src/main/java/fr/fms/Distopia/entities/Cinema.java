@@ -8,7 +8,9 @@ import java.io.Serializable;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Represents a Cinema entity in the application
@@ -23,6 +25,8 @@ import java.util.List;
  * and constructors
  */
 @Entity
+@Table(name = "cinema", uniqueConstraints =
+@UniqueConstraint(name = "uk_cinema_name_address", columnNames = {"name", "address"}))
 @Getter
 @Setter
 @AllArgsConstructor @NoArgsConstructor
@@ -38,6 +42,7 @@ public class Cinema implements Serializable {
 
     @NotBlank(message = "L'adresse est obligatoire")
     @Size(max = 255, message = "L'adresse ne doit pas dépasser 255 caractères")
+    @Column(nullable = false)
     private String address;
 
     @Size(max = 255, message = "L'Url du site web ne doit pas dépasser 255 caractères")
@@ -69,7 +74,7 @@ public class Cinema implements Serializable {
     @JoinTable(name = "cinema_movie",
             joinColumns = @JoinColumn(name = "cinema_id"),
             inverseJoinColumns = @JoinColumn(name = "movie_id"))
-    private List<Movie> movies = new ArrayList<>();
+    private Set<Movie> movies = new LinkedHashSet<>();
 
     @OneToMany(mappedBy = "cinema")
     private List<Seance> seances = new ArrayList<>();

@@ -25,6 +25,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.NoSuchElementException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
@@ -139,6 +140,7 @@ class TownControllerTest {
 
         assertThat(view).isEqualTo("redirect:/admin/towns");
         verify(townService).save(null,"Dax");
+        verify(ra).addFlashAttribute("message", "Ville ajoutée avec succès");
         verify(ra, never()).addFlashAttribute(eq("error"), any());
     }
 
@@ -156,6 +158,23 @@ class TownControllerTest {
         String view = townController.saveTown(form, bindingResult,ra);
         assertThat(view).isEqualTo("redirect:/admin/towns");
         verify(townService).save(1L,"Saint-Geours");
+        verify(ra).addFlashAttribute("message", "Ville modifiée avec succès");
+    }
+
+    @Test
+    @DisplayName("saveTown() - displays an error when the town already exists")
+    void saveTown_ShouldRedirectWithErrorWhenTownAlreadyExists() {
+        authenticate(adminUser);
+        TownForm form = validTownForm();
+
+        when(bindingResult.hasErrors()).thenReturn(false);
+        when(townService.save(null, "Dax")).thenThrow(new IllegalStateException("Cette ville existe déjà"));
+
+        String view = townController.saveTown(form, bindingResult, ra);
+
+        assertThat(view).isEqualTo("redirect:/admin/towns");
+        verify(ra).addFlashAttribute("error", "Cette ville existe déjà");
+        verify(ra, never()).addFlashAttribute(eq("message"), any());
     }
 
     @Test
@@ -176,16 +195,37 @@ class TownControllerTest {
         verify(ra).addFlashAttribute("error", "error test");
         verify(townService, never()).save(any(), any());
     }
+
+    @Test
+    @DisplayName("saveTown() - displays an error for an unknown town")
+    void saveTown_ShouldRedirectWithErrorWhenTownDoesNotExist() {
+        authenticate(adminUser);
+
+        TownForm form = validTownForm();
+        form.setId(99L);
+        form.setName("Ville fantôme");
+
+        when(bindingResult.hasErrors()).thenReturn(false);
+        when(townService.save(99L, "Ville fantôme")).thenThrow(new NoSuchElementException());
+
+        String view = townController.saveTown(form, bindingResult, ra);
+
+        assertThat(view).isEqualTo("redirect:/admin/towns");
+
+        verify(ra).addFlashAttribute("error", "Cette ville n'existe pas ou a été supprimée");
+    }
+
     //---------------------------tests for deleteTown()---------------
     @Test
     @DisplayName("deleteTown() - deletes town and redirects for admin user")
     void deleteTown_ShouldDeleteTownAndRedirectsForAdminUser() {
         authenticate(adminUser);
 
-        String view = townController.deleteTown(1L);
+        String view = townController.deleteTown(1L, ra);
 
         assertThat(view).isEqualTo("redirect:/admin/towns");
         verify(townService).delete(1L);
+        verify(ra).addFlashAttribute("message", "Ville supprimée avec succès");
     }
 
     //-------------helper valid form------

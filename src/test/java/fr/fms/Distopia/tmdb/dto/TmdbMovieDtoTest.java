@@ -10,8 +10,23 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 class TmdbMovieDtoTest {
+
+    //--------------------tests for JSON mapping--------------------------------
+    @Test
+    @DisplayName("JSON mapping - should map poster_path and backdrop_path and ignore unknown fields")
+    void jsonMapping_ShouldMapPosterAndBackdropPaths() throws Exception {
+        String json = """
+                {"id": 1, "title": "Inception", "poster_path": "/poster.jpg",
+                 "backdrop_path": "/backdrop.jpg", "unknown_field": true}""";
+
+        TmdbMovieDto movie = new ObjectMapper().readValue(json, TmdbMovieDto.class);
+
+        assertThat(movie.getPosterPath()).isEqualTo("/poster.jpg");
+        assertThat(movie.getBackdropPath()).isEqualTo("/backdrop.jpg");
+    }
 
     //--------------------tests for getReleaseYear()----------------------------
     @Test
@@ -39,28 +54,34 @@ class TmdbMovieDtoTest {
     }
 
 
-    //--------------------tests for getFormattedReleaseDate() ------------------
-    @Test
-    @DisplayName("getFormattedReleaseDate() - should return formatted release date")
-    void getFormattedReleaseDate_ShouldReturnFormattedReleaseDate() {
+    //--------------------tests for getShortReleaseDate() ------------------
+    @ParameterizedTest(name = "Test release date= {0} -> {1}")
+    @CsvSource({
+            "2026-12-04, 4 déc. 2026",
+            "2026-05-26, 26 mai 2026",
+            "2026-01-01, 1 janv. 2026"
+    })
+    @DisplayName("getShortReleaseDate() - should return a short french release date")
+    void getShortReleaseDate_ShouldReturnShortFrenchReleaseDate(String releaseDate, String expected) {
         TmdbMovieDto movie = new TmdbMovieDto();
-        movie.setReleaseDate("2026-05-26");
+        movie.setReleaseDate(releaseDate);
 
-        String result = movie.getFormattedReleaseDate();
+        String result = movie.getShortReleaseDate();
 
-        assertThat(result).isEqualTo("Sortie le 26 mai 2026");
+        assertThat(result).isEqualTo(expected);
     }
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {" ", "invalide-date"})
-    @DisplayName("getFormattedReleaseDate() - should return A venir when release date is null, blank or invalid")
-    void getFormattedReleaseDate_ShouldReturnAVenirWhenReleaseDateIsNull(String ignoredInput) {
+    @ValueSource(strings = {"", " ", "invalide-date"})
+    @DisplayName("getShortReleaseDate() - should return À venir when release date is null, blank or invalid")
+    void getShortReleaseDate_ShouldReturnAVenirWhenReleaseDateIsNullBlankOrInvalid(String releaseDate) {
         TmdbMovieDto movie = new TmdbMovieDto();
+        movie.setReleaseDate(releaseDate);
 
-        String result = movie.getFormattedReleaseDate();
+        String result = movie.getShortReleaseDate();
 
-        assertThat(result).isEqualTo("A venir");
+        assertThat(result).isEqualTo("À venir");
     }
 
     //--------------------tests getFormattedRuntime()----------------------------

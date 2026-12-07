@@ -56,6 +56,19 @@ public class CinemaCsvImporter {
      *     <li>the cinema is saved in the database</li>
      * </ul>
      * <p>
+     * <p>Rows with a blank cinema name or address are skipped before any database operation</p>
+     *
+     * <p>Cinemas already present with the same name and town are
+     * skipped, including soft-deleted cinemas. Importing never
+     * restores deleted cinemas automatically</p>
+     *
+     * <p>Invalid GPS coordinates are stored as null without rejecting the cinema.
+     * Latitude is restricted to [-90, 90] and longitude to [-180, 180]. Non-finite values are
+     * also rejected</p>
+     *
+     * <p>Cinemas already present with the same name and town are skipped, including soft-deleted cinemas.
+     * The import never restores previously deleted cinemas automatically</p>
+     *
      * Invalid or duplicate cinemas are skipped
      *
      * @return an {@link ImportResult} containing import statistics
@@ -80,24 +93,24 @@ public class CinemaCsvImporter {
                     .parse(reader);
 
             for (CSVRecord row : parser) {
-                String name    = row.get("name");
-                String address  = row.get("address");
+                String name = row.get("name");
+                String address = row.get("address");
+                String comNom = parseTownFromAddress(address);
 
-                String comNom  = parseTownFromAddress(address);
-
-                if (name == null || name.isBlank() || cinemaRepository.existsByNameAndTown_NameAndDeletedFalse(name, comNom)) {
+                if (name == null || name.isBlank() || address == null || address.isBlank()
+                        || cinemaRepository.existsByNameAndAddress(name, address)) {
                     skipped++;
-                    continue; }
+                    continue;
+                }
 
-                Town town = townRepository.findByName(comNom)
-                        .orElseGet(() -> townRepository.save(newTown(comNom)));
+                Town town = townRepository.findByName(comNom).orElseGet(() -> townRepository.save(newTown(comNom)));
 
                 Cinema cinema = new Cinema();
                 cinema.setName(name);
                 cinema.setAddress(address);
-                cinema.setWebsite(cleanUrl(row.get("website")));
-                cinema.setLatitude(parseDouble(row.get("latitude")));
-                cinema.setLongitude(parseDouble(row.get("longitude")));
+                cinema.setWebsite(row.isMapped("website") ? cleanUrl(row.get("website")) : null);
+                cinema.setLatitude(row.isMapped("latitude") ? parseCoordinate(row.get("latitude"), -90.0, 90.0) : null);
+                cinema.setLongitude(row.isMapped("longitude") ? parseCoordinate(row.get("longitude"), -180.0, 180.0) : null);
                 cinema.setImageUrl(row.isMapped("imageUrl") ? row.get("imageUrl") : null);
                 cinema.setDepartment(row.isMapped("department") ? row.get("department") : null);
                 cinema.setTown(town);
@@ -127,15 +140,18 @@ public class CinemaCsvImporter {
     /**
      * Extracts and cleans a website URL
      * <p>
-     * If the raw value contains a URL inside parentheses,
-     * only the URL part is returned
+     * If the raw value contains a URL inside parentheses, only the URL part is returned.
+     * Quotes around the value ('https://…' or "https://…") are removed: otherwise the browser
+     * treats the link as a relative path of the application
      * @param raw the raw website value
      * @return the cleaned URL, or null if the value is blank
      */
     private String cleanUrl(String raw) {
         if (raw == null || raw.isBlank()) return null;
         Matcher m = Pattern.compile("\\(([^)]+)\\)").matcher(raw);
-        return m.find() ? m.group(1) : raw;
+        String url = m.find() ? m.group(1) : raw;
+        url = url.strip().replaceAll("^['\"]+|['\"]+$", "").strip();
+        return url.isEmpty() ? null : url;
     }
 
     /**
@@ -147,6 +163,28 @@ public class CinemaCsvImporter {
         try { return (val != null && !val.isBlank()) ? Double.parseDouble(val) : null; }
         catch (NumberFormatException e) { return null; }
     }
+
+
+    /**
+     * Parses and validates a geographic coordinate
+     *
+     * <p>Invalid, non-finite or out-of-range values are rejected and represented as {@code null}.
+     * Both range boundaries are inclusive</p>
+     *
+     * @param value the raw coordinate from the CSV file
+     * @param min the minimum allowed value
+     * @param max the maximum allowed value
+     * @return the validated coordinate, or null if invalid
+     */
+    private Double parseCoordinate(String value, double min, double max) {
+        Double coordinate = parseDouble(value);
+
+        if (coordinate == null || !Double.isFinite(coordinate) || coordinate < min || coordinate > max) {
+            return null;
+        }
+        return coordinate;
+    }
+
 
     /**
      * Extracts the town name from an address

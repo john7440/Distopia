@@ -11,15 +11,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.time.LocalDateTime;
+import java.util.*;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -57,7 +58,7 @@ class CinemaServiceTest {
         cinema.setImageUrl("testImage");
         cinema.setDepartment("74");
         cinema.setDeleted(false);
-        cinema.setMovies(new ArrayList<>());
+        cinema.setMovies(new LinkedHashSet<>());
         cinema.setSeances(new ArrayList<>());
     }
 
@@ -114,16 +115,16 @@ class CinemaServiceTest {
     }
 
     @Test
-    @DisplayName("save() - creates new cinema when id not found in database")
-    void save_ShouldCreateNewCinemaWhenIdNotFoundInDatabase() {
+    @DisplayName("save() - rejects update when cinema does not exist")
+    void save_ShouldRejectUpdateWhenCinemaDoesNotExist() {
         when(cinemaRepository.findById(99L)).thenReturn(Optional.empty());
-        when(cinemaRepository.save(any(Cinema.class))).thenAnswer(i -> i.getArgument(0));
 
-        Cinema result = cinemaService.save(99L, "Ghost Ciné", "Nul part", null,
-                "www.test.com", 1D, 1D, "testImage", "74");
+        assertThatThrownBy(() -> cinemaService.save(99L, "Ghost Ciné", "Nulle part", null,
+                "https://example.com", 43.48, -1.57, "image.jpg", "40"
+        )).isInstanceOf(NoSuchElementException.class);
 
-        assertThat(result.getName()).isEqualTo("Ghost Ciné");
-        assertThat(result.getTown()).isNull();
+        verify(cinemaRepository, never()).save(any(Cinema.class));
+        verifyNoInteractions(townRepository);
     }
 
     @Test
@@ -138,8 +139,112 @@ class CinemaServiceTest {
         verify(townRepository, never()).findById(any());
     }
 
-    //---------------------------tests du delete()---------------------------
 
+    @Test
+    @DisplayName("save() - preserves deleted status when updating a cinema")
+    void save_ShouldPreserveDeletedStatusWhenUpdating() {
+        cinema.setDeleted(true);
+
+        when(cinemaRepository.findById(1L)).thenReturn(Optional.of(cinema));
+
+        when(cinemaRepository.save(any(Cinema.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Cinema result = cinemaService.save(1L, "Cinéma renommé", "2 rue du test", null, "https://example.com",
+                43.48, -1.57, "image.jpg", "40");
+
+        assertThat(result.isDeleted()).isTrue();
+        assertThat(result.getName()).isEqualTo("Cinéma renommé");
+        assertThat(result.getAddress()).isEqualTo("2 rue du test");
+
+        verify(cinemaRepository).save(cinema);
+    }
+
+    @Test
+    @DisplayName("save() - creates new cinemas  as active")
+    void save_ShouldCreateNewCinemaAsActive() {
+        when(cinemaRepository.save(any(Cinema.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Cinema result = cinemaService.save(null, "Nouveau cinéma", "1 rue du test", null,
+                "https://example.com", 43.48, -1.57, "image.jpg", "40");
+
+        assertThat(result.isDeleted()).isFalse();
+        assertThat(result.getName()).isEqualTo("Nouveau cinéma");
+        verify(cinemaRepository).save(any(Cinema.class));
+    }
+
+    @Test
+    @DisplayName("save() - clears existing town when townId is null")
+    void save_ShouldClearExistingTownWhenTownIdIsNull() {
+        when(cinemaRepository.findById(1L)).thenReturn(Optional.of(cinema));
+        when(cinemaRepository.save(any(Cinema.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Cinema result = cinemaService.save(1L, "Gaumont", "1 rue de la Paix", null,
+                "https://example.com", 43.48, -1.57, "image.jpg", "40");
+
+        assertThat(result.getTown()).isNull();
+        verify(cinemaRepository).save(cinema);
+        verifyNoInteractions(townRepository);
+    }
+
+    @Test
+    @DisplayName("save() - rejects unknown town without modifying cinema")
+    void save_ShouldRejectUnknownTownWithoutModifyingCinema() {
+        when(cinemaRepository.findById(1L)).thenReturn(Optional.of(cinema));
+        when(townRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> cinemaService.save(1L, "Cinéma modifié", "Nouvelle adresse", 99L,
+                "https://example.com", 43.48, -1.57, "image.jpg", "40"
+        )).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("ville");
+
+        assertThat(cinema.getName()).isEqualTo("Gaumont");
+        assertThat(cinema.getAddress()).isEqualTo("1 rue de la Paix");
+        assertThat(cinema.getTown()).isSameAs(town);
+
+        verify(cinemaRepository, never()).save(any(Cinema.class));
+    }
+
+    @Test
+    @DisplayName("save() - rejects creation when another cinema has the same name and address")
+    void save_ShouldRejectCreationWhenNameAndAddressAlreadyUsed() {
+        when(cinemaRepository.findByNameAndAddress("Gaumont", "1 rue de la Paix")).thenReturn(Optional.of(cinema));
+
+        assertThatThrownBy(() -> cinemaService.save(null, "Gaumont", "1 rue de la Paix", null,
+                "https://example.com", 1D, 1D, "image.jpg", "74"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("existe déjà");
+
+        verify(cinemaRepository, never()).save(any(Cinema.class));
+    }
+
+    @Test
+    @DisplayName("save() - accepts update of a cinema that keeps its own name and address")
+    void save_ShouldAcceptUpdateWhenSameNameAndAddressBelongToSameCinema() {
+        when(cinemaRepository.findById(1L)).thenReturn(Optional.of(cinema));
+        when(cinemaRepository.findByNameAndAddress("Gaumont", "1 rue de la Paix")).thenReturn(Optional.of(cinema));
+        when(cinemaRepository.save(any(Cinema.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Cinema result = cinemaService.save(1L, "Gaumont", "1 rue de la Paix", null,
+                "https://new-site.com", 1D, 1D, "image.jpg", "74");
+
+        assertThat(result.getWebsite()).isEqualTo("https://new-site.com");
+        verify(cinemaRepository).save(cinema);
+    }
+
+    @Test
+    @DisplayName("save() - suggests restoration when the duplicate is a deleted cinema")
+    void save_ShouldSuggestRestorationWhenDuplicateIsDeleted() {
+        cinema.setDeleted(true);
+        when(cinemaRepository.findByNameAndAddress("Gaumont", "1 rue de la Paix")).thenReturn(Optional.of(cinema));
+
+        assertThatThrownBy(() -> cinemaService.save(null, "Gaumont", "1 rue de la Paix", null,
+                "https://example.com", 1D, 1D, "image.jpg", "74"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("restaurez-le");
+
+        verify(cinemaRepository, never()).save(any(Cinema.class));
+    }
+
+    //---------------------------tests du delete()---------------------------
     @Test
     @DisplayName("delete() - soft-deletes cinema")
     void delete_ShouldSoftDeleteCinema() {
@@ -186,6 +291,37 @@ class CinemaServiceTest {
         verify(cinemaRepository, never()).save(any());
         verify(cinemaRepository, never()).delete(any());
     }
+
+
+    /**
+     * Verifies that soft-deleting a cinema disables future screenings
+     * without destroying their remaining seat counts.
+     */
+    @Test
+    @DisplayName("delete() - preserves available seats of future screenings")
+    void delete_ShouldPreserveAvailableSeatsOfFutureSeances() {
+        // GIVEN
+        Seance futureSeance = new Seance();
+        futureSeance.setDateTime(LocalDateTime.now().plusDays(1));
+        futureSeance.setActive(true);
+        futureSeance.setAvailableSeats(80);
+
+        cinema.getSeances().add(futureSeance);
+
+        when(cinemaRepository.findById(1L))
+                .thenReturn(Optional.of(cinema));
+
+        // WHEN
+        cinemaService.delete(1L);
+
+        // THEN
+        assertThat(cinema.isDeleted()).isTrue();
+        assertThat(futureSeance.isActive()).isFalse();
+        assertThat(futureSeance.getAvailableSeats()).isEqualTo(80);
+
+        verify(cinemaRepository).save(cinema);
+    }
+
 
     //---------------------tests for getAllDepartments() --------------------------
     @Test
@@ -289,6 +425,20 @@ class CinemaServiceTest {
     }
 
     @Test
+    @DisplayName("searchPublic() - requests 12 cinemas per page so that every row of the grid is complete")
+    void searchPublic_ShouldRequestTwelveCinemasPerPage() {
+        when(cinemaRepository.findByTownId(eq(1L), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(cinema)));
+
+        cinemaService.searchPublic(null, 1L, null, 2);
+
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        verify(cinemaRepository).findByTownId(eq(1L), pageableCaptor.capture());
+        assertThat(pageableCaptor.getValue().getPageSize()).isEqualTo(12);
+        assertThat(pageableCaptor.getValue().getPageNumber()).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("searchPublic() - uses department filter only")
     void searchPublic_ShouldUseDepartmentFilterOnly() {
         Page<Cinema> page = new PageImpl<>(List.of(cinema));
@@ -317,7 +467,6 @@ class CinemaServiceTest {
     }
 
     //-------------------------tests for searchAdmin()  --------------------------
-
     @Test
     @DisplayName("searchAdmin() - searches cinemas when keyword is provided")
     void searchAdmin_ShouldSearchCinemasWhenKeywordProvided() {
@@ -345,4 +494,89 @@ class CinemaServiceTest {
         verify(cinemaRepository).findByDeletedFalse(any(Pageable.class));
         verify(cinemaRepository, never()).findAll(any(Pageable.class));
     }
+
+
+    @Test
+    @DisplayName("searchAdmin() - includes deleted cinemas when requested")
+    void searchAdmin_ShouldIncludeDeletedCinemas() {
+        cinema.setDeleted(true);
+
+        Page<Cinema> page = new PageImpl<>(List.of(cinema));
+
+        when(cinemaRepository.findAll(any(Pageable.class))).thenReturn(page);
+
+        Page<Cinema> result = cinemaService.searchAdmin(null, "name", "asc", 0, true);
+
+        assertThat(result.getContent()).containsExactly(cinema);
+        verify(cinemaRepository).findAll(any(Pageable.class));
+        verify(cinemaRepository, never()).findByDeletedFalse(any(Pageable.class));
+    }
+
+    @Test
+    @DisplayName("searchAdmin() - searches deleted cinemas when requested")
+    void searchAdmin_ShouldSearchIncludingDeletedCinemas() {
+        cinema.setDeleted(true);
+
+        Page<Cinema> page = new PageImpl<>(List.of(cinema));
+
+        when(cinemaRepository.searchAdminIncludingDeleted(eq("Gaumont"), any(Pageable.class))).thenReturn(page);
+
+        Page<Cinema> result = cinemaService.searchAdmin("Gaumont", "name", "asc", 0, true);
+
+        assertThat(result.getContent()).containsExactly(cinema);
+        verify(cinemaRepository).searchAdminIncludingDeleted(eq("Gaumont"), any(Pageable.class));
+    }
+
+
+    //-------------------------tests for restore()--------------------------
+    @Test
+    @DisplayName(" restore() - restores cinema without changing screenings")
+    void restore_ShouldRestoreCinemaWithoutReactivatingSeances() {
+        cinema.setDeleted(true);
+
+        Seance seance = new Seance();
+        seance.setDateTime(LocalDateTime.now().plusDays(2));
+        seance.setActive(false);
+        seance.setAvailableSeats(80);
+        cinema.getSeances().add(seance);
+
+        when(cinemaRepository.findById(1L)).thenReturn(Optional.of(cinema));
+
+        boolean restored = cinemaService.restore(1L);
+
+        assertThat(restored).isTrue();
+        assertThat(cinema.isDeleted()).isFalse();
+        assertThat(seance.isActive()).isFalse();
+        assertThat(seance.getAvailableSeats()).isEqualTo(80);
+
+        verify(cinemaRepository).save(cinema);
+    }
+
+
+    @Test
+    @DisplayName("restore() - does nothing when cinema is already active ")
+    void restore_ShouldDoNothingWhenCinemaIsAlreadyActive() {
+        // GIVEN
+        cinema.setDeleted(false);
+
+        when(cinemaRepository.findById(1L)).thenReturn(Optional.of(cinema));
+
+        boolean restored = cinemaService.restore(1L);
+
+        assertThat(restored).isFalse();
+        assertThat(cinema.isDeleted()).isFalse();
+
+        verify(cinemaRepository, never()).save(any(Cinema.class));
+    }
+
+    @Test
+    @DisplayName("restore() - rejects unknown cinema")
+    void restore_ShouldRejectUnknownCinema() {
+        when(cinemaRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> cinemaService.restore(99L)).isInstanceOf(NoSuchElementException.class);
+
+        verify(cinemaRepository, never()).save(any(Cinema.class));
+    }
+
 }

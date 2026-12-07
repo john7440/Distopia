@@ -1,0 +1,108 @@
+@startuml
+' Distopia - Modèle conceptuel de données
+
+allowmixing
+hide circle
+hide methods
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName SansSerif
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam ArrowColor #63758A
+skinparam class {
+    BackgroundColor #F7F9FB
+    BorderColor #385773
+    FontColor #182D45
+    AttributeFontColor #22374C
+}
+skinparam usecase {
+    BackgroundColor #E8EFF5
+    BorderColor #7690A3
+    FontColor #22374C
+}
+
+title Distopia - Modèle Conceptuel de Données (MCD)
+
+entity "Town" as TOWN {
+    <u>id</u>
+    --
+    name
+}
+
+entity "Cinema" as CINEMA {
+    <u>id</u>
+    --
+    name
+    address
+    website
+    latitude
+    longitude
+    imageUrl
+    department
+    deleted
+}
+
+entity "Movie" as MOVIE {
+    <u>id</u>
+    --
+    tmdbId
+    title
+    description
+    duration
+    genre
+    imageUrl
+    trailerUrl
+    releaseDate
+    deleted
+}
+
+entity "Seance" as SEANCE {
+    <u>id</u>
+    --
+    dateTime
+    availableSeats
+    price
+    active
+}
+
+entity "Reservation" as RESERVATION {
+    <u>id</u>
+    --
+    reservedAt
+    quantity
+    unitPriceAtBooking
+}
+
+entity "User" as USER {
+    <u>id</u>
+    --
+    username
+    email
+    password
+    role
+}
+
+usecase "Located in" as LOCATED_IN
+usecase "Offers" as OFFERS
+usecase "Hosts" as HOSTS
+usecase "Schedules" as SCHEDULES
+usecase "Concerns" as CONCERNS
+usecase "Makes" as MAKES
+
+TOWN "0,N" -right- LOCATED_IN
+LOCATED_IN -right- "0,1" CINEMA
+CINEMA "0,N" -right- OFFERS
+OFFERS -right- "0,N" MOVIE
+
+CINEMA "0,N" -down- HOSTS
+HOSTS -down- "1,1" SEANCE
+MOVIE "0,N" -down- SCHEDULES
+SCHEDULES -down- "1,1" SEANCE
+
+USER "0,N" -right- MAKES
+MAKES -right- "1,1" RESERVATION
+RESERVATION "1,1" -right- CONCERNS
+CONCERNS -right- "0,N" SEANCE
+
+@enduml

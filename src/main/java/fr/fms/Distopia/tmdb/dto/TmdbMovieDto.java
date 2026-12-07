@@ -25,6 +25,9 @@ public class TmdbMovieDto {
     @JsonProperty("poster_path")
     private String posterPath;
 
+    @JsonProperty("backdrop_path")
+    private String backdropPath;
+
     @JsonProperty("release_date")
     private String releaseDate;
 
@@ -49,24 +52,18 @@ public class TmdbMovieDto {
     }
 
     /**
-     * Returns a readable release date for display
+     * Returns a short release date for compact cards, for example "4 déc. 2026"
      *
-     * @return the formatted release date, or "A venir" when unavailable
+     * @return the short release date, or "À venir" when unavailable
      */
-    public String getFormattedReleaseDate() {
+    public String getShortReleaseDate() {
         if (releaseDate == null || releaseDate.isBlank()) {
-            return "A venir";
+            return "À venir";
         }
-
         try {
-            java.time.LocalDate date = java.time.LocalDate.parse(releaseDate);
-
-            return "Sortie le " + date.format(
-                    java.time.format.DateTimeFormatter.ofPattern(
-                            "dd MMMM yyyy",
-                            java.util.Locale.FRENCH));
+            return java.time.LocalDate.parse(releaseDate).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.FRENCH));
         } catch (java.time.format.DateTimeParseException e) {
-            return "A venir";
+            return "À venir";
         }
     }
 

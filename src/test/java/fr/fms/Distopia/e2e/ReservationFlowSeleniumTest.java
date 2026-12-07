@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -22,6 +23,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -50,6 +52,8 @@ class ReservationFlowSeleniumTest {
     private SeanceRepository seanceRepository;
     @Autowired
     private PasswordEncoder  passwordEncoder;
+    @Autowired
+    private ReservationRepository reservationRepository;
 
     private WebDriver  driver;
     private WebDriverWait wait;
@@ -73,7 +77,7 @@ class ReservationFlowSeleniumTest {
         options.addArguments("--window-size=1920,1080");
 
         driver = new ChromeDriver(options);
-        wait = new WebDriverWait(driver, Duration.ofSeconds(5));
+        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
     }
 
     @AfterEach
@@ -96,12 +100,25 @@ class ReservationFlowSeleniumTest {
         WebElement reserveButton = wait.until(ExpectedConditions.elementToBeClickable(
                         By.cssSelector("form[action='/reserve'] button[type='submit']")));
 
+        // défilement instantané : Bootstrap active scroll-behavior: smooth, et un clic pendant l'animation
+        // tombe à côté du bouton (le formulaire n'est alors jamais envoyé)
+        ((JavascriptExecutor) driver).executeScript(
+                "arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", reserveButton);
         reserveButton.click();
 
         wait.until(ExpectedConditions.urlContains("/my-reservations"));
 
         assertThat(driver.getPageSource()).contains("Inception");
         assertThat(driver.getPageSource()).contains("bien enregistrée");
+        assertThat(reservationRepository.findAll()).hasSize(1);
+
+        Reservation savedReservation = reservationRepository.findAll().get(0);
+
+        assertThat(savedReservation.getQuantity()).isEqualTo(1);
+        assertThat(savedReservation.getUnitPriceAtBooking()).isEqualByComparingTo("9.50");
+        // le séparateur décimal dépend de la langue du navigateur : 9.50 en anglais, 9,50 en français
+        assertThat(driver.findElement(By.tagName("body")).getText()).containsPattern("9[.,]50");
+
     }
 
     /**
@@ -118,7 +135,7 @@ class ReservationFlowSeleniumTest {
         loginModal.findElement(By.cssSelector("form"))
                 .submit();
 
-        wait.until(ExpectedConditions.urlContains("/"));
+        wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("form[action='/logout']")));
     }
 
     /**
@@ -130,6 +147,7 @@ class ReservationFlowSeleniumTest {
         cinemaRepository.deleteAll();
         townRepository.deleteAll();
         userRepository.deleteAll();
+        reservationRepository.deleteAll();
     }
 
     /**
@@ -171,7 +189,7 @@ class ReservationFlowSeleniumTest {
         seance.setCinema(cinema);
         seance.setDateTime(LocalDateTime.now().plusDays(1));
         seance.setAvailableSeats(50);
-        seance.setPrice(9.50);
+        seance.setPrice(new BigDecimal("9.50"));
         seanceRepository.save(seance);
     }
 

@@ -6,6 +6,7 @@ import lombok.*;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 /**
  * Represents a Reservation entity in the application
@@ -19,6 +20,8 @@ import java.time.LocalDateTime;
  * to automatically generate getters, setters, and constructors
  */
 @Entity
+@Table(name = "reservation", uniqueConstraints =
+@UniqueConstraint(name = "uk_reservation_user_seance", columnNames = {"user_id", "seance_id"}))
 @Getter
 @Setter
 @AllArgsConstructor @NoArgsConstructor
@@ -41,5 +44,9 @@ public class Reservation implements Serializable {
     @Min(value = 1, message = "La quantité doit être au moins de 1")
     @Column(nullable = false)
     private int quantity;
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal unitPriceAtBooking;
+
 
 }

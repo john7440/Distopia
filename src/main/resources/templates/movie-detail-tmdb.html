@@ -8,94 +8,88 @@
     <title th:text="${tmdbMovie.title} + ' – Distopia'">
         Film – Distopia
     </title>
+    <link rel="stylesheet" th:href="@{/css/movie-detail.css}">
 </head>
 
+<body>
 <section layout:fragment="content">
 
-    <div class="container py-4"
-         th:if="${tmdbMovie != null}">
+    <div class="container py-4">
 
-        <!-- bouton retour -->
-        <a href="/"
-           class="btn btn-outline-danger btn-sm mb-4 px-3">
-            <i class="bi bi-arrow-left"></i> Retour
+        <a th:href="@{/}" class="btn btn-outline-primary mb-4" data-history-back>
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Retour
         </a>
 
-        <div class="row g-4 align-items-start">
+        <!-- bande-annonce : en premier, quand le film en a une (YouTube n'est chargé qu'au clic) -->
+        <th:block th:replace="~{fragments/trailer-player :: trailer(${tmdbMovie.title}, ${trailerUrl}, ${#lists.isEmpty(gallery) ? null : backdropBase + gallery[0]})}"></th:block>
 
-            <!-- affiche film -->
-            <div class="col-md-3">
+        <div class="movie-layout">
 
-                <img th:src="${tmdbMovie.posterPath != null ? imgBase + tmdbMovie.posterPath : '/images/no-poster.jpg'}"
-                     th:alt="${tmdbMovie.title}"
-                     class="img-fluid rounded-4 shadow-lg movie-poster" alt=""/>
+            <!-- affiche -->
+            <div class="movie-poster-col">
+                <img th:if="${tmdbMovie.posterPath != null}"
+                     th:src="${imgBase + tmdbMovie.posterPath}"
+                     th:alt="'Affiche de ' + ${tmdbMovie.title}"
+                     class="movie-poster-img">
+                <div th:if="${tmdbMovie.posterPath == null}" class="movie-poster-placeholder">
+                    <i class="bi bi-film" aria-hidden="true"></i>
+                </div>
             </div>
 
-            <!-- infos film -->
-            <div class="col-md-9">
+            <!-- titre et informations -->
+            <div class="movie-head">
+                <h1 class="movie-title" th:text="${tmdbMovie.title}">Titre du film</h1>
 
-                <!-- titre -->
-                <h1 class="fw-bold mb-3"
-                    th:text="${tmdbMovie.title}">
-                    Movie title
-                </h1>
+                <ul class="movie-facts">
+                    <li class="movie-fact"
+                        th:if="${tmdbMovie.genres != null and not #lists.isEmpty(tmdbMovie.genres)}">
+                        <i class="bi bi-tag" aria-hidden="true"></i>
+                        <span th:text="${#strings.listJoin(tmdbMovie.genres.![name], ', ')}">Action, Aventure</span>
+                    </li>
+                    <li class="movie-fact" th:if="${tmdbMovie.runtime != null and tmdbMovie.runtime > 0}">
+                        <i class="bi bi-clock" aria-hidden="true"></i>
+                        <span th:text="${tmdbMovie.formattedRuntime}">1h 43min</span>
+                    </li>
+                    <li class="movie-fact"
+                        th:if="${tmdbMovie.releaseDate != null and !tmdbMovie.releaseDate.isBlank()}">
+                        <i class="bi bi-calendar3" aria-hidden="true"></i>
+                        <span th:text="${tmdbMovie.shortReleaseDate}">4 déc. 2026</span>
+                    </li>
+                </ul>
+            </div>
 
-                <!-- badges -->
-                <div class="d-flex flex-wrap gap-2 mb-4">
-                    <!-- date -->
-                    <span class="badge bg-dark fs-6 px-3 py-2"
-                          th:if="${tmdbMovie.releaseDate}">
-                        <i class="bi bi-calendar3 me-1"></i>
-                        <span th:text="${tmdbMovie.releaseDate}"></span>
-                    </span>
-
-                    <!-- durée -->
-                    <span class="badge bg-light text-dark border fs-6 px-3 py-2"
-                          th:if="${tmdbMovie.runtime != null and tmdbMovie.runtime > 0}">
-                        <i class="bi bi-clock me-1"></i>
-                        <span th:text="${tmdbMovie.runtime + ' min'}"></span>
-                    </span>
-
-                    <!-- genres -->
-                    <span class="badge bg-warning text-dark fs-6 px-3 py-2"
-                          th:if="${tmdbMovie.genres != null and not #lists.isEmpty(tmdbMovie.genres)}">
-                        <span th:text="${#strings.listJoin(tmdbMovie.genres.![name], ', ')}"></span>
-                    </span>
-                </div>
-
-                <!-- synopsis -->
-                <p class="lead movie-overview"
-                   th:text="${tmdbMovie.overview}">
-                    Synopsis du film
-                </p>
-
-                <!-- fallback synopsis -->
-                <div class="alert alert-secondary"
-                     th:if="${tmdbMovie.overview == null or tmdbMovie.overview.isBlank()}">
+            <!-- synopsis -->
+            <div class="movie-overview">
+                <h2 class="visually-hidden">Synopsis</h2>
+                <p class="movie-synopsis"
+                   th:if="${tmdbMovie.overview != null and !tmdbMovie.overview.isBlank()}"
+                   th:text="${tmdbMovie.overview}">Synopsis du film</p>
+                <p class="text-body-secondary mb-0"
+                   th:if="${tmdbMovie.overview == null or tmdbMovie.overview.isBlank()}">
                     Aucun synopsis disponible pour ce film
-                </div>
-
-                <!-- trailer -->
-                <div th:if="${trailerUrl != null}"
-                     class="ratio ratio-16x9 mt-4 mb-4 trailer-container">
-                    <iframe title="trailer"
-                            th:src="${trailerUrl}"
-                            allowfullscreen
-                            class="rounded-4 shadow">
-                    </iframe>
-                </div>
-
-                <!-- film non programmé -->
-                <div class="alert alert-info border-0 shadow-sm rounded-4 mt-4">
-                    <strong>
-                        Ce film n'est pas encore programmé dans nos cinémas
-                    </strong>
-                    <br/>
-                    Revenez prochainement pour découvrir les séances disponibles
-                </div>
+                </p>
             </div>
+
+            <!-- film non programmé -->
+            <section id="seances" class="movie-seances" aria-labelledby="seancesTitle">
+                <h2 id="seancesTitle" class="h4 fw-bold mb-3">
+                    <i class="bi bi-calendar3" aria-hidden="true"></i> Séances
+                </h2>
+
+                <div class="seance-empty">
+                    <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                    <p class="fw-semibold mb-1">Ce film n'est pas encore programmé dans nos cinémas</p>
+                    <p class="small mb-3">Revenez prochainement pour découvrir les séances disponibles</p>
+                    <a th:href="@{/cinemas}" class="btn btn-outline-primary btn-sm">Voir nos cinémas</a>
+                </div>
+            </section>
+
+            <!-- galerie d'images -->
+            <th:block th:replace="~{fragments/movie-gallery :: gallery(${tmdbMovie.title}, ${gallery}, ${galleryThumbBase}, ${backdropBase})}"></th:block>
         </div>
+
     </div>
 </section>
+</body>
 
 </html>

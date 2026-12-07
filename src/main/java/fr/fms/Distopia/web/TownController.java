@@ -1,5 +1,6 @@
 package fr.fms.Distopia.web;
 
+
 import fr.fms.Distopia.dao.TownRepository;
 import fr.fms.Distopia.service.TownService;
 import fr.fms.Distopia.web.form.TownForm;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import java.util.NoSuchElementException;
 
 /**
  * Controller responsible for town administration pages.
@@ -31,6 +33,8 @@ public class TownController {
     }
 
     private static final String REDIRECT_ADMIN_TOWNS ="redirect:/admin/towns";
+    private static final String ERROR = "error";
+    private static final String MESSAGE = "message";
 
     /**
      * Displays the town administration page<p>
@@ -69,12 +73,20 @@ public class TownController {
             String errorMessage = bindingResult.getAllErrors().isEmpty()
                     ? "Données invalides"
                     : bindingResult.getAllErrors().get(0).getDefaultMessage();
-            ra.addFlashAttribute("error", errorMessage);
+            ra.addFlashAttribute(ERROR, errorMessage);
 
             return REDIRECT_ADMIN_TOWNS;
         }
 
-        townService.save(form.getId(), form.getName());
+        try {
+            townService.save(form.getId(), form.getName());
+            ra.addFlashAttribute(MESSAGE, form.getId() == null ? "Ville ajoutée avec succès" : "Ville modifiée avec succès");
+        } catch (NoSuchElementException e) {
+            ra.addFlashAttribute(ERROR, "Cette ville n'existe pas ou a été supprimée");
+        } catch (IllegalStateException e) {
+            ra.addFlashAttribute(ERROR, e.getMessage());
+        }
+
         return REDIRECT_ADMIN_TOWNS;
     }
 
@@ -83,12 +95,14 @@ public class TownController {
      * Deletes a Town by its id
      *
      * @param id the ID of the town to delete
+     * @param ra the Spring {@link RedirectAttributes} used to pass flash messages
      * @return a redirect to the town administration page
      */
     @Transactional
     @PostMapping("/admin/deleteTown")
-    public String deleteTown(@RequestParam Long id) {
+    public String deleteTown(@RequestParam Long id, RedirectAttributes ra) {
         townService.delete(id);
+        ra.addFlashAttribute(MESSAGE, "Ville supprimée avec succès");
         return REDIRECT_ADMIN_TOWNS;
     }
 

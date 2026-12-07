@@ -15,7 +15,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.NoSuchElementException;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -72,14 +74,36 @@ class TownServiceTest {
     }
 
     @Test
-    @DisplayName("save() - creates new town when id not found in database")
-    void save_ShouldCreateNewTownWhenIdIsNotFound() {
-        when(townRepository.findById(99L)).thenReturn(Optional.empty());
+    @DisplayName("save() - rejects a new town when the name already exists, case ignored")
+    void save_ShouldRejectNewTownWhenNameAlreadyExists() {
+        when(townRepository.findByNameIgnoreCase("paris")).thenReturn(Optional.of(town));
+
+        assertThatThrownBy(() -> townService.save(null, "paris"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Cette ville existe déjà");
+
+        verify(townRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("save() - keeps the name of the town being updated")
+    void save_ShouldAcceptSameNameWhenUpdatingSameTown() {
+        when(townRepository.findByNameIgnoreCase("Paris")).thenReturn(Optional.of(town));
+        when(townRepository.findById(1L)).thenReturn(Optional.of(town));
         when(townRepository.save(any(Town.class))).thenAnswer(i -> i.getArgument(0));
 
-        Town result = townService.save(99L, "Ville fantôme");
+        Town result = townService.save(1L, "Paris");
 
-        assertThat(result.getName()).isEqualTo("Ville fantôme");
+        assertThat(result.getName()).isEqualTo("Paris");
+    }
+
+    @Test
+    @DisplayName("save() - rejects update when town does not exist")
+    void save_ShouldRejectUpdateWhenTownDoesNotExist() {
+        when(townRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> townService.save(99L, "Ville fantome")).isInstanceOf(NoSuchElementException.class);
+        verify(townRepository, never()).save(any(Town.class));
     }
 
     //---------------------test de la méthode delete()------------------------------------

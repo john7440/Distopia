@@ -11,13 +11,95 @@
 <body>
 <section layout:fragment="content">
 
-    <!-- hero -->
-    <div class="py-5 text-center bg-dark text-white mb-5 hero-banner">
+    <!-- hero : carrousel des films à la une -->
+    <div th:if="${not #lists.isEmpty(heroMovies)}" class="container mt-4 mb-5">
+        <h1 class="visually-hidden">Bienvenue sur Distopia</h1>
+
+        <section id="heroCarousel" class="carousel slide hero-carousel rounded-4 overflow-hidden"
+                 aria-roledescription="carousel" aria-label="Films à l'affiche">
+
+            <div class="carousel-indicators">
+                <button th:each="m, stat : ${heroMovies}"
+                        type="button"
+                        data-bs-target="#heroCarousel"
+                        th:attr="data-bs-slide-to=${stat.index},aria-label=${'Film ' + (stat.index + 1)}"
+                        th:classappend="${stat.first} ? 'active'"></button>
+            </div>
+
+            <div class="carousel-inner">
+                <div th:each="m, stat : ${heroMovies}"
+                     class="carousel-item hero-slide"
+                     th:classappend="${stat.first} ? 'active'"
+                     role="group" aria-roledescription="slide"
+                     th:attr="aria-label=${(stat.index + 1) + ' sur ' + #lists.size(heroMovies)}">
+
+                    <img th:src="${backdropBase + m.backdropPath}"
+                         th:attr="loading=${stat.first} ? null : 'lazy'"
+                         alt="" class="hero-backdrop">
+
+                    <div class="hero-caption">
+                        <div class="hero-head">
+                            <img th:if="${m.posterPath != null}"
+                                 th:src="${imgBase + m.posterPath}"
+                                 th:attr="loading=${stat.first} ? null : 'lazy'"
+                                 alt="" class="hero-poster">
+
+                            <div>
+                                <h2 class="hero-title" th:text="${m.title}">Titre du film</h2>
+
+                                <p class="hero-meta">
+                                    <span th:if="${m.releaseYear != '—'}" th:text="${m.releaseYear}">2026</span>
+                                    <span th:if="${m.releaseYear != '—'}" aria-hidden="true">·</span>
+                                    <span class="text-nowrap" th:text="${m.formattedRuntime}">1h 48min</span>
+                                </p>
+
+                                <p class="hero-genres" th:if="${not #lists.isEmpty(m.displayGenres)}"
+                                   th:text="${#strings.listJoin(m.displayGenres, ', ')}">Aventure, Famille</p>
+                            </div>
+                        </div>
+
+                        <p class="hero-overview" th:if="${not #strings.isEmpty(m.overview)}"
+                           th:text="${m.overview}">Synopsis du film</p>
+
+                        <div class="hero-actions" th:with="bookable=${bookableTmdbIds.contains(m.id)}">
+                            <a th:if="${bookable}"
+                               th:href="@{/movie/tmdb/{tmdbId}(tmdbId=${m.id})} + '#seances'"
+                               class="btn btn-primary">
+                                <i class="bi bi-ticket-perforated me-2" aria-hidden="true"></i>Réserver
+                                <span class="visually-hidden" th:text="' ' + ${m.title}"></span>
+                            </a>
+                            <a th:href="@{/movie/tmdb/{tmdbId}(tmdbId=${m.id})}"
+                               class="btn"
+                               th:classappend="${bookable} ? 'btn-outline-light' : 'btn-primary'">
+                                Voir la fiche
+                                <span class="visually-hidden" th:text="' de ' + ${m.title}"></span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="carousel-control-prev" type="button"
+                    data-bs-target="#heroCarousel" data-bs-slide="prev">
+                <span class="hero-arrow"><i class="bi bi-chevron-left" aria-hidden="true"></i></span>
+                <span class="visually-hidden">Film précédent</span>
+            </button>
+            <button class="carousel-control-next" type="button"
+                    data-bs-target="#heroCarousel" data-bs-slide="next">
+                <span class="hero-arrow"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                <span class="visually-hidden">Film suivant</span>
+            </button>
+        </section>
+    </div>
+
+    <!-- hero de repli : aucun film avec image de fond -->
+    <div th:if="${#lists.isEmpty(heroMovies)}"
+         class="py-5 text-center bg-dark text-white mb-5 hero-banner">
 
         <div class="container">
 
             <h1 class="display-4 fw-bold mb-3">
-               Bienvenue sur Distopia
+                Bienvenue sur Distopia
             </h1>
 
             <p class="lead text-white-50 mb-4">
@@ -27,7 +109,7 @@
             <div class="d-flex justify-content-center flex-wrap gap-3">
 
                 <a th:href="@{/movies}"
-                   class="btn btn-danger btn-lg px-4">
+                   class="btn btn-primary btn-lg px-4">
                     <i class="bi bi-film me-2"></i>
                     Voir tous les films
                 </a>
@@ -41,209 +123,137 @@
         </div>
     </div>
 
-    <div class="container-fluid px-4 py-2">
+    <div class="container py-2">
 
-        <!-- à l'affiche -->
-        <div th:if="${not #lists.isEmpty(nowPlaying)}"
-             class="movie-section mb-5">
+        <!-- message d'erreur -->
+        <div th:if="${error != null and param.registerError == null}"
+             class="alert alert-danger alert-dismissible fade show" role="alert" data-auto-dismiss="8000">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+        </div>
 
-            <div class="section-header enhanced-header">
+        <!-- aucun film TMDB (clé absente, service indisponible ou liste vide) -->
+        <div th:if="${#lists.isEmpty(nowPlaying) and #lists.isEmpty(upcoming)}"
+             class="text-center py-5 text-muted">
+            <i class="bi bi-film fs-1 d-block mb-3"></i>
+            <h2 class="h4">Les films à l'affiche sont momentanément indisponibles</h2>
+            <p class="mb-0">Le catalogue et les cinémas restent consultables avec les boutons ci-dessus</p>
+        </div>
 
-                <div>
-                    <span class="section-subtitle">
-                        En salle
-                    </span>
-                    <h2 class="section-title">
-                        À l'affiche
-                    </h2>
+        <!-- films : onglets « à l'affiche » / « prochainement » -->
+        <section th:if="${not #lists.isEmpty(nowPlaying) or not #lists.isEmpty(upcoming)}"
+                 class="home-movies mb-5" aria-labelledby="homeMoviesTitle">
+            <h2 id="homeMoviesTitle" class="visually-hidden">Films à l'affiche et prochaines sorties</h2>
+
+            <div class="enhanced-header">
+                <ul class="nav home-tabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="tab-now-playing" type="button" role="tab"
+                                data-bs-toggle="tab" data-bs-target="#pane-now-playing"
+                                aria-controls="pane-now-playing" aria-selected="true">
+                            À l'affiche
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-upcoming" type="button" role="tab"
+                                data-bs-toggle="tab" data-bs-target="#pane-upcoming"
+                                aria-controls="pane-upcoming" aria-selected="false">
+                            Prochainement
+                        </button>
+                    </li>
+                </ul>
+
+                <a th:href="@{/movies}" class="see-all-link">Voir tout</a>
+            </div>
+
+            <div class="tab-content">
+
+                <!-- à l'affiche -->
+                <div class="tab-pane fade show active" id="pane-now-playing" role="tabpanel"
+                     aria-labelledby="tab-now-playing" tabindex="0">
+
+                    <p th:if="${#lists.isEmpty(nowPlaying)}" class="text-muted py-4 mb-0">
+                        Aucun film à l'affiche pour le moment
+                    </p>
+
+                    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-6 g-3 g-xl-4 poster-grid">
+                        <div class="col" th:each="m : ${nowPlaying}">
+                            <article class="card movie-card poster-card h-100 border-0">
+                                <div class="poster-card-media">
+                                    <img th:if="${m.posterPath != null}"
+                                         th:src="${imgBase + m.posterPath}"
+                                         alt="" loading="lazy" class="poster-card-img">
+                                    <div th:if="${m.posterPath == null}" class="poster-card-placeholder">
+                                        <i class="bi bi-film" aria-hidden="true"></i>
+                                    </div>
+
+                                    <span th:if="${bookableTmdbIds.contains(m.id)}" class="poster-card-badge">
+                                        <i class="bi bi-ticket-perforated" aria-hidden="true"></i> Réservable
+                                    </span>
+                                </div>
+
+                                <div class="card-body p-3">
+                                    <h3 class="poster-card-title">
+                                        <a th:href="@{/movie/tmdb/{tmdbId}(tmdbId=${m.id})}"
+                                           class="stretched-link text-decoration-none text-body"
+                                           th:text="${m.title}">Titre du film</a>
+                                    </h3>
+
+                                    <p class="poster-card-meta">
+                                        <span th:if="${m.releaseYear != '—'}" th:text="${m.releaseYear}">2026</span>
+                                        <span th:if="${m.releaseYear != '—'}" aria-hidden="true">·</span>
+                                        <span class="text-nowrap" th:text="${m.formattedRuntime}">1h 48min</span>
+                                    </p>
+
+                                    <p class="poster-card-meta poster-card-genres"
+                                       th:if="${not #lists.isEmpty(m.displayGenres)}"
+                                       th:text="${#strings.listJoin(m.displayGenres, ', ')}">Action, Aventure</p>
+                                </div>
+                            </article>
+                        </div>
+                    </div>
                 </div>
-                <div class="section-actions">
-                    <a th:href="@{/movies}"
-                       class="see-all-link">
-                        Voir tout
-                    </a>
-                    <div class="slider-controls">
-                        <button type="button"
-                                class="slider-btn"
-                                onclick="scrollSlider('nowPlayingSlider', -1)"
-                                aria-label="défiler à gauche">
-                            <i class="bi bi-arrow-left"></i>
-                        </button>
-                        <button type="button"
-                                class="slider-btn"
-                                onclick="scrollSlider('nowPlayingSlider', 1)"
-                                aria-label="défiler à droite">
-                            <i class="bi bi-arrow-right"></i>
-                        </button>
+
+                <!-- prochainement -->
+                <div class="tab-pane fade" id="pane-upcoming" role="tabpanel"
+                     aria-labelledby="tab-upcoming" tabindex="0">
+
+                    <p th:if="${#lists.isEmpty(upcoming)}" class="text-muted py-4 mb-0">
+                        Aucune sortie à venir pour le moment
+                    </p>
+
+                    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-6 g-3 g-xl-4 poster-grid">
+                        <div class="col" th:each="m : ${upcoming}">
+                            <article class="card movie-card poster-card h-100 border-0">
+                                <div class="poster-card-media">
+                                    <img th:if="${m.posterPath != null}"
+                                         th:src="${imgBase + m.posterPath}"
+                                         alt="" loading="lazy" class="poster-card-img">
+                                    <div th:if="${m.posterPath == null}" class="poster-card-placeholder">
+                                        <i class="bi bi-film" aria-hidden="true"></i>
+                                    </div>
+                                </div>
+
+                                <div class="card-body p-3">
+                                    <h3 class="poster-card-title">
+                                        <a th:href="@{/movie/tmdb/{tmdbId}(tmdbId=${m.id})}"
+                                           class="stretched-link text-decoration-none text-body"
+                                           th:text="${m.title}">Titre du film</a>
+                                    </h3>
+
+                                    <p class="poster-card-meta">
+                                        <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>
+                                        <span th:text="${m.shortReleaseDate}">4 déc. 2026</span>
+                                    </p>
+                                </div>
+                            </article>
+                        </div>
                     </div>
                 </div>
             </div>
-
-            <div class="movie-slider custom-slider"
-                 id="nowPlayingSlider">
-                <div th:each="m : ${nowPlaying}"
-                     class="movie-item">
-                    <a th:href="@{/movie/tmdb/{tmdbId}(tmdbId=${m.id})}"
-                       class="text-decoration-none">
-
-                        <div class="card movie-card border-0">
-                            <div class="movie-poster-wrapper">
-                                <img th:src="${m.posterPath != null ? imgBase + m.posterPath : '/images/no-poster.jpg'}"
-                                     th:alt="${m.title}"
-                                     class="movie-poster"
-                                     loading="lazy"
-                                     alt="Affiche du films non disponible"/>
-
-                                <div class="movie-overlay"></div>
-
-                                <div class="movie-play">
-                                    <i class="bi bi-play-fill"></i>
-                                </div>
-
-                            </div>
-
-                            <div class="card-body p-3">
-
-                                <h5 class="movie-title mb-2"
-                                    th:text="${m.title}">
-                                    Titre du film
-                                </h5>
-
-                                <div class="movie-date text-muted small mb-1">
-                                    <i class="bi bi-calendar3 me-1"></i>
-                                    <span th:text="${m.formattedReleaseDate}">
-                                        Sortie le 26 mai 2026
-                                    </span>
-                                </div>
-
-                                <div class="movie-date text-muted small mb-2">
-                                    <i class="bi bi-clock me-1"></i>
-                                    <span th:text="${m.formattedRuntime}">
-                                    1h 48min
-                                </span>
-                                </div>
-
-                                <div class="d-flex flex-wrap gap-1">
-                                    <span th:each="genre : ${m.displayGenres}"
-                                          class="badge bg-warning text-dark"
-                                          th:text="${genre}">
-                                        Action
-                                    </span>
-                                    <span th:if="${#lists.isEmpty(m.displayGenres)}"
-                                          class="badge bg-secondary">
-                                            Genre inconnu
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <!-- prochainement -->
-        <div th:if="${not #lists.isEmpty(upcoming)}"
-             class="movie-section mb-5">
-
-            <div class="section-header enhanced-header">
-
-                <div>
-                    <span class="section-subtitle">
-                        Bientôt
-                    </span>
-
-                    <h2 class="section-title">
-                        Prochainement
-                    </h2>
-                </div>
-
-                <div class="section-actions">
-                    <a th:href="@{/movies}"
-                       class="see-all-link">
-                        Voir tout
-                    </a>
-                    <div class="slider-controls">
-                        <button type="button"
-                                class="slider-btn"
-                                onclick="scrollSlider('upcomingSlider', -1)"
-                                aria-label="défiler à gauche">
-                            <i class="bi bi-arrow-left"></i>
-                        </button>
-                        <button type="button"
-                                class="slider-btn"
-                                onclick="scrollSlider('upcomingSlider', 1)"
-                                aria-label="défiler à droite">
-                            <i class="bi bi-arrow-right"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="movie-slider custom-slider"
-                 id="upcomingSlider">
-
-                <div th:each="m : ${upcoming}"
-                     class="movie-item">
-
-                    <a th:href="@{/movie/tmdb/{tmdbId}(tmdbId=${m.id})}"
-                       class="text-decoration-none">
-                        <div class="card movie-card border-0">
-                            <div class="movie-poster-wrapper">
-                                <img th:src="${m.posterPath != null ? imgBase + m.posterPath : '/images/no-poster.jpg'}"
-                                     th:alt="${m.title}"
-                                     class="movie-poster"
-                                     loading="lazy"
-                                     alt="Affiche non disponible"/>
-
-                                <div class="movie-overlay"></div>
-
-                                <div class="movie-play">
-                                    <i class="bi bi-play-fill"></i>
-                                </div>
-
-                            </div>
-                            <div class="card-body p-3">
-
-                                <h5 class="movie-title mb-2"
-                                    th:text="${m.title}">
-                                    Titre du film
-                                </h5>
-
-                                <div class="movie-date text-muted small mb-1">
-                                    <i class="bi bi-calendar3 me-1"></i>
-                                    <span th:text="${m.formattedReleaseDate}">
-                                        Sortie le 26 mai 2026
-                                    </span>
-                                </div>
-
-                                <div class="movie-date text-muted small mb-2">
-                                    <i class="bi bi-clock me-1"></i>
-                                    <span th:text="${m.formattedRuntime}">
-                                        1h 48min
-                                    </span>
-                                </div>
-
-                                <div class="d-flex flex-wrap gap-1">
-                                    <span th:each="genre : ${m.displayGenres}"
-                                          class="badge bg-warning text-dark"
-                                          th:text="${genre}">
-                                        Action
-                                    </span>
-                                    <span th:if="${#lists.isEmpty(m.displayGenres)}"
-                                          class="badge bg-secondary">
-                                            Genre inconnu
-                                    </span>
-                                </div>
-
-                            </div>
-                        </div>
-                    </a>
-                </div>
-            </div>
-        </div>
+        </section>
     </div>
 
-    <script th:src="@{/js/home.js}"></script>
 </section>
 
 </body>

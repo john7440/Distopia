@@ -20,8 +20,10 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.ObjectError;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
@@ -71,7 +73,7 @@ class SeanceControllerTest {
         seance = new Seance();
         seance.setId(1L);
         seance.setAvailableSeats(120);
-        seance.setPrice(9.50);
+        seance.setPrice(new BigDecimal("9.50"));
         seance.setMovie(movie);
         seance.setCinema(cinema);
     }
@@ -83,44 +85,11 @@ class SeanceControllerTest {
         form.setId(null);
         form.setDateTime(LocalDateTime.of(2026,5,26,14,0));
         form.setAvailableSeats(100);
-        form.setPrice(9.50);
+        form.setPrice(new BigDecimal("9.50"));
         form.setMovieId(1L);
         form .setCinemaId(1L);
 
         return form;
-    }
-
-    //----------------------------tests for seancesByMovie()-------------------------
-    @Test
-    @DisplayName("seancesByMovie() - return 'seances' view")
-    void seancesByMovie_ShouldReturnsSeancesView() {
-        when(seanceService.getByMovieAndCinema(1L,1L)).thenReturn(List.of(seance));
-
-        String view = seanceController.seancesByMovie(1L,model, 1L);
-
-        assertThat(view).isEqualTo("seances");
-    }
-
-    @Test
-    @DisplayName("seancesByMovie() - adds seances, movieId and cinemaId to model")
-    void seancesByMovie_ShouldAddSeancesAndCinemaIdToModel() {
-        when(seanceService.getByMovieAndCinema(1L,1L)).thenReturn(List.of(seance));
-
-        seanceController.seancesByMovie(1L,model,1L);
-
-        verify(model).addAttribute("seances", List.of(seance));
-        verify(model).addAttribute("movieId", 1L);
-        verify(model).addAttribute("cinemaId", 1L);
-    }
-
-    @Test
-    @DisplayName("seancesByMovie() - calls seanceService.getByMovieAndCinema with correct ids")
-    void seancesByMovie_ShouldReturnsSeancesAndCinemaIdWithCorrectIds() {
-        when(seanceService.getByMovieAndCinema(2L,3L)).thenReturn(List.of());
-
-        seanceController.seancesByMovie(2L,model,3L);
-
-        verify(seanceService).getByMovieAndCinema(2L,3L);
     }
 
     //--------------------------test for adminSeances() -----------------------------
@@ -128,11 +97,11 @@ class SeanceControllerTest {
     @DisplayName("adminSeances() - return 'admin-seances' view for admin user")
     void adminSeances_ShouldReturnAdminSeancesViewForAdminUser() {
         Page<Seance> seancePage = new PageImpl<>(List.of(seance));
-        when(seanceService.searchAdmin(null, null,true,"sortField","sortDir", 0)).thenReturn(seancePage);
+        when(seanceService.searchAdmin(null, null,true,"dateTime","asc", 0)).thenReturn(seancePage);
         when(movieService.getAll()).thenReturn(List.of(movie));
         when(cinemaService.getAll()).thenReturn(List.of(cinema));
 
-        String view = seanceController.adminSeances(null, null, true,0,"sortField","sortDir", model);
+        String view = seanceController.adminSeances(null, null, true,0,"dateTime","asc", model);
 
         assertThat(view).isEqualTo("admin-seances");
     }
@@ -143,11 +112,11 @@ class SeanceControllerTest {
     void adminSeances_ShouldAddSeancesMoviesAndCinemasToModel() {
         Page<Seance> seancePage = new PageImpl<>(List.of(seance),
                 PageRequest.of(0, 12), 1);
-        when(seanceService.searchAdmin(null, null,true,"sortField","sortDir", 0)).thenReturn(seancePage);
+        when(seanceService.searchAdmin(null, null,true,"dateTime","asc", 0)).thenReturn(seancePage);
         when(movieService.getAll()).thenReturn(List.of(movie));
         when(cinemaService.getAll()).thenReturn(List.of(cinema));
 
-        seanceController.adminSeances(null, null, true,0,"sortField","sortDir", model);
+        seanceController.adminSeances(null, null, true,0,"dateTime","asc", model);
 
         verify(model).addAttribute("seancePage", seancePage);
         verify(model).addAttribute("seances", List.of(seance));
@@ -159,13 +128,13 @@ class SeanceControllerTest {
     @DisplayName("adminSeances() - forwards keyword and cinemaId to service")
     void adminSeances_ShouldForwardKeywordAndCinemaIdToService() {
         Page<Seance> seancePage = new PageImpl<>(List.of(seance));
-        when(seanceService.searchAdmin("14h", 1L,true,"sortField","sortDir",0)).thenReturn(seancePage);
+        when(seanceService.searchAdmin("14h", 1L,true,"dateTime","asc",0)).thenReturn(seancePage);
         when(movieService.getAll()).thenReturn(List.of(movie));
         when(cinemaService.getAll()).thenReturn(List.of(cinema));
 
-        seanceController.adminSeances("14h", 1L, true,0,"sortField","sortDir", model);
+        seanceController.adminSeances("14h", 1L, true,0,"dateTime","asc", model);
 
-        verify(seanceService).searchAdmin("14h", 1L,true,"sortField", "sortDir", 0);
+        verify(seanceService).searchAdmin("14h", 1L,true,"dateTime", "asc", 0);
         verify(model).addAttribute("keyword", "14h");
         verify(model).addAttribute("cinemaId", 1L);
     }
@@ -175,15 +144,30 @@ class SeanceControllerTest {
     void adminSeances_ShouldHandlePageGreaterThanZero() {
         Page<Seance> seancePage = new PageImpl<>(List.of(seance),
                 PageRequest.of(2, 12), 30);
-        when(seanceService.searchAdmin(null, null,true,"sortField","sortDir",2)).thenReturn(seancePage);
+        when(seanceService.searchAdmin(null, null,true,"dateTime","asc",2)).thenReturn(seancePage);
         when(movieService.getAll()).thenReturn(List.of());
         when(cinemaService.getAll()).thenReturn(List.of());
 
 
-        seanceController.adminSeances(null, null, true,2,"sortField","sortDir", model);
+        seanceController.adminSeances(null, null, true,2,"dateTime","asc", model);
 
-        verify(seanceService).searchAdmin(null, null,true,"sortField","sortDir", 2);
+        verify(seanceService).searchAdmin(null, null,true,"dateTime","asc", 2);
         verify(model).addAttribute("currentPage", 2);
+    }
+
+    @Test
+    @DisplayName("adminSeances() - falls back to the default sort and first page when the URL values are invalid")
+    void adminSeances_ShouldFallBackToDefaultsWhenSortOrPageIsInvalid() {
+        Page<Seance> seancePage = new PageImpl<>(List.of(seance));
+        when(seanceService.searchAdmin(null, null, false, "dateTime", "asc", 0)).thenReturn(seancePage);
+        when(movieService.getAll()).thenReturn(List.of(movie));
+        when(cinemaService.getAll()).thenReturn(List.of(cinema));
+
+        seanceController.adminSeances(null, null, false, -3, "password", "sideways", model);
+
+        verify(seanceService).searchAdmin(null, null, false, "dateTime", "asc", 0);
+        verify(model).addAttribute("sortField", "dateTime");
+        verify(model).addAttribute("currentPage", 0);
     }
 
     //----------------------tests for saveSeance()--------------------
@@ -198,7 +182,7 @@ class SeanceControllerTest {
 
         assertThat(view).isEqualTo("redirect:/admin/seances");
         verify(seanceService).save(null, LocalDateTime.of(2026, 5, 26, 14, 0),
-                100, 9.50, 1L, 1L);
+                100, new BigDecimal("9.50"), 1L, 1L);
         verify(redirectAttributes, never()).addFlashAttribute(eq("error"), any());
     }
 
@@ -209,7 +193,7 @@ class SeanceControllerTest {
 
         form.setId(1L);
         form.setAvailableSeats(57);
-        form.setPrice(12.0);
+        form.setPrice(new BigDecimal("12.00"));
         form.setMovieId(99L);
         form.setCinemaId(2L);
 
@@ -218,7 +202,7 @@ class SeanceControllerTest {
 
         assertThat(view).isEqualTo("redirect:/admin/seances");
         verify(seanceService).save(1L, LocalDateTime.of(2026, 5, 26, 14, 0),
-                57, 12.0, 99L, 2L);
+                57, new BigDecimal("12.00"), 99L, 2L);
     }
 
     @Test
@@ -235,8 +219,123 @@ class SeanceControllerTest {
 
         assertThat(view).isEqualTo("redirect:/admin/seances");
         verify(redirectAttributes).addFlashAttribute("error", "error test");
-        verify(seanceService, never()).save(any(),any(),anyInt(),anyDouble(),any(),any());
+        verify(seanceService, never()).save(any(),any(),anyInt(),any(BigDecimal.class),any(),any());
     }
+
+
+    @Test
+    @DisplayName("saveSeance() - displays business error when seats cannot change")
+    void saveSeance_shouldShowErrorWhenSeatsCannotChange() {
+        SeanceForm form = validSeanceForm();
+        form.setId(1L);
+
+        String error = "Impossible de modifier les places";
+
+        when(seanceService.save(1L, form.getDateTime(), form.getAvailableSeats(), form.getPrice(), form.getMovieId(), form.getCinemaId()
+        )).thenThrow(new IllegalStateException(error));
+
+        String view = seanceController.saveSeance(form, bindingResult, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/seances");
+        verify(redirectAttributes).addFlashAttribute("error", error);
+    }
+
+
+    /**
+     * Verifies that an unknown movie is handled locally
+     * by the screening administration controller.
+     */
+    @Test
+    @DisplayName("saveSeance() - handles unknown movie")
+    void saveSeance_ShouldHandleUnknownMovie() {
+        SeanceForm form = validSeanceForm();
+        form.setMovieId(99L);
+
+        when(seanceService.save(
+                form.getId(),
+                form.getDateTime(),
+                form.getAvailableSeats(),
+                form.getPrice(),
+                form.getMovieId(),
+                form.getCinemaId()
+        )).thenThrow(new NoSuchElementException());
+
+        String view = seanceController.saveSeance(
+                form, bindingResult, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/seances");
+
+        verify(redirectAttributes).addFlashAttribute(
+                "error", "Film ou séance introuvable");
+
+        verify(redirectAttributes, never())
+                .addFlashAttribute(eq("message"), any());
+    }
+
+    /**
+     * Verifies that an unknown cinema is handled locally
+     * by the screening administration controller.
+     */
+    @Test
+    @DisplayName("saveSeance() - handles unknown cinema")
+    void saveSeance_ShouldHandleUnknownCinema() {
+        SeanceForm form = validSeanceForm();
+        form.setCinemaId(99L);
+
+        when(seanceService.save(
+                form.getId(),
+                form.getDateTime(),
+                form.getAvailableSeats(),
+                form.getPrice(),
+                form.getMovieId(),
+                form.getCinemaId()
+        )).thenThrow(new IllegalArgumentException(
+                "Cinéma introuvable"));
+
+        String view = seanceController.saveSeance(
+                form, bindingResult, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/seances");
+
+        verify(redirectAttributes).addFlashAttribute(
+                "error", "Cinéma introuvable");
+
+        verify(redirectAttributes, never())
+                .addFlashAttribute(eq("message"), any());
+    }
+
+    /**
+     * Verifies that other invalid arguments receive a
+     * generic validation message instead of an incorrect
+     * cinema-specific error.
+     */
+    @Test
+    @DisplayName("saveSeance() - handles other invalid arguments")
+    void saveSeance_ShouldHandleOtherInvalidArguments() {
+        SeanceForm form = validSeanceForm();
+
+        when(seanceService.save(
+                form.getId(),
+                form.getDateTime(),
+                form.getAvailableSeats(),
+                form.getPrice(),
+                form.getMovieId(),
+                form.getCinemaId()
+        )).thenThrow(new IllegalArgumentException(
+                "Autre argument invalide"));
+
+        String view = seanceController.saveSeance(
+                form, bindingResult, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/seances");
+
+        verify(redirectAttributes).addFlashAttribute(
+                "error", "Données de séance invalides");
+
+        verify(redirectAttributes, never())
+                .addFlashAttribute(eq("message"), any());
+    }
+
 
     //---------------------------tests for deleteSeance()-----------------------------------
     @Test
@@ -262,6 +361,20 @@ class SeanceControllerTest {
         verify(seanceService).delete(1L);
         verify(redirectAttributes).addFlashAttribute("error",
                 "Impossible de supprimer une séance avec des réservations");
+        verify(redirectAttributes, never()).addFlashAttribute(eq("message"), any());
+    }
+
+    @Test
+    @DisplayName("deleteSeance() - handles unknown screening")
+    void deleteSeance_ShouldHandleUnknownSeance() {
+        doThrow(new NoSuchElementException()).when(seanceService).delete(99L);
+
+        String view = seanceController.deleteSeance(99L, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/seances");
+
+        verify(seanceService).delete(99L);
+        verify(redirectAttributes).addFlashAttribute("error", "Séance introuvable");
         verify(redirectAttributes, never()).addFlashAttribute(eq("message"), any());
     }
 
@@ -326,6 +439,30 @@ class SeanceControllerTest {
         assertThat(view).isEqualTo("redirect:/admin/seances?showArchived=true");
         verify(seanceService).deleteByAdminFilters("", null, true);
         verify(redirectAttributes).addFlashAttribute("warning", "Aucune séance ne correspond aux filtres actuels");
+    }
+
+    @Test
+    @DisplayName("deleteFilteredSeances() - handles unknown screening")
+    void deleteFilteredSeances_ShouldHandleUnknownSeance() {
+        when(seanceService.deleteByAdminFilters("avatar", 5L, true)).thenThrow(new NoSuchElementException("Séance introuvable : 99"));
+
+        String view = seanceController.deleteFilteredSeances("avatar", 5L, true, "dateTime", "asc", redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/seances?keyword=avatar&cinemaId=5&showArchived=true&sortField=dateTime&sortDir=asc");
+        verify(redirectAttributes).addFlashAttribute("error", "Une ou plusieurs séances n'existent plus. Actualisez la liste");
+        verify(redirectAttributes, never()).addFlashAttribute(eq("message"), any());
+        verify(redirectAttributes, never()).addFlashAttribute(eq("warning"), any());
+    }
+
+    @Test
+    @DisplayName("deleteFilteredSeances() - encodes the keyword in the redirect URL")
+    void deleteFilteredSeances_ShouldEncodeKeywordInRedirectUrl() {
+        when(seanceService.deleteByAdminFilters("star & wars", null, false)).thenReturn(0);
+
+        String view = seanceController.deleteFilteredSeances("star & wars", null, false, null, null,
+                redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/seances?keyword=star%20%26%20wars");
     }
 
     //---------------------------tests for deleteSelectedSeances()-----------------------------------
@@ -397,6 +534,22 @@ class SeanceControllerTest {
         verify(seanceService).deleteSelected(selectedIds);
         verify(redirectAttributes).addFlashAttribute("error",
                 "Impossible de supprimer une ou plusieurs séances car elles possèdent déjà des réservations");
+        verify(redirectAttributes, never()).addFlashAttribute(eq("message"), any());
+        verify(redirectAttributes, never()).addFlashAttribute(eq("warning"), any());
+    }
+
+    @Test
+    @DisplayName("deleteSelectedSeances() - handles unknown screening")
+    void deleteSelectedSeances_ShouldHandleUnknownSeance() {
+        List<Long> selectedIds = List.of(1L, 99L);
+
+        when(seanceService.deleteSelected(selectedIds)).thenThrow(new NoSuchElementException("Séance introuvable : 99"));
+
+        String view = seanceController.deleteSelectedSeances(selectedIds, "avatar", 5L, true,
+                "dateTime", "asc", redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/seances?keyword=avatar&cinemaId=5&showArchived=true&sortField=dateTime&sortDir=asc");
+        verify(redirectAttributes).addFlashAttribute("error", "Une ou plusieurs séances n'existent plus. Actualisez la liste");
         verify(redirectAttributes, never()).addFlashAttribute(eq("message"), any());
         verify(redirectAttributes, never()).addFlashAttribute(eq("warning"), any());
     }

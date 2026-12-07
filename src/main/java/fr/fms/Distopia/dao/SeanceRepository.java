@@ -1,6 +1,7 @@
 package fr.fms.Distopia.dao;
 
 
+import fr.fms.Distopia.entities.Cinema;
 import fr.fms.Distopia.entities.Seance;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -57,34 +59,84 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
     AND s.active = true
     AND s.dateTime >= :now
     AND s.movie.deleted = false
+    AND s.cinema.deleted = false
     ORDER BY s.dateTime ASC
     """)
     List<Seance> findUpcomingActiveByMovieAndCinema(@Param("movieId") Long movieId, @Param("cinemaId") Long cinemaId,
-            @Param("now") LocalDateTime now
+                                                    @Param("now") LocalDateTime now
     );
 
+
     /**
-     * Retrieves upcoming active seances for a movie
-     * <p>
-     * Only future seances that are still active and linked to a non-deleted movie
-     * are returned. Cinema and movie entities are eagerly loaded using
-     * {@link EntityGraph} to reduce lazy loading queries in the view layer
+     * Retrieves existing screenings within the generation window
      *
-     * @param movieId  the movie identifier
-     * @param pageable the pagination configuration
-     * @return a paginated list of available upcoming seances
+     * <p>Includes both active and inactive screenings to prevent
+     * automatic generation from recreating archived or cancelled
+     * screening slots</p>
+     *
+     * @param movieId the movie identifier
+     * @param cinemaId the cinema identifier
+     * @param start the inclusive start of the generation window
+     * @param endExclusive the exclusive end of the generation window
+     * @return existing screenings regardless of activity status
      */
-    @EntityGraph(attributePaths = {"cinema", "movie"})
     @Query("""
-    SELECT s
+    SELECT s FROM Seance s
+    WHERE s.movie.id = :movieId
+      AND s.cinema.id = :cinemaId
+      AND s.dateTime >= :start
+      AND s.dateTime < :endExclusive
+    """)
+    List<Seance> findExistingForGeneration(
+            @Param("movieId") Long movieId,
+            @Param("cinemaId") Long cinemaId,
+            @Param("start") LocalDateTime start,
+            @Param("endExclusive") LocalDateTime endExclusive);
+
+
+    /**
+     * Retrieves, among the given TMDB identifiers, those of the movies that can currently be booked
+     * <p>
+     * A movie can be booked when it has at least one active seance in the future, with available
+     * seats, in a non-deleted cinema. Movies that are not in the local database are ignored.
+     * A single query checks all the given identifiers
+     *
+     * @param tmdbIds the TMDB movie identifiers to check (must not be empty)
+     * @return the TMDB identifiers of the bookable movies, without duplicates
+     */
+    @Query("""
+    SELECT DISTINCT s.movie.tmdbId
     FROM Seance s
+    WHERE s.movie.tmdbId IN :tmdbIds
+    AND s.dateTime >= CURRENT_TIMESTAMP
+    AND s.active = true
+    AND s.availableSeats > 0
+    AND s.movie.deleted = false
+    AND s.cinema.deleted = false
+    """)
+    List<Long> findTmdbIdsWithBookableSeances(@Param("tmdbIds") Collection<Long> tmdbIds);
+
+    /**
+     * Retrieves the cinemas where a movie still has upcoming seances
+     * <p>
+     * Only non-deleted cinemas with at least one future active seance for a non-deleted movie
+     * are returned, each of them once, sorted by name
+     *
+     * @param movieId the movie identifier
+     * @return the cinemas showing the movie, sorted alphabetically
+     */
+    @Query("""
+    SELECT DISTINCT c
+    FROM Seance s
+    JOIN s.cinema c
     WHERE s.movie.id = :movieId
     AND s.dateTime >= CURRENT_TIMESTAMP
     AND s.active = true
     AND s.movie.deleted = false
-    ORDER BY s.cinema.id ASC, s.dateTime ASC
+    AND c.deleted = false
+    ORDER BY c.name ASC, c.id ASC
     """)
-    Page<Seance> findUpcomingSeancesByMovie(@Param("movieId") Long movieId, Pageable pageable);
+    List<Cinema> findCinemasWithUpcomingSeancesByMovie(@Param("movieId") Long movieId);
 
     /**
      * Searches seances with optional filters, returning a paginated result<p>
@@ -137,11 +189,13 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
                                      @Param("showArchived") boolean showArchived);
 
     /**
-     * Archives all past seances by setting their {@code active} flag to {@code false}
-     * <p>A seance is considered past if its {@code dateTime} is strictly before {@code now}
-     * and it is still marked as active. Intended to be called by a scheduled task.
+     * Archives active screenings scheduled before the given date.
      *
-     * @param now the reference timestamp - all seances before this value will be archived
+     * <p>The operation is idempotent: already inactive screenings remain unchanged</p>
+     *
+     * <p>Future screenings are not modified, regardless of their current activity status</p>
+     *
+     * @param now the reference date and time
      */
     @Modifying
     @Transactional
@@ -154,28 +208,13 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
     void archivePastSeances(@Param("now") LocalDateTime now);
 
     /**
-     * Reactivates future seances that were previously archived<p>
-     * Only seances linked to non-deleted movies are reactivated. This prevents
-     * screenings of soft-deleted movies from becoming available again during the
-     * automatic synchronization process.
+     * Checks if at least one screening of the given movie exists in the given cinema, whatever its date or status
      *
-     * @param now the current date and time used as activation threshold
+     * <p>Used to protect the movie/cinema association: it cannot be removed while screenings rely on it</p>
+     *
+     * @param movieId the movie identifier
+     * @param cinemaId the cinema identifier
+     * @return true if at least one screening exists for this movie in this cinema
      */
-    @Modifying
-    @Transactional
-    @Query("""
-    UPDATE Seance s
-    SET s.active = true
-    WHERE s.dateTime >= :now
-    AND s.active = false
-    AND s.movie.deleted = false
-    """)
-    void reactivateFutureSeances(@Param("now") LocalDateTime now);
-
-    /**
-    * Checks if at least one seance is linked to the given cinema<p>
-    * @param cinemaId the unique identifier of the cinema to check
-    * @return {@code true} if at least one seance exists for the cinema, otherwise {@code false}
-    */
-    boolean existsByCinemaId(Long cinemaId);
+    boolean existsByMovieIdAndCinemaId(Long movieId, Long cinemaId);
 }

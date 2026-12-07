@@ -5,19 +5,22 @@
       layout:decorate="~{layout}">
 <head>
     <title>Distopia — Import TMDB</title>
+    <link rel="stylesheet" th:href="@{/css/movies.css}" />
 </head>
 <body>
 <section layout:fragment="content">
-    <div class="container py-5">
+    <div class="container py-4">
 
-        <div class="d-flex align-items-center gap-3 mb-4">
-            <a th:href="@{/admin/movies}" class="btn btn-outline-danger">
-                <i class="bi bi-arrow-left"></i> Retour
-            </a>
-            <h2 class="fw-bold mb-0">
-                <i class="bi bi-cloud-download text-dark"></i> Importer depuis TMDB
-            </h2>
-        </div>
+        <header class="admin-header">
+            <div>
+                <p class="admin-header-eyebrow">Administration</p>
+                <h1 class="admin-header-title">
+                    <i class="bi bi-cloud-download" aria-hidden="true"></i> Importer depuis TMDB
+                </h1>
+            </div>
+        </header>
+
+        <nav th:replace="~{fragments/admin-nav :: adminNav('import')}"></nav>
 
         <!-- feedback messages -->
         <div th:if="${message}" class="alert alert-success alert-dismissible fade show" role="alert">
@@ -92,7 +95,7 @@
             </div>
 
             <!--display résultats -->
-            <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3"
+            <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 poster-grid g-3"
                  th:if="${!results.isEmpty()}">
                 <div class="col" th:each="film : ${results}">
                     <div class="card h-100 border-0 shadow-sm">
@@ -101,15 +104,12 @@
                         <img th:if="${film.posterPath != null}"
                              th:src="${imgBase + film.posterPath}"
                              th:alt="${film.title}"
-                             class="card-img-top"
-                             style="object-fit:cover; height:280px;"
-                             loading="lazy"
-                             alt="">
+                             class="card-img-top poster-frame"
+                             loading="lazy">
                         <div th:if="${film.posterPath == null}"
-                             class="bg-secondary d-flex align-items-center
-                                justify-content-center text-white"
-                             style="height:280px;">
-                            <i class="bi bi-film" style="font-size:3rem;"></i>
+                             class="poster-frame bg-secondary d-flex align-items-center
+                                justify-content-center text-white">
+                            <i class="bi bi-film" style="font-size:3rem;" aria-hidden="true"></i>
                         </div>
 
                         <!-- Infos -->
@@ -150,6 +150,47 @@
             <p class="small">Les données (synopsis, affiche, bande-annonce) sont récupérées
                 automatiquement depuis TMDB</p>
         </div>
+
+        <!-- journal des imports, lu dans MongoDB -->
+        <section class="mt-5" aria-labelledby="importHistoryTitle" th:if="${importHistory != null}">
+            <h2 id="importHistoryTitle" class="h5 fw-bold mb-3">
+                <i class="bi bi-journal-text" aria-hidden="true"></i> Derniers imports
+            </h2>
+
+            <p th:unless="${importHistory.available}" class="text-muted small">
+                Le journal des imports est momentanément indisponible.
+            </p>
+            <p th:if="${importHistory.available and importHistory.entries.isEmpty()}" class="text-muted small">
+                Aucun import enregistré pour le moment.
+            </p>
+
+            <div class="table-responsive" th:if="${!importHistory.entries.isEmpty()}">
+                <table class="table table-sm align-middle">
+                    <caption class="visually-hidden">Les 10 derniers imports, du plus récent au plus ancien</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Résultat</th>
+                        <th scope="col">Par</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="entry : ${importHistory.entries}">
+                        <td class="text-nowrap" th:text="${#temporals.format(entry.importedAt, 'dd/MM/yyyy HH:mm')}">06/12/2026 20:45</td>
+                        <td><span class="badge text-bg-secondary" th:text="${entry.type.label}">Film TMDB</span></td>
+                        <td>
+                            <span th:text="${entry.summary}">"Inception" importé</span>
+                            <ul th:if="${!entry.warnings.isEmpty()}" class="small text-warning-emphasis mb-0 mt-1">
+                                <li th:each="warning : ${entry.warnings}" th:text="${warning}">Avertissement</li>
+                            </ul>
+                        </td>
+                        <td th:text="${entry.username}">admin</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
 
     </div>
 </section>

@@ -55,7 +55,7 @@ class CinemaCsvImporterTest {
         Town town = new Town();
         town.setName("Dax");
 
-        when(cinemaRepository.existsByNameAndTown_NameAndDeletedFalse("Cinema Test", "Dax")).thenReturn(false);
+        when(cinemaRepository.existsByNameAndAddress("Cinema Test", "12 rue test, 40100 Dax")).thenReturn(false);
         when(townRepository.findByName("Dax")).thenReturn(Optional.of(town));
 
         CinemaCsvImporter.ImportResult result = cinemaCsvImporter.importFromCsv();
@@ -75,7 +75,7 @@ class CinemaCsvImporterTest {
                 """;
 
         setCsvFile(csv);
-        when(cinemaRepository.existsByNameAndTown_NameAndDeletedFalse("Cinema Dax", "Dax")).thenReturn(false);
+        when(cinemaRepository.existsByNameAndAddress("Cinema Dax", "10 avenue test, 40100 Dax")).thenReturn(false);
         when(townRepository.findByName("Dax")).thenReturn(Optional.empty());
         when(townRepository.save(any(Town.class))).thenAnswer(i-> i.getArgument(0));
 
@@ -113,7 +113,7 @@ class CinemaCsvImporterTest {
                 """;
         setCsvFile(csv);
 
-        when(cinemaRepository.existsByNameAndTown_NameAndDeletedFalse("Cinema Test", "Dax")).thenReturn(true);
+        when(cinemaRepository.existsByNameAndAddress("Cinema Test", "10 avenue test, 40100 Dax")).thenReturn(true);
 
         CinemaCsvImporter.ImportResult result = cinemaCsvImporter.importFromCsv();
 
@@ -134,7 +134,7 @@ class CinemaCsvImporterTest {
         Town town = new Town();
         town.setName("Dax");
 
-        when(cinemaRepository.existsByNameAndTown_NameAndDeletedFalse("Cinema Test", "Dax")).thenReturn(false);
+        when(cinemaRepository.existsByNameAndAddress("Cinema Test", "10 avenue test, 40100 Dax")).thenReturn(false);
         when(townRepository.findByName("Dax")).thenReturn(Optional.of(town));
 
         cinemaCsvImporter.importFromCsv();
@@ -143,6 +143,29 @@ class CinemaCsvImporterTest {
 
         verify(cinemaRepository).save(cinemaCaptor.capture());
         assertThat(cinemaCaptor.getValue().getWebsite()).isEqualTo("https://cinema.fr");
+    }
+
+    @Test
+    @DisplayName("importFromCsv() - removes quotes around the website url")
+    void importFromCsv_ShouldRemoveQuotesAroundWebsiteUrl() throws ImportFailException {
+        String csv = """
+                name,address,website,latitude,longitude
+                Cinema Test,"10 avenue test, 40100 Dax",'https://www.cgrcinemas.fr',43.7,-1.0
+                """;
+        setCsvFile(csv);
+
+        Town town = new Town();
+        town.setName("Dax");
+
+        when(cinemaRepository.existsByNameAndAddress("Cinema Test", "10 avenue test, 40100 Dax")).thenReturn(false);
+        when(townRepository.findByName("Dax")).thenReturn(Optional.of(town));
+
+        cinemaCsvImporter.importFromCsv();
+
+        ArgumentCaptor<Cinema> cinemaCaptor = ArgumentCaptor.forClass(Cinema.class);
+
+        verify(cinemaRepository).save(cinemaCaptor.capture());
+        assertThat(cinemaCaptor.getValue().getWebsite()).isEqualTo("https://www.cgrcinemas.fr");
     }
 
     @Test
@@ -158,7 +181,7 @@ class CinemaCsvImporterTest {
         Town town = new Town();
         town.setName("Dax");
 
-        when(cinemaRepository.existsByNameAndTown_NameAndDeletedFalse("Cinema Test", "Dax")).thenReturn(false);
+        when(cinemaRepository.existsByNameAndAddress("Cinema Test", "10 avenue test, 40100 Dax")).thenReturn(false);
         when(townRepository.findByName("Dax")).thenReturn(Optional.of(town));
 
         cinemaCsvImporter.importFromCsv();
@@ -171,26 +194,27 @@ class CinemaCsvImporterTest {
         assertThat(cinemaCaptor.getValue().getLongitude()).isNull();
     }
 
+
     @Test
-    @DisplayName("importFromCsv() - uses Inconnue when address is blank")
-    void importFromCsv_ShouldUseUnknownTownWhenAddressIsBlank() throws ImportFailException {
+    @DisplayName("importFromCsv() - skips whitespace-only addresses")
+    void importFromCsv_ShouldSkipWhitespaceOnlyAddress()
+            throws ImportFailException {
+
         String csv = """
-                name,address,website,latitude,longitude
-                Cinema Test,,https://cinema.fr,43.7,-1.0
-                """;
+            name,address,website,latitude,longitude
+            Cinema Test,"   ",https://cinema.fr,43.7,-1.0
+            """;
+
         setCsvFile(csv);
 
-        when(cinemaRepository .existsByNameAndTown_NameAndDeletedFalse("Cinema Test", "Inconnue")).thenReturn(false);
-        when(townRepository.findByName("Inconnue")).thenReturn(Optional.empty());
-        when(townRepository.save(any(Town.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        CinemaCsvImporter.ImportResult result = cinemaCsvImporter.importFromCsv();
 
-        cinemaCsvImporter.importFromCsv();
+        assertThat(result.imported()).isZero();
+        assertThat(result.skipped()).isEqualTo(1);
 
-        ArgumentCaptor<Town> townCaptor = ArgumentCaptor.forClass(Town.class);
-
-        verify(townRepository).save(townCaptor.capture());
-        assertThat(townCaptor.getValue().getName()).isEqualTo("Inconnue");
+        verifyNoInteractions(cinemaRepository, townRepository);
     }
+
 
     @Test
     @DisplayName("importFromCsv() - throws ImportFailException when csv file cannot be read")
@@ -205,6 +229,213 @@ class CinemaCsvImporterTest {
                 .isInstanceOf(ImportFailException.class)
                 .hasMessageContaining("Erreur d'import csv");
     }
+
+    @Test
+    @DisplayName("importFromCsv() - skips an existing deleted cinema")
+    void importFromCsv_ShouldSkipExistingDeletedCinema()
+            throws ImportFailException {
+
+        String csv = """
+            name,address,website,latitude,longitude
+            Cinema Test,"10 avenue test, 40100 Dax",https://cinema.fr,43.7,-1.0
+            """;
+
+        setCsvFile(csv);
+
+        when(cinemaRepository.existsByNameAndAddress("Cinema Test", "10 avenue test, 40100 Dax")).thenReturn(true);
+
+        CinemaCsvImporter.ImportResult result = cinemaCsvImporter.importFromCsv();
+
+        assertThat(result.imported()).isZero();
+        assertThat(result.skipped()).isEqualTo(1);
+        verify(cinemaRepository, never()).save(any(Cinema.class));
+        verifyNoInteractions(townRepository);
+    }
+
+
+    /**
+     * Verifies that CSV rows with a blank address are skipped
+     * instead of creating invalid cinema entities.
+     */
+    @Test
+    @DisplayName("importFromCsv() - skips cinemas with blank address")
+    void importFromCsv_ShouldSkipCinemaWhenAddressIsBlank()
+            throws ImportFailException {
+
+        String csv = """
+            name,address,website,latitude,longitude
+            Cinema Test,,https://cinema.fr,43.7,-1.0
+            """;
+
+        setCsvFile(csv);
+
+        CinemaCsvImporter.ImportResult result = cinemaCsvImporter.importFromCsv();
+
+        assertThat(result.imported()).isZero();
+        assertThat(result.skipped()).isEqualTo(1);
+
+        verifyNoInteractions(cinemaRepository, townRepository);
+    }
+
+
+    @Test
+    @DisplayName("importFromCsv() - rejects out-of-range coordinates")
+    void importFromCsv_ShouldRejectOutOfRangeCoordinates()
+            throws ImportFailException {
+
+        String csv = """
+            name,address,website,latitude,longitude
+            Cinema Test,"10 avenue test, 40100 Dax",https://cinema.fr,95.0,200.0
+            """;
+
+        setCsvFile(csv);
+
+        Town town = new Town();
+        town.setName("Dax");
+
+        when(townRepository.findByName("Dax")).thenReturn(Optional.of(town));
+
+        CinemaCsvImporter.ImportResult result =
+                cinemaCsvImporter.importFromCsv();
+
+        assertThat(result.imported()).isEqualTo(1);
+        assertThat(result.skipped()).isZero();
+
+        ArgumentCaptor<Cinema> captor = ArgumentCaptor.forClass(Cinema.class);
+
+        verify(cinemaRepository).save(captor.capture());
+
+        Cinema importedCinema = captor.getValue();
+
+        assertThat(importedCinema.getLatitude()).isNull();
+        assertThat(importedCinema.getLongitude()).isNull();
+        assertThat(importedCinema.getName()).isEqualTo("Cinema Test");
+    }
+
+    @Test
+    @DisplayName("importFromCsv() - accepts coordinate boundary values")
+    void importFromCsv_ShouldAcceptCoordinateBoundaries()
+            throws ImportFailException {
+
+        String csv = """
+            name,address,website,latitude,longitude
+            Cinema Test,"10 avenue test, 40100 Dax",https://cinema.fr,90.0,-180.0
+            """;
+
+        setCsvFile(csv);
+
+        Town town = new Town();
+        town.setName("Dax");
+
+        when(townRepository.findByName("Dax")).thenReturn(Optional.of(town));
+
+        CinemaCsvImporter.ImportResult result = cinemaCsvImporter.importFromCsv();
+
+        assertThat(result.imported()).isEqualTo(1);
+
+        ArgumentCaptor<Cinema> captor = ArgumentCaptor.forClass(Cinema.class);
+
+        verify(cinemaRepository).save(captor.capture());
+        assertThat(captor.getValue().getLatitude()).isEqualTo(90.0);
+        assertThat(captor.getValue().getLongitude()).isEqualTo(-180.0);
+    }
+
+
+    /**
+     * Verifies that NaN and infinity cannot be stored
+     * as geographic coordinates.
+     */
+    @Test
+    @DisplayName("importFromCsv() - rejects non-finite coordinates")
+    void importFromCsv_ShouldRejectNonFiniteCoordinates()
+            throws ImportFailException {
+
+        String csv = """
+            name,address,website,latitude,longitude
+            Cinema Test,"10 avenue test, 40100 Dax",https://cinema.fr,NaN,Infinity
+            """;
+
+        setCsvFile(csv);
+        Town town = new Town();
+        town.setName("Dax");
+
+        when(townRepository.findByName("Dax")).thenReturn(Optional.of(town));
+
+        CinemaCsvImporter.ImportResult result = cinemaCsvImporter.importFromCsv();
+
+        assertThat(result.imported()).isEqualTo(1);
+        assertThat(result.skipped()).isZero();
+
+        ArgumentCaptor<Cinema> captor = ArgumentCaptor.forClass(Cinema.class);
+
+        verify(cinemaRepository).save(captor.capture());
+        assertThat(captor.getValue().getLatitude()).isNull();
+        assertThat(captor.getValue().getLongitude()).isNull();
+    }
+
+    @Test
+    @DisplayName(" importFromCsv() - accepts missing website column")
+    void importFromCsv_ShouldAcceptMissingWebsiteColumn()
+            throws ImportFailException {
+
+        String csv = """
+            name,address,latitude,longitude
+            Cinema Test,"10 avenue test, 40100 Dax",43.7,-1.0
+            """;
+
+        setCsvFile(csv);
+
+        Town town = new Town();
+        town.setName("Dax");
+
+        when(townRepository.findByName("Dax")).thenReturn(Optional.of(town));
+
+        CinemaCsvImporter.ImportResult result = cinemaCsvImporter.importFromCsv();
+
+        assertThat(result.imported()).isEqualTo(1);
+        assertThat(result.skipped()).isZero();
+
+        ArgumentCaptor<Cinema> captor = ArgumentCaptor.forClass(Cinema.class);
+
+        verify(cinemaRepository).save(captor.capture());
+        assertThat(captor.getValue().getWebsite()).isNull();
+    }
+
+
+    /**
+     * Verifies that a cinema can be imported when the
+     * optional latitude and longitude columns are absent.
+     */
+    @Test
+    @DisplayName("importFromCsv() - accepts missing GPS columns")
+    void importFromCsv_ShouldAcceptMissingGpsColumns()
+            throws ImportFailException {
+
+        String csv = """
+            name,address
+            Cinema Test,"10 avenue test, 40100 Dax"
+            """;
+
+        setCsvFile(csv);
+
+        Town town = new Town();
+        town.setName("Dax");
+
+        when(townRepository.findByName("Dax")).thenReturn(Optional.of(town));
+
+        CinemaCsvImporter.ImportResult result = cinemaCsvImporter.importFromCsv();
+
+        assertThat(result.imported()).isEqualTo(1);
+        assertThat(result.skipped()).isZero();
+
+        ArgumentCaptor<Cinema> captor = ArgumentCaptor.forClass(Cinema.class);
+
+        verify(cinemaRepository).save(captor.capture());
+
+        assertThat(captor.getValue().getLatitude()).isNull();
+        assertThat(captor.getValue().getLongitude()).isNull();
+    }
+
 
     //-------------------------helper------------------------
     private void setCsvFile(String csvContent) {

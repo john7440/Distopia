@@ -19,10 +19,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -62,7 +61,7 @@ class MovieServiceTest {
         movie.setTitle("Movie Test");
         movie.setDeleted(false);
         movie.setSeances(new ArrayList<>(List.of(seance)));
-        movie.setCinemas(new ArrayList<>(List.of(cinema)));
+        movie.setCinemas(new LinkedHashSet<>(List.of(cinema)));
         movie.setReleaseDate(date);
     }
 
@@ -110,18 +109,25 @@ class MovieServiceTest {
     }
 
     //------------------tests du softDelete() ----------------------------------
+
     @Test
-    @DisplayName("softDelete() -  marks movie as deleted and sets all seance seats at 0")
-    void softDelete_shouldMarkMovieAsDeletedAndZeroOutSeats(){
+    @DisplayName("softDelete() - disables screenings without losing available seats")
+    void softDelete_shouldPreserveAvailableSeats() {
+        seance.setAvailableSeats(100);
+        seance.setActive(true);
+
         when(movieRepository.findById(1L)).thenReturn(Optional.of(movie));
 
         movieService.softDelete(1L);
 
         assertThat(movie.isDeleted()).isTrue();
-        assertThat(seance.getAvailableSeats()).isZero();
+        assertThat(seance.isActive()).isFalse();
+        assertThat(seance.getAvailableSeats()).isEqualTo(100);
+
         verify(seanceRepository).saveAll(movie.getSeances());
         verify(movieRepository).save(movie);
     }
+
 
     @Test
     @DisplayName("softDelete() - does nothing when movie id not found")
@@ -169,6 +175,20 @@ class MovieServiceTest {
     }
 
     @Test
+    @DisplayName("save() - rejects update when movie does not exist")
+    void save_ShouldRejectUpdateWhenMovieDoesNotExist() {
+        LocalDate releaseDate = LocalDate.of(2026, 6, 5);
+
+        when(movieRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> movieService.save(99L, null, "Film fantôme", "Description du film",
+                120, "Drame", null, null, null, releaseDate)).isInstanceOf(NoSuchElementException.class);
+
+        verify(movieRepository, never()).save(any(Movie.class));
+        verifyNoInteractions(cinemaRepository);
+    }
+
+    @Test
     @DisplayName("save() - links movie to cinemas when cinemaIds are provided")
     void save_ShouldLinkMovieToCinemasWhenCinemaIdsProvided() {
         Cinema cinema1 = new Cinema();
@@ -203,19 +223,49 @@ class MovieServiceTest {
     }
 
     @Test
-    @DisplayName("save() - ignores cinema ids when cinema does not exist")
-    void save_ShouldIgnoreCinemaIdsWhenCinemaDoesNotExist() {
+    @DisplayName("save() - rejects unknown cinema without modifying movie")
+    void save_ShouldRejectUnknownCinemaWithoutModifyingMovie() {
+        List<Long> requestedCinemaIds = List.of(99L);
+        cinema.getMovies().add(movie);
 
-        when(cinemaRepository.findById(1L)).thenReturn(Optional.empty());
-        when(movieRepository.save(any(Movie.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(movieRepository.findById(1L)).thenReturn(Optional.of(movie));
+        when(cinemaRepository.findById(99L)).thenReturn(Optional.empty());
 
-        Movie result = movieService.save(
-                null, 99L, "Interstellar", "desc", 150, "Sci-Fi",
-                "/img.jpg", "/trailer", List.of(1L), LocalDate.now());
+        assertThatThrownBy(() -> movieService.save(1L, null, "Film modifié", "Nouvelle description",
+                130, "Drame", "nouvelle-image.jpg", "nouveau-trailer.mp4", requestedCinemaIds,date
+        )).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("cinéma");
 
-        assertThat(result.getCinemas()).isEmpty();
+        assertThat(movie.getTitle()).isEqualTo("Movie Test");
+        assertThat(movie.getCinemas()).containsExactly(cinema);
+        assertThat(cinema.getMovies()).contains(movie);
 
-        verify(cinemaRepository).findById(1L);
+        verify(movieRepository, never()).save(any(Movie.class));
+    }
+
+    @Test
+    @DisplayName("save() - rejects deleted cinema without modifying movie")
+    void save_ShouldRejectDeletedCinemaWithoutModifyingMovie() {
+        Cinema deletedCinema = new Cinema();
+        deletedCinema.setId(99L);
+        deletedCinema.setDeleted(true);
+
+        List<Long> requestedCinemaIds = List.of(99L);
+
+        cinema.getMovies().add(movie);
+
+        when(movieRepository.findById(1L)).thenReturn(Optional.of(movie));
+        when(cinemaRepository.findById(99L)).thenReturn(Optional.of(deletedCinema));
+
+        assertThatThrownBy(() -> movieService.save(1L, null, "Film modifié", "Nouvelle description",
+                130, "Drame", "nouvelle-image.jpg", "nouveau-trailer.mp4", requestedCinemaIds, date
+        )).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("cinéma");
+
+        assertThat(movie.getTitle()).isEqualTo("Movie Test");
+        assertThat(movie.getCinemas()).containsExactly(cinema);
+        assertThat(cinema.getMovies()).contains(movie);
+        assertThat(deletedCinema.getMovies()).isEmpty();
+
+        verify(movieRepository, never()).save(any(Movie.class));
     }
 
     @Test
@@ -270,8 +320,82 @@ class MovieServiceTest {
         assertThat(result.getReleaseDate()).isEqualTo(LocalDate.of(2026, 6, 5));
         verify(movieRepository).save(any(Movie.class));
     }
-    //------------------tests for searchAdmin() ---------------------------
 
+
+    @Test
+    @DisplayName("save() - preserves deleted status when editing a soft-deleted movie")
+    void save_shouldPreserveDeletedStatusWhenUpdating() {
+        movie.setDeleted(true);
+
+        when(movieRepository.findById(1L)).thenReturn(Optional.of(movie));
+        when(movieRepository.save(any(Movie.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Movie result = movieService.save(1L, null, "Updated Movie", "Updated description",
+                120, "Drama", null, null, null, date);
+
+        assertThat(result.isDeleted()).isTrue();
+        assertThat(result.getTitle()).isEqualTo("Updated Movie");
+
+        verify(movieRepository).save(movie);
+    }
+
+
+    @Test
+    @DisplayName("save() - creates new movies as active")
+    void save_shouldCreateNewMovieAsActive() {
+        when(movieRepository.save(any(Movie.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Movie result = movieService.save(null, null, "New Movie", "Description",
+                110, "Drama", null, null, null, date);
+
+        assertThat(result.isDeleted()).isFalse();
+        assertThat(result.getTitle()).isEqualTo("New Movie");
+
+        verify(movieRepository).save(any(Movie.class));
+    }
+
+    @Test
+    @DisplayName("save() - refuses to remove a cinema association when the movie has screenings there")
+    void save_ShouldRefuseRemovingCinemaAssociationWithExistingSeances() {
+        Cinema otherCinema = new Cinema();
+        otherCinema.setId(2L);
+
+        when(movieRepository.findById(1L)).thenReturn(Optional.of(movie));
+        when(cinemaRepository.findById(2L)).thenReturn(Optional.of(otherCinema));
+        when(seanceRepository.existsByMovieIdAndCinemaId(1L, 1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> movieService.save(1L, null, "Modified title", "desc", 148, "Thriller",
+                "img.jpg", "trailer", List.of(2L), date))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Cinema Test");
+
+        assertThat(movie.getTitle()).isEqualTo("Movie Test");
+        assertThat(movie.getCinemas()).containsExactly(cinema);
+        verify(movieRepository, never()).save(any(Movie.class));
+    }
+
+    @Test
+    @DisplayName("save() - keeps the association with a soft-deleted cinema")
+    void save_ShouldKeepAssociationWithSoftDeletedCinema() {
+        cinema.setDeleted(true);
+        cinema.getMovies().add(movie);
+
+        Cinema activeCinema = new Cinema();
+        activeCinema.setId(2L);
+
+        when(movieRepository.findById(1L)).thenReturn(Optional.of(movie));
+        when(cinemaRepository.findById(2L)).thenReturn(Optional.of(activeCinema));
+        when(movieRepository.save(any(Movie.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Movie result = movieService.save(1L, null, "Movie Test", "desc", 148, "Thriller",
+                "img.jpg", "trailer", List.of(2L), date);
+
+        assertThat(result.getCinemas()).containsExactlyInAnyOrder(cinema, activeCinema);
+        assertThat(cinema.getMovies()).contains(movie);
+        verifyNoInteractions(seanceRepository);
+    }
+
+    //------------------tests for searchAdmin() ---------------------------
     @Test
     @DisplayName("searchAdmin() - returns paged movies sorted ascending")
     void searchAdmin_ShouldReturnPagedMoviesSortedAscending() {
@@ -366,4 +490,53 @@ class MovieServiceTest {
         assertThat(result).containsExactly(movie);
         verify(movieRepository).findMoviesWithUpcomingSeancesByCinemaId(1L, sort);
     }
+
+
+    @Test
+    @DisplayName("restore() - restores movie without reactivating screenings")
+    void restore_shouldRestoreMovieWithoutReactivatingSeances() {
+        movie.setDeleted(true);
+        seance.setActive(false);
+        seance.setAvailableSeats(75);
+
+        when(movieRepository.findById(1L))
+                .thenReturn(Optional.of(movie));
+
+        boolean restored = movieService.restore(1L);
+
+        assertThat(restored).isTrue();
+        assertThat(movie.isDeleted()).isFalse();
+        assertThat(seance.isActive()).isFalse();
+        assertThat(seance.getAvailableSeats()).isEqualTo(75);
+
+        verify(movieRepository).save(movie);
+        verifyNoInteractions(seanceRepository);
+    }
+
+    @Test
+    @DisplayName("restore() - is idempotent for active movies")
+    void restore_shouldDoNothingWhenMovieIsAlreadyActive() {
+        movie.setDeleted(false);
+        when(movieRepository.findById(1L)).thenReturn(Optional.of(movie));
+
+        boolean restored = movieService.restore(1L);
+
+        assertThat(restored).isFalse();
+        assertThat(movie.isDeleted()).isFalse();
+
+        verify(movieRepository, never()).save(any(Movie.class));
+        verifyNoInteractions(seanceRepository);
+    }
+
+    @Test
+    @DisplayName("restore() - rejects unknown movies")
+    void restore_shouldRejectUnknownMovie() {
+        when(movieRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> movieService.restore(99L)).isInstanceOf(NoSuchElementException.class);
+
+        verify(movieRepository, never()).save(any(Movie.class));
+        verifyNoInteractions(seanceRepository);
+    }
+
 }

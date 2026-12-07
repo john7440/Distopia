@@ -4,6 +4,7 @@ import fr.fms.Distopia.dao.CinemaRepository;
 import fr.fms.Distopia.dao.MovieRepository;
 
 import fr.fms.Distopia.dao.SeanceRepository;
+import fr.fms.Distopia.entities.Cinema;
 import fr.fms.Distopia.entities.Movie;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.PageRequest;
@@ -16,6 +17,8 @@ import org.springframework.data.domain.Page;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Service responsible for movie business operations.
@@ -69,9 +72,22 @@ public class MovieService {
      * along with its cinema associations
      * <p>
      * <strong>Association Handling:</strong>
-     * When updating, all previous movie/cinema relations
-     * are cleared before adding the new ones provided
-     * in {@code cinemaIds}
+     * only the differences are applied; associations with soft-deleted cinemas are kept;
+     * removing an association that still has screenings is refused
+     * <p>Soft-delete lifecycle:</p>
+     * <ul>
+     *     <li>New movies are active by default</li>
+     *     <li>Updating an active movie preserves its active status</li>
+     *     <li>Updating a soft-deleted movie preserves its deleted status</li>
+     *     <li>Restoring a deleted movie requires an explicit restoration operation</li>
+     * </ul>
+     *
+     * <p>Regular movie updates must never implicitly restore
+     * previously deleted movies.</p>
+     * <p>All requested cinema identifiers are validated before any movie field or cinema association is modified</p>
+     *
+     * <p>If an unknown cinema identifier is provided, the operation is rejected without modifying the movie.
+     * A null cinema list preserves existing associations,while an empty list clears them</p>
      *
      * @param id          the movie identifier, or null for creation
      * @param tmdbId      the TMDB movie identifier
@@ -84,15 +100,28 @@ public class MovieService {
      * @param cinemaIds   the list of associated cinema identifiers
      * @param releaseDate the movie release date
      * @return the saved movie entity
+     * @throws java.util.NoSuchElementException if the provided identifier does not match an existing movie
+     * @throws IllegalArgumentException if any requested cinema identifier does not match an existing cinema
+     * @throws IllegalStateException
      */
     @Transactional
-    public Movie save(Long id,Long tmdbId, String title, String description,
-                      int duration, String genre, String imageUrl, String trailerUrl,
-                      List<Long> cinemaIds, LocalDate releaseDate) {
+    public Movie save(Long id, Long tmdbId, String title, String description, int duration, String genre, String imageUrl,
+                      String trailerUrl, List<Long> cinemaIds, LocalDate releaseDate) {
 
-        Movie movie = (id != null)
-                ? movieRepository.findById(id).orElse(new Movie())
-                : new Movie();
+        Movie movie = (id != null) ? movieRepository.findById(id).orElseThrow() : new Movie();
+
+        List<Cinema> selectedCinemas = null;
+        List<Cinema> removedCinemas = List.of();
+
+        if (cinemaIds != null) {
+            selectedCinemas = cinemaIds.stream()
+                    .map(cinemaId -> {Cinema selectedCinema = cinemaRepository.findById(cinemaId).orElseThrow(() -> new IllegalArgumentException("Le cinéma sélectionné n'existe pas"));
+                        if (selectedCinema.isDeleted()) {
+                            throw new IllegalArgumentException("Le cinéma sélectionné est supprimé");
+                        }
+                        return selectedCinema;}).toList();
+                        removedCinemas = findRemovedCinemas(movie, selectedCinemas);
+        }
 
         movie.setTitle(title);
         movie.setDescription(description);
@@ -102,43 +131,78 @@ public class MovieService {
         movie.setTrailerUrl(trailerUrl);
         movie.setReleaseDate(releaseDate);
         movie.setTmdbId(tmdbId);
-        movie.setDeleted(false);
 
-        if (cinemaIds != null) {
-            movie.getCinemas().forEach(c -> c.getMovies().remove(movie));
-            movie.getCinemas().clear();
+        if (selectedCinemas != null) {
+            removedCinemas.forEach(cinema -> {
+                cinema.getMovies().remove(movie);
+                movie.getCinemas().remove(cinema);
+            });
 
-            cinemaIds.forEach(cinemaId ->
-                    cinemaRepository.findById(cinemaId).ifPresent(cinema -> {
-                        cinema.getMovies().add(movie);
-                        movie.getCinemas().add(cinema);
-                    })
-            );
+            selectedCinemas.forEach(cinema -> {
+                if (movie.getCinemas().add(cinema)) {
+                    cinema.getMovies().add(movie);
+                }
+            });
         }
         return movieRepository.save(movie);
     }
 
     //----------------suppression d'un film (il reste en bdd) + désactivation des séances liées -----------
     /**
-     * Performs a soft deletion of a movie and disables its associated seances<p>
-     * The movie is not physically removed from the database. Its {@code deleted}
-     * flag is set to {@code true}, all linked seances are marked as inactive and
-     * their available seats are set to {@code 0}. This prevents users from booking
-     * a seance linked to a movie that is no longer available.
+     * Soft-deletes a movie and deactivates its associated screenings
      *
-     * @param id the unique identifier of the movie to soft-delete
+     * <p>The movie remains in the database to preserve reservation history and referential integrity</p>
+     *
+     * <p>All associated screenings are marked as inactive, preventing new reservations.
+     * Their available seat counts remain unchanged to preserve existing capacity information</p>
+     *
+     * <p>The operation is transactional to ensure that the movie deletion flag and screening status changes are persisted
+     * atomically</p>
+     *
+     * @param id the identifier of the movie to soft-delete
      */
+    @Transactional
     public void softDelete(Long id) {
         movieRepository.findById(id).ifPresent(movie -> {
             movie.setDeleted(true);
-            movie.getSeances().forEach(seance -> {
-                seance.setActive(false);
-                seance.setAvailableSeats(0);
-            });
+
+            movie.getSeances().forEach(seance -> seance.setActive(false));
+
             seanceRepository.saveAll(movie.getSeances());
             movieRepository.save(movie);
         });
     }
+
+
+    /**
+     * Explicitly restores a previously soft-deleted movie
+     *
+     * <p>The movie is made visible again by clearing its deleted flag.
+     * Associated screenings are not modified or reactivated</p>
+     *
+     * <p>This preserves screening lifecycle decisions and prevents cancelled or archived screenings from becoming available
+     * automatically</p>
+     *
+     * <p>The operation is idempotent: restoring an already active movie does not trigger another database update</p>
+     *
+     * @param id the identifier of the movie to restore
+     * @return true if  the movie was restored, false if already active
+     * @throws java.util.NoSuchElementException if the movie does not exist
+     */
+    @Transactional
+    public boolean restore(Long id) {
+        Movie movie = movieRepository.findById(id).orElseThrow();
+
+        if (!movie.isDeleted()) {
+            return false;
+        }
+        movie.setDeleted(false);
+        movieRepository.save(movie);
+
+        return true;
+    }
+
+
 
     //-------------chercher tous les films actifs---------------
     /**
@@ -204,16 +268,47 @@ public class MovieService {
     }
 
     /**
-     * Returns active movies shown in a given cinema with at least one upcoming seance
-     * <p>
-     * Before searching, seance activity statuses are synchronized to avoid hiding
-     * future seances that may have been archived incorrectly
+     * Retrieves active movies with upcoming screenings for a specific cinema
+     *
+     * <p>Before searching, past screenings are archived
+     * through the screening activity synchronization</p>
+     *
+     * <p>Inactive future screenings remain inactive and are excluded from the results</p>
+     *
      * @param cinemaId the cinema identifier
      * @param sort the sorting configuration
-     * @return the list of active movies with upcoming seances for the selected cinema
+     * @return movies with upcoming active screenings
      */
     public List<Movie> getByCinemaWithUpcomingSeances(Long cinemaId, Sort sort) {
         seanceService.syncSeanceActivityStatus();
         return movieRepository.findMoviesWithUpcomingSeancesByCinemaId(cinemaId, sort);
+    }
+
+    /**
+     * Determines which existing cinema associations an update removes
+     *
+     * <p>Associations with soft-deleted cinemas are kept, because the administration form only lists active cinemas
+     * An association cannot be removed while the movie still has screenings in that cinema</p>
+     *
+     * @param movie the movie being updated
+     * @param selectedCinemas the cinemas requested by the administrator
+     * @return the cinemas whose association with the movie must be removed
+     * @throws IllegalStateException if a removed association still has screenings
+     */
+    private List<Cinema> findRemovedCinemas(Movie movie, List<Cinema> selectedCinemas) {
+        Set<Long> selectedIds = selectedCinemas.stream().map(Cinema::getId).collect(Collectors.toSet());
+
+        List<Cinema> removed = movie.getCinemas().stream()
+                .filter(cinema -> !cinema.isDeleted())
+                .filter(cinema -> !selectedIds.contains(cinema.getId()))
+                .toList();
+
+        for (Cinema cinema : removed) {
+            if (seanceRepository.existsByMovieIdAndCinemaId(movie.getId(), cinema.getId())) {
+                throw new IllegalStateException("Impossible de retirer le cinéma « " + cinema.getName()
+                        + " » : ce film y a déjà des séances");
+            }
+        }
+        return removed;
     }
 }

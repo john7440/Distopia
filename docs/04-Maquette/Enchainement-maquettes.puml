@@ -1,0 +1,69 @@
+@startuml
+!pragma layout smetana
+title Distopia - Enchaînement des maquettes
+' Chaque rectangle est un écran, chaque flèche l'action qui mène à l'écran suivant.
+' Le menu présent sur chaque page (Accueil, Films, Cinémas, Connexion, Mes réservations) n'est pas fléché pour garder le schéma lisible.
+
+top to bottom direction
+skinparam shadowing false
+skinparam roundCorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #555555
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #444444
+skinparam rectangle {
+  BorderColor #888888
+  FontSize 13
+}
+skinparam package {
+  BorderColor #BBBBBB
+  FontColor #555555
+  FontStyle bold
+}
+
+package "Visiteur" #F3F7FC {
+  rectangle "**Accueil**\n/index" as Accueil #FFFFFF
+  rectangle "**Cinémas**\n/cinemas" as Cinemas #FFFFFF
+  rectangle "**Films**\n/movies" as Films #FFFFFF
+  rectangle "**Fiche film**\n/movie?id=" as Fiche #DCEBFA
+  rectangle "**Inscription**\nfenêtre modale" as Inscription #FFFFFF
+  rectangle "**Connexion**\nfenêtre modale" as Connexion #FFFFFF
+}
+
+package "Utilisateur connecté" #F3FAF2 {
+  rectangle "**Ajout de places**\nconfirmation demandée" as Ajout #FFFFFF
+  rectangle "**Mes réservations**\n/my-reservations" as MesResa #FFFFFF
+}
+
+package "Administrateur (rôle ADMIN)" #FCF6EC {
+  rectangle "**Villes**\n/admin/towns" as AVilles #FFFFFF
+  rectangle "**Cinémas**\n/admin/cinemas" as ACinemas #FFFFFF
+  rectangle "**Films**\n/admin/movies" as AFilms #FFFFFF
+  rectangle "**Séances**\n/admin/seances" as ASeances #FFFFFF
+  rectangle "**Import TMDB**\n/admin/import-movies" as AImport #FFFFFF
+}
+
+' Parcours visiteur : trouver un film
+Accueil -right-> Cinemas : Nos cinémas
+Cinemas -down-> Films : Voir les films
+Accueil -down-> Films : Voir tous les films
+Films -down-> Fiche : clic sur un film
+Accueil -down-> Fiche : clic sur une affiche
+
+' Connexion
+Fiche -right-> Connexion : réserver\n(non connecté)
+Inscription -down-> Connexion : compte créé
+
+' Réservation
+Fiche -down-> MesResa : Réserver
+Fiche -down-> Ajout : séance déjà réservée
+Ajout -right-> MesResa : Confirmer
+
+' Administration : barre de navigation commune
+MesResa -[hidden]down-> AVilles
+AVilles -right- ACinemas
+ACinemas -right- AFilms
+AFilms -right- ASeances
+ASeances -right- AImport
+
+@enduml

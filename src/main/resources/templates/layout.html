@@ -5,24 +5,38 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description"
+          content="Distopia : consultez les films à l'affiche, trouvez votre cinéma et réservez vos séances en ligne">
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <title>Distopia</title>
+    <script th:src="@{/js/theme.js}"></script>
     <link rel="stylesheet" th:href="@{/css/home.css}">
     <link rel="stylesheet" href="../static/css/bootstrap.min.css"
           th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/layout.css}">
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 </head>
 <body class="d-flex flex-column min-vh-100">
 
+<a class="skip-link" href="#main">Aller au contenu</a>
+
 <!-- navbar -->
-<nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm sticky-top">
+<nav class="navbar navbar-expand-lg bg-surface border-bottom shadow-sm sticky-top" aria-label="Navigation principale">
     <div class="container">
         <a class="navbar-brand fw-bold fs-3" th:href="@{/index}">
             <i class="bi bi-camera-reels"></i> Distopia
         </a>
-        <ul class="navbar-nav me-auto">
+        <button class="navbar-toggler" type="button"
+                data-bs-toggle="collapse" data-bs-target="#mainNavbar"
+                aria-controls="mainNavbar" aria-expanded="false"
+                aria-label="Afficher ou masquer le menu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNavbar">
+            <ul class="navbar-nav flex-row flex-wrap justify-content-around justify-content-lg-start me-auto">
             <li class="nav-item">
                 <a class="nav-link" th:href="@{/index}">
                     <i class="bi bi-house"></i> Accueil
@@ -40,12 +54,18 @@
             </li>
         </ul>
 
-        <div class="d-flex gap-2 align-items-center">
+            <div class="d-flex gap-2 align-items-center mt-3 mt-lg-0">
+
+                <!--thème clair / sombre-->
+                <button id="themeToggle" type="button" class="btn btn-outline-dark"
+                        aria-label="Changer de thème">
+                    <i class="bi bi-moon-stars" aria-hidden="true"></i>
+                </button>
 
             <!--utilisateur connecté-->
-            <div sec:authorize="isAuthenticated()" class="dropdown">
-                <button class="btn btn-dark btn-sm dropdown-toggle"
-                        type="button" data-bs-toggle="dropdown">
+                <div sec:authorize="isAuthenticated()" class="dropdown flex-fill flex-lg-grow-0">
+                    <button class="btn btn-outline-dark dropdown-toggle w-100"
+                            type="button" data-bs-toggle="dropdown">
                     <i class="bi bi-person-circle"></i>
                     <span sec:authentication="name"></span>
                 </button>
@@ -103,106 +123,98 @@
             </div>
 
             <!--visiteur -->
-            <div sec:authorize="!isAuthenticated()" class="d-flex gap-2">
-                <button class="btn btn-dark btn-sm"
-                        data-bs-toggle="modal" data-bs-target="#loginModal">
-                    <i class="bi bi-box-arrow-in-right"></i> Connexion
-                </button>
-                <button class="btn btn-outline-dark btn-sm"
-                        data-bs-toggle="modal" data-bs-target="#registerModal">
-                    <i class="bi bi-person-plus"></i> S'inscrire
-                </button>
-            </div>
+                <div sec:authorize="!isAuthenticated()" class="d-flex gap-2 flex-fill flex-lg-grow-0">
+                    <button class="btn btn-outline-dark flex-fill flex-lg-grow-0"
+                            data-bs-toggle="modal" data-bs-target="#loginModal">
+                        <i class="bi bi-box-arrow-in-right"></i> Connexion
+                    </button>
+                    <button class="btn btn-primary flex-fill flex-lg-grow-0"
+                            data-bs-toggle="modal" data-bs-target="#registerModal">
+                        <i class="bi bi-person-plus"></i> S'inscrire
+                    </button>
+                </div>
 
+        </div>
         </div>
     </div>
 </nav>
 
 <!-- le contenu -->
-<main class="flex-grow-1">
+<main id="main" class="flex-grow-1" tabindex="-1">
     <section layout:fragment="content"></section>
 </main>
 
 <!-- footer-->
-<footer class="bg-dark text-white pt-5 pb-3 mt-auto border-top border-secondary">
+<footer class="bg-surface text-body pt-5 pb-3 mt-auto border-top" data-bs-theme="dark">
     <div class="container">
         <div class="row">
 
             <div class="col-lg-3 col-md-6 mb-4">
-                <h5 class="fw-bold text-uppercase text-primary mb-3"><i class="bi bi-camera-reels"></i> Distopia</h5>
-                <p class="text-secondary small">La référence du cinéma en France</p>
+                <h2 class="h5 fw-bold text-uppercase text-primary mb-3">
+                    <i class="bi bi-camera-reels" aria-hidden="true"></i> Distopia
+                </h2>
+                <p class="text-body-secondary small">La référence du cinéma en France</p>
                 <div class="d-flex gap-3 mt-3">
-                    <a href="#" class="text-white"><i class="bi bi-facebook"></i></a>
-                    <a href="#" class="text-white"><i class="bi bi-twitter"></i></a>
-                    <a href="#" class="text-white"><i class="bi bi-instagram"></i></a>
+                    <a href="#" class="text-body" aria-label="Facebook"><i class="bi bi-facebook" aria-hidden="true"></i></a>
+                    <a href="#" class="text-body" aria-label="Twitter"><i class="bi bi-twitter" aria-hidden="true"></i></a>
+                    <a href="#" class="text-body" aria-label="Instagram"><i class="bi bi-instagram" aria-hidden="true"></i></a>
                 </div>
             </div>
 
             <div class="col-lg-3 col-md-6 mb-4">
-                <h5 class="fw-bold text-uppercase mb-3">Navigation</h5>
+                <h2 class="h5 fw-bold text-uppercase mb-3">Navigation</h2>
                 <ul class="list-unstyled">
                     <li class="mb-2">
-                        <a th:href="@{/index}"
-                           class="text-secondary text-decoration-none">Accueil</a>
+                        <a th:href="@{/index}" class="text-body-secondary text-decoration-none">Accueil</a>
                     </li>
                     <li class="mb-2">
-                        <a th:href="@{/cinemas}"
-                           class="text-secondary text-decoration-none">Cinémas</a>
+                        <a th:href="@{/cinemas}" class="text-body-secondary text-decoration-none">Cinémas</a>
                     </li>
                     <li class="mb-2">
-                        <a th:href="@{/movies}"
-                           class="text-secondary text-decoration-none">Films</a>
+                        <a th:href="@{/movies}" class="text-body-secondary text-decoration-none">Films</a>
                     </li>
                 </ul>
             </div>
 
             <div class="col-lg-3 col-md-6 mb-4">
-                <h5 class="fw-bold text-uppercase mb-3">Infos légales</h5>
+                <h2 class="h5 fw-bold text-uppercase mb-3">Infos légales</h2>
                 <ul class="list-unstyled">
                     <li class="mb-2">
-                        <a href="#" class="text-secondary text-decoration-none">
-                            Conditions Générales
-                        </a>
+                        <a th:href="@{/mentions-legales}" class="text-body-secondary text-decoration-none">Mentions légales et crédits</a>
                     </li>
                     <li class="mb-2">
-                        <a href="#" class="text-secondary text-decoration-none">
-                            Politique de confidentialité
-                        </a>
-                    </li>
-                    <li class="mb-2">
-                        <a href="#" class="text-secondary text-decoration-none">
-                            Mentions légales
-                        </a>
+                        <a th:href="@{/confidentialite}" class="text-body-secondary text-decoration-none">Politique de confidentialité</a>
                     </li>
                 </ul>
             </div>
 
             <div class="col-lg-3 col-md-6 mb-4">
-                <h5 class="fw-bold text-uppercase mb-3">Newsletter</h5>
-                <p class="text-secondary small">
+                <h2 class="h5 fw-bold text-uppercase mb-3">Newsletter</h2>
+                <p class="text-body-secondary small">
                     Abonnez-vous pour recevoir nos nouveautés !
                 </p>
                 <div class="input-group mb-3">
-                    <label for="sendingEmail" class="visually-hidden">Envoyer votre email</label>
+                    <label for="sendingEmail" class="visually-hidden">Votre adresse email</label>
                     <input id="sendingEmail" type="email" class="form-control"
-                           placeholder="Votre email...">
-                    <button class="btn btn-primary" type="button">
-                        <i class="bi bi-send"></i>
+                           placeholder="Votre email..." autocomplete="email">
+                    <button class="btn btn-primary" type="button" aria-label="S'abonner à la newsletter">
+                        <i class="bi bi-send" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
 
         </div>
 
-        <hr class="border-secondary my-4">
+        <hr class="my-4">
 
-        <p class="small text-secondary text-center mb-0">
-            &copy; 2026 <strong>Distopia</strong> - Designed by <a href="https://github.com/john7440" class="text-primary text-decoration-none">Jonathan Maier</a>
+        <p class="small text-body-secondary text-center mb-0">
+            &copy; 2026 <strong class="text-body">Distopia</strong> - Designed by
+            <a href="https://github.com/john7440"
+               class="text-primary text-decoration-underline">Jonathan Maier</a>
         </p>
 
     </div>
 </footer>
-
 <!---------------------------------------MODAL LOGIN ---------------------------------->
 <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -219,6 +231,11 @@
                      class="alert alert-danger d-flex align-items-center gap-2 py-2">
                     <i class="bi bi-exclamation-triangle"></i>
                     <span>Identifiants incorrects</span>
+                </div>
+                <div th:if="${param.loginBlocked}"
+                     class="alert alert-warning d-flex align-items-center gap-2 py-2">
+                    <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                    <span>Trop de tentatives de connexion. Réessayez dans 15 minutes.</span>
                 </div>
 
                 <form th:action="@{/login}" method="post">
@@ -240,8 +257,8 @@
                         </div>
                     </div>
                     <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-success w-50">Se connecter</button>
-                        <button type="button" class="btn btn-danger w-50"
+                        <button type="submit" class="btn btn-primary w-50">Se connecter</button>
+                        <button type="button" class="btn btn-outline-secondary w-50"
                                 data-bs-dismiss="modal">Annuler</button>
                     </div>
                 </form>
@@ -330,7 +347,7 @@
                             S'inscrire
                         </button>
                         <button type="button"
-                                class="btn btn-danger w-50"
+                                class="btn btn-outline-secondary w-50"
                                 data-bs-dismiss="modal">
                             Annuler
                         </button>
@@ -354,45 +371,43 @@
 <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 9999">
 
     <!-- login error -->
-    <div id="toastLoginError" class="toast align-items-center text-bg-danger border-0" role="alert">
+    <div id="toastLoginError" class="toast align-items-center text-bg-danger border-0"
+         role="alert" aria-live="assertive" aria-atomic="true">
         <div class="d-flex">
             <div class="toast-body">
-                <i class="bi bi-exclamation-triangle me-2"></i>
+                <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
                 Identifiants incorrects
             </div>
             <button type="button" class="btn-close btn-close-white me-2 m-auto"
-                    data-bs-dismiss="toast"></button>
+                    data-bs-dismiss="toast" aria-label="Fermer"></button>
         </div>
     </div>
 
     <!-- register error -->
     <div id="toastRegisterError"
          class="toast align-items-center text-bg-danger border-0"
-         role="alert"
+         role="alert" aria-live="assertive" aria-atomic="true"
          th:if="${error}">
         <div class="d-flex">
             <div class="toast-body">
-                <i class="bi bi-exclamation-triangle me-2"></i>
-                <span th:text="${error}">
-                Erreur lors de l'inscription
-            </span>
+                <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
+                <span th:text="${error}">Erreur lors de l'inscription</span>
             </div>
-            <button type="button"
-                    class="btn-close btn-close-white me-2 m-auto"
-                    data-bs-dismiss="toast">
-            </button>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto"
+                    data-bs-dismiss="toast" aria-label="Fermer"></button>
         </div>
     </div>
 
     <!-- register success -->
-    <div id="toastRegistered" class="toast align-items-center text-bg-success border-0" role="alert">
+    <div id="toastRegistered" class="toast align-items-center text-bg-success border-0"
+         role="alert" aria-live="assertive" aria-atomic="true">
         <div class="d-flex">
             <div class="toast-body">
-                <i class="bi bi-check-circle me-2"></i>
+                <i class="bi bi-check-circle me-2" aria-hidden="true"></i>
                 Compte créé ! Vous pouvez vous connecter
             </div>
             <button type="button" class="btn-close btn-close-white me-2 m-auto"
-                    data-bs-dismiss="toast"></button>
+                    data-bs-dismiss="toast" aria-label="Fermer"></button>
         </div>
     </div>
 

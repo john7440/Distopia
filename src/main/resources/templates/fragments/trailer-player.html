@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+    Bande-annonce à la demande : la page ne contacte pas YouTube au chargement (ni cookie, ni script tiers)
+-->
+<section th:fragment="trailer(title, videoUrl, backdrop)"
+         th:if="${not #strings.isEmpty(#strings.trim(videoUrl))}"
+         th:with="embedUrl=${#strings.replace(videoUrl, 'www.youtube.com', 'www.youtube-nocookie.com')},
+                  watchUrl=${#strings.replace(videoUrl, '/embed/', '/watch?v=')}"
+         class="trailer-stage mb-4 mb-lg-5" aria-label="Bande-annonce">
+
+    <div class="ratio ratio-16x9 trailer-player">
+        <div class="trailer-facade">
+            <img th:if="${backdrop != null}" th:src="${backdrop}" alt="" class="trailer-facade-img">
+
+            <button type="button" class="trailer-play" hidden aria-describedby="trailerNotice"
+                    th:attr="data-trailer-src=${embedUrl},data-trailer-title=${'Bande-annonce de ' + title}">
+                <span class="trailer-play-icon"><i class="bi bi-play-fill" aria-hidden="true"></i></span>
+                Lire la bande-annonce
+            </button>
+        </div>
+    </div>
+
+    <p class="trailer-notice">
+        <span id="trailerNotice">Vidéo hébergée par YouTube : en la lançant, vous acceptez que YouTube (Google) dépose des cookies</span>
+        <a th:href="${watchUrl}" target="_blank" rel="noopener">Voir sur YouTube<span class="visually-hidden"> (nouvel onglet)</span></a>
+        <span aria-hidden="true">·</span>
+        <a href="https://policies.google.com/privacy?hl=fr" target="_blank" rel="noopener">Confidentialité Google<span class="visually-hidden"> (nouvel onglet)</span></a>
+    </p>
+
+    <script th:src="@{/js/trailer-facade.js}"></script>
+</section>
+
+</body>
+</html>

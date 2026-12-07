@@ -1,8 +1,13 @@
+/* image panoramique du bandeau : les fauteuils sont à droite, la gauche reste sombre pour le texte */
+.page-hero--cinemas {
+    --page-hero-image: url("../images/heroes/cinemas.jpg");
+}
+
 .cinema-card {
     border-radius: 1.5rem;
     overflow: hidden;
     transition: all .3s ease;
-    background: #fff;
+    background: var(--dp-surface);
 }
 
 .cinema-card:hover {
@@ -53,7 +58,7 @@
 }
 
 .cinema-info-box {
-    background: #f8f9fa;
+    background: var(--bs-secondary-bg);
     border-radius: 1rem;
     padding: 1rem;
 }
@@ -62,12 +67,27 @@
     width: 42px;
     height: 42px;
     border-radius: 12px;
-    background: #212529;
-    color: white;
+    background: var(--bs-emphasis-color);
+    color: var(--bs-body-bg);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+}
+
+.cinema-actions {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+.cinema-links {
+    display: flex;
+    gap: .5rem;
+}
+
+.cinema-links .btn {
+    flex: 1 1 0;
 }
 
 .cinema-card .btn {

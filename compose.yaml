@@ -1,0 +1,79 @@
+
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+
+    environment:
+      MARIADB_DATABASE: distopia2
+      MARIADB_USER: distopia
+      MARIADB_PASSWORD: ${DISTOPIA_DB_PASSWORD:?Database password required}
+      MARIADB_ROOT_PASSWORD: ${DISTOPIA_DB_ROOT_PASSWORD:?Root password required}
+
+    ports:
+      - "127.0.0.1:3308:3306"
+
+    volumes:
+      - mariadb-data:/var/lib/mysql
+      - ./docs/08-Data-Model/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # MongoDB : journal des imports
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: distopia
+      MONGO_INITDB_ROOT_PASSWORD: ${DISTOPIA_MONGO_PASSWORD:?MongoDB password required}
+
+    ports:
+      - "127.0.0.1:27018:27017"
+
+    volumes:
+      - mongo-data:/data/db
+
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # application conteneurisée : docker compose up -d --build lance la base et le site
+  app:
+    build: .
+    restart: unless-stopped
+
+    depends_on:
+      db:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+
+    environment:
+      DB_URL: jdbc:mariadb://db:3306/distopia2
+      DB_USER: distopia
+      DB_PASS: ${DISTOPIA_DB_PASSWORD:?Database password required}
+      MONGO_HOST: mongo
+      MONGO_PORT: "27017"
+      MONGO_USER: distopia
+      MONGO_PASS: ${DISTOPIA_MONGO_PASSWORD:?MongoDB password required}
+      TMDB_API_TOKEN: ${TMDB_API_TOKEN:-}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SPRING_THYMELEAF_CACHE: "true"
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  mariadb-data:
+  mongo-data:

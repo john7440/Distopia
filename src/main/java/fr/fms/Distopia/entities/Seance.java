@@ -8,6 +8,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.math.BigDecimal;
 
 /**
  * Represents a Seance (screening) entity in the application
@@ -19,8 +20,16 @@ import java.util.List;
  * <strong>Note on Lombok:</strong> This class uses Lombok annotations
  * ({@code @Getter},{@code @Setter}, {@code @AllArgsConstructor}, {@code @NoArgsConstructor})
  * to automatically generate getters, setters, and constructors
+ * Database integrity rule:
+ * A movie cannot have multiple screenings at the exact same
+ * date and time in the same cinema
+ *
+ * <p>The unique database constraint protects screening generation
+ * against duplicate insertions, including concurrent requests</p>
  */
 @Entity
+@Table(name = "seance", uniqueConstraints =
+@UniqueConstraint(name = "uk_seance_movie_cinema_datetime", columnNames = {"movie_id", "cinema_id", "date_time"}))
 @Getter
 @Setter
 @AllArgsConstructor @NoArgsConstructor
@@ -36,8 +45,10 @@ public class Seance implements Serializable {
     @Max(value = 500, message = "Le nombre de places disponibles ne peut pas dépasser 500")
     private int availableSeats;
 
+    @NotNull(message = "Le prix est obligatoire")
     @DecimalMin(value = "0.0", inclusive = false, message = "Le prix doit être supérieur à 0")
-    private double price;
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal price;
 
     @Column(nullable = false)
     private boolean active = true;

@@ -1,3 +1,32 @@
+/* image panoramique du bandeau : l'écran est à droite, la gauche reste sombre pour le texte */
+.page-hero--movies {
+    --page-hero-image: url("../images/heroes/movies.jpg");
+}
+
+/* boutons de tri : jamais sur deux lignes ; sur mobile, ils se partagent toute la largeur */
+.movie-sort-options .btn {
+    white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+    .movie-sort-options {
+        display: flex;
+        width: 100%;
+    }
+
+    .movie-sort-options .btn {
+        flex: 1 1 0;
+        padding-inline: .5rem;
+    }
+}
+
+/* très petits écrans : on retire les icônes de tri pour garder les trois libellés lisibles */
+@media (max-width: 374.98px) {
+    .movie-sort-options .btn > .bi:first-child {
+        display: none;
+    }
+}
+
 .movie-card {
      cursor: pointer;
      transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -9,4 +38,11 @@
 .movie-card:active {
     transform: translateY(-2px);
     box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12) !important;
+}
+
+/* cadre des affiches : format 2:3 */
+.poster-frame {
+    aspect-ratio: 2 / 3;
+    width: 100%;
+    object-fit: cover;
 }

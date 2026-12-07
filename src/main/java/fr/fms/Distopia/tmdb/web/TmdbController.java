@@ -1,6 +1,8 @@
 package fr.fms.Distopia.tmdb.web;
 
+import fr.fms.Distopia.entities.ImportType;
 import fr.fms.Distopia.entities.Movie;
+import fr.fms.Distopia.service.ImportLogService;
 import fr.fms.Distopia.service.MovieService;
 import fr.fms.Distopia.service.SeanceGeneratorService;
 import fr.fms.Distopia.tmdb.TmdbClient;
@@ -17,7 +19,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /**
  * Controller responsible for TMDB movie import and TMDB-related
@@ -36,11 +41,14 @@ public class TmdbController {
     private final TmdbClient tmdbClient;
     private final MovieService movieService;
     private final SeanceGeneratorService seanceGeneratorService;
+    private final ImportLogService importLogService;
 
-    public TmdbController(TmdbClient tmdbClient, MovieService movieService, SeanceGeneratorService seanceGeneratorService) {
+    public TmdbController(TmdbClient tmdbClient, MovieService movieService, SeanceGeneratorService seanceGeneratorService,
+                          ImportLogService importLogService) {
         this.tmdbClient = tmdbClient;
         this.movieService = movieService;
         this.seanceGeneratorService = seanceGeneratorService;
+        this.importLogService = importLogService;
     }
 
     private static final Logger logger = LoggerFactory.getLogger(TmdbController.class);
@@ -63,6 +71,7 @@ public class TmdbController {
             model.addAttribute("query", query);
         }
         model.addAttribute("imgBase", TmdbClient.IMG_BASE);
+        model.addAttribute("importHistory", importLogService.getLatest());
         return "admin-import-movies";
     }
 
@@ -80,8 +89,13 @@ public class TmdbController {
      *     <li>trailer URL</li>
      *     <li>release date</li>
      * </ul><p>
-     * If the movie cannot be retrieved from TMDB,
-     * an error flash message is added
+     * <p>Before contacting TMDB, the controller checks whether the movie already exists locally</p>
+     *
+     * <p>Existing active movies cannot be imported again.
+     * Soft-deleted movies must be explicitly restored by an administrator</p>
+     *
+     * <p>Rejected imports do not modify existing movies,
+     * contact TMDB or generate additional screenings.</p>
      * @param tmdbId the TMDB movie identifier
      * @param query the optional TMDB search keyword
      * @param ra the Spring {@link RedirectAttributes} used for flash messages
@@ -90,6 +104,19 @@ public class TmdbController {
     @PostMapping("/admin/import-movie")
     public String importMovie(@RequestParam Long tmdbId,@RequestParam(required = false)String query, RedirectAttributes ra) {
         logger.info("Starting TMDB movie import for id {}", tmdbId);
+
+        Optional<Movie> existingMovie = movieService.findByTmdbId(tmdbId);
+
+        if (existingMovie.isPresent()) {
+            if (existingMovie.get().isDeleted()) {
+                ra.addFlashAttribute("error", "Ce film a été supprimé et doit être restauré explicitement");
+            } else {
+                ra.addFlashAttribute("warning", "Ce film est déjà importé");
+            }
+
+            return redirectToImportMovies(query);
+        }
+
         TmdbMovieDto detail = tmdbClient.getDetail(tmdbId);
         if (detail == null) {
             logger.warn("TMDB movie not found for id {}", tmdbId);
@@ -120,11 +147,24 @@ public class TmdbController {
         ra.addFlashAttribute("message", String.format(
                 "\"%s\" importé ! %d séances générées dans %d cinémas.",
                 title, result.seancesCreated(),
-                result.seancesCreated() / (7 * 3)
+                result.seancesCreated() / (SeanceGeneratorService.GENERATION_DAYS * SeanceGeneratorService.SLOTS_PER_DAY)
         ));
 
+        // sans cinéma en base, aucune séance n'est générée : on le signale au lieu de l'ignorer
+        if (result.hasErrors()) {
+            ra.addFlashAttribute("warning", "Avertissements: " + String.join(" | ", result.errors()));
+        }
+
+        // journal des imports (MongoDB) : chaque type d'import garde ses propres informations
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("tmdbId", tmdbId);
+        details.put("title", title);
+        details.put("seancesCreated", result.seancesCreated());
+        importLogService.record(ImportType.TMDB_MOVIE, "\"" + title + "\" importé", details, result.errors());
+
+        // le titre vient de l'API TMDB : on retire les retours à la ligne pour ne pas falsifier les logs
         logger.info("Movie '{}' imported from TMDB id {} with {} generated seances",
-                title, tmdbId, result.seancesCreated());
+                title.replaceAll("[\r\n]", "_"), tmdbId, result.seancesCreated());
 
         return redirectToImportMovies(query);
     }
@@ -144,8 +184,20 @@ public class TmdbController {
     public String generateNowPlaying(RedirectAttributes ra) {
         SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
 
-        String message = String.format("%d films importés et %d séances générées sur 7 jours", result.moviesImported(), result.seancesCreated());
+        String message = String.format("%d films importés et %d séances générées sur %d jours", result.moviesImported(), result.seancesCreated(),
+                SeanceGeneratorService.GENERATION_DAYS);
+        if (result.trailersUpdated() == 1) {
+            message += ", 1 bande-annonce mise à jour";
+        } else if (result.trailersUpdated() > 1) {
+            message += String.format(", %d bandes-annonces mises à jour", result.trailersUpdated());
+        }
         ra.addFlashAttribute("message", message);
+
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("moviesImported", result.moviesImported());
+        details.put("seancesCreated", result.seancesCreated());
+        details.put("trailersUpdated", result.trailersUpdated());
+        importLogService.record(ImportType.TMDB_NOW_PLAYING, message, details, result.errors());
 
         if (result.hasErrors()){
             String errors = String.join(" | ", result.errors());

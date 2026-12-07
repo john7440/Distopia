@@ -14,12 +14,19 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.web.client.RestClientException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 
 @ExtendWith(MockitoExtension.class)
@@ -107,19 +114,19 @@ class SeanceGeneratorServiceTest {
     @Test
     @DisplayName("importAndGenerate() - imports new movies from TMDB")
     void importAndGenerate_ShouldImportNewMoviesFromTmdb() {
-    when(cinemaService.getAll()).thenReturn(List.of(cinema));
-    when(tmdbClient.getNowPlaying()).thenReturn(List.of(tmdbMovieDto));
-    when(tmdbClient.getDetail(1L)).thenReturn(tmdbDetail);
-    when(tmdbClient.getTrailerUrl(1L)).thenReturn("https://youtube.com/emded/test");
-    when(movieService.getAllActive()).thenReturn(List.of());
-    when(movieService.save(any(), any(),any(), any(), anyInt(), any(), any(), any(), any(), any()))
+        when(cinemaService.getAll()).thenReturn(List.of(cinema));
+        when(tmdbClient.getNowPlaying()).thenReturn(List.of(tmdbMovieDto));
+        when(tmdbClient.getDetail(1L)).thenReturn(tmdbDetail);
+        when(tmdbClient.getTrailerUrl(1L)).thenReturn("https://youtube.com/emded/test");
+        when(movieService.getAllActive()).thenReturn(List.of());
+        when(movieService.save(any(), any(),any(), any(), anyInt(), any(), any(), any(), any(), any()))
                 .thenReturn(movie);
 
-    SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
 
-    assertThat(result.moviesImported()).isEqualTo(1);
-    verify(movieService, atLeastOnce()).save(isNull(), any(),eq("Inception"), anyString(), eq(148),
-            eq("Sci-Fi"), contains("/inception.jpg"), anyString(), any(), any());
+        assertThat(result.moviesImported()).isEqualTo(1);
+        verify(movieService, atLeastOnce()).save(isNull(), any(),eq("Inception"), anyString(), eq(148),
+                eq("Sci-Fi"), contains("/inception.jpg"), anyString(), any(), any());
     }
 
     @Test
@@ -158,7 +165,9 @@ class SeanceGeneratorServiceTest {
         when(movieService.getAllActive()).thenReturn(List.of(movie));
         when(movieService.save(any(), any(),any(), any(), anyInt(), any(),any(), any(), any(), any()))
                 .thenReturn(movie);
-        when(seanceService.getByMovieAndCinema(1L, 1L)).thenReturn(List.of());
+        when(seanceService.getExistingForGeneration(eq(1L), eq(1L), any(LocalDateTime.class),
+                any(LocalDateTime.class))).thenReturn(List.of());
+
 
         SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
 
@@ -166,17 +175,105 @@ class SeanceGeneratorServiceTest {
         assertThat(result.hasErrors()).isFalse();
     }
 
+    //-------------------tests for the trailer refresh of importAndGenerate()------------------
+    private static final String FRENCH_TRAILER = "https://www.youtube.com/embed/fr123";
+
+    /**
+     * Prepares a run of importAndGenerate() where the TMDB movie "Inception" already exists locally
+     * (linked to the only cinema), so that nothing is imported and only the trailer refresh is observable
+     *
+     * @param trailerUrl the trailer currently stored for the existing movie
+     */
+    private void prepareRunWithExistingMovie(String trailerUrl) {
+        movie.setTmdbId(1L);
+        movie.setTrailerUrl(trailerUrl);
+        movie.setCinemas(Set.of(cinema));
+
+        when(cinemaService.getAll()).thenReturn(List.of(cinema));
+        when(tmdbClient.getNowPlaying()).thenReturn(List.of(tmdbMovieDto));
+        when(movieService.getAllActive()).thenReturn(List.of(movie));
+        when(movieService.findByTmdbId(1L)).thenReturn(Optional.of(movie));
+        when(seanceService.getExistingForGeneration(eq(1L), eq(1L), any(LocalDateTime.class),
+                any(LocalDateTime.class))).thenReturn(List.of());
+    }
+
+    @Test
+    @DisplayName("importAndGenerate() - updates the trailer of an existing movie when tmdb returns a different one")
+    void importAndGenerate_ShouldUpdateTrailerOfExistingMovieWhenTmdbReturnsDifferentOne() {
+        prepareRunWithExistingMovie("https://www.youtube.com/embed/en456");
+        when(tmdbClient.getTrailerUrl(1L)).thenReturn(FRENCH_TRAILER);
+
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
+
+        assertThat(result.trailersUpdated()).isEqualTo(1);
+        assertThat(result.moviesImported()).isZero();
+        verify(movieService).save(eq(1L), eq(1L), eq("Inception"), any(), anyInt(), any(), any(),
+                eq(FRENCH_TRAILER), isNull(), any());
+    }
+
+    @Test
+    @DisplayName("importAndGenerate() - does not save the movie when its trailer is already up to date")
+    void importAndGenerate_ShouldNotSaveMovieWhenTrailerIsAlreadyUpToDate() {
+        prepareRunWithExistingMovie(FRENCH_TRAILER);
+        when(tmdbClient.getTrailerUrl(1L)).thenReturn(FRENCH_TRAILER);
+
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
+
+        assertThat(result.trailersUpdated()).isZero();
+        verify(movieService, never()).save(any(), any(), any(), any(), anyInt(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("importAndGenerate() - keeps the current trailer when tmdb has no trailer")
+    void importAndGenerate_ShouldKeepCurrentTrailerWhenTmdbHasNoTrailer() {
+        prepareRunWithExistingMovie("https://www.youtube.com/embed/custom");
+        when(tmdbClient.getTrailerUrl(1L)).thenReturn(null);
+
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
+
+        assertThat(result.trailersUpdated()).isZero();
+        verify(movieService, never()).save(any(), any(), any(), any(), anyInt(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("importAndGenerate() - keeps going without error when tmdb cannot be reached for a trailer")
+    void importAndGenerate_ShouldKeepGoingWhenTmdbCannotBeReachedForTrailer() {
+        prepareRunWithExistingMovie("https://www.youtube.com/embed/en456");
+        when(tmdbClient.getTrailerUrl(1L)).thenThrow(new RestClientException("timeout"));
+
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
+
+        assertThat(result.trailersUpdated()).isZero();
+        assertThat(result.errors()).isEmpty();
+        assertThat(result.seancesCreated()).isEqualTo(21);
+        verify(movieService, never()).save(any(), any(), any(), any(), anyInt(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("importAndGenerate() - does not refresh the trailer of a movie that is not linked to tmdb")
+    void importAndGenerate_ShouldNotRefreshTrailerOfMovieNotLinkedToTmdb() {
+        prepareRunWithExistingMovie("https://www.youtube.com/embed/custom");
+        movie.setTmdbId(null);
+
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
+
+        assertThat(result.trailersUpdated()).isZero();
+        verify(tmdbClient, never()).getTrailerUrl(any());
+    }
+
     //-------------------tests for generateSeancesForMovieAndCinema()------------------
     @Test
     @DisplayName("generateSeancesForMovieAndCinema() - creates 21 seances when none exist (7 days x 3 slots)")
     void generateSeancesForMovieAndCinema_ShouldCreate21SeancesWhenNoneExist() {
-        when(seanceService.getByMovieAndCinema(1L, 1L)).thenReturn(List.of());
+        when(seanceService.getExistingForGeneration(eq(1L), eq(1L), any(LocalDateTime.class),
+                any(LocalDateTime.class))).thenReturn(List.of());
+
 
         int count = seanceGeneratorService.generateSeancesForMovieAndCinema(movie,cinema,START_DATE);
 
         assertThat(count).isEqualTo(21);
         verify(seanceService, times(21)).save(isNull(), any(LocalDateTime.class), eq(150),
-                anyDouble(), eq(1L),eq(1L));
+                any(BigDecimal.class), eq(1L),eq(1L));
     }
 
     @Test
@@ -186,37 +283,37 @@ class SeanceGeneratorServiceTest {
         Seance existingSeance = new Seance();
         existingSeance.setDateTime(existingDate);
 
-        when(seanceService.getByMovieAndCinema(1L, 1L)).thenReturn(List.of(existingSeance));
+        when(seanceService.getExistingForGeneration(eq(1L), eq(1L), any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(List.of(existingSeance));
 
         int count = seanceGeneratorService.generateSeancesForMovieAndCinema(movie,cinema,START_DATE);
 
         assertThat(count).isEqualTo(20);
-        verify(seanceService, times(20)).save(any(), any(), anyInt(), anyDouble(), anyLong(), anyLong());
+        verify(seanceService, times(20)).save(any(), any(), anyInt(), any(BigDecimal.class), anyLong(), anyLong());
     }
 
     @Test
     @DisplayName("generateSeancesForMovieAndCinema() - returns 0 when all seances already exist")
     void generateSeancesForMovieAndCinema_ShouldReturnZeroWhenAllSeancesAlreadyExist() {
         List<Seance> allExisting = buildAllSeancesForWeek();
-        when(seanceService.getByMovieAndCinema(1L, 1L)).thenReturn(allExisting);
+        when(seanceService.getExistingForGeneration(eq(1L), eq(1L), any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(allExisting);
 
         int count = seanceGeneratorService.generateSeancesForMovieAndCinema(movie, cinema,START_DATE);
 
         assertThat(count).isZero();
-        verify(seanceService, never()).save(any(), any(), anyInt(), anyDouble(), anyLong(), anyLong());
+        verify(seanceService, never()).save(any(), any(), anyInt(),any(BigDecimal.class), anyLong(), anyLong());
     }
 
     @Test
     @DisplayName("generateSeancesForMovieAndCinema() - uses correct prices per slot")
     void generateSeancesForMovieAndCinema_ShouldUseCorrectPricesPerSlot() {
-        when(seanceService.getByMovieAndCinema(1L, 1L)).thenReturn(List.of());
+        when(seanceService.getExistingForGeneration(eq(1L), eq(1L), any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(List.of());
 
         seanceGeneratorService.generateSeancesForMovieAndCinema(movie,cinema,START_DATE);
 
         // Note: 7 days x each price once per day
-        verify(seanceService, times(7)).save(isNull(), any(), eq(150), eq(9.00),  eq(1L), eq(1L));
-        verify(seanceService, times(7)).save(isNull(), any(), eq(150), eq(10.50), eq(1L), eq(1L));
-        verify(seanceService, times(7)).save(isNull(), any(), eq(150), eq(12.00), eq(1L), eq(1L));
+        verify(seanceService, times(7)).save(isNull(), any(), eq(150), eq(new BigDecimal("9.00")),  eq(1L), eq(1L));
+        verify(seanceService, times(7)).save(isNull(), any(), eq(150), eq(new BigDecimal("10.50")), eq(1L), eq(1L));
+        verify(seanceService, times(7)).save(isNull(), any(), eq(150), eq(new BigDecimal("12.00")), eq(1L), eq(1L));
     }
 
     //------------------tests for generateForMovie() ---------------------------
@@ -237,13 +334,13 @@ class SeanceGeneratorServiceTest {
         movie.setCinemas(null);
         Movie linkedMovie = new Movie();
         linkedMovie.setId(1L);
-        linkedMovie.setCinemas(List.of(cinema));
+        linkedMovie.setCinemas(Set.of(cinema));
 
         when(cinemaService.getAll()).thenReturn(List.of(cinema));
         when(movieService.save(eq(1L), any(),any(), any(), anyInt(), any(), any(), any(),
                 eq(List.of(1L)), any())).thenReturn(linkedMovie);
         when(movieService.getById(1L)).thenReturn(linkedMovie);
-        when(seanceService.getByMovieAndCinema(1L, 1L)).thenReturn(List.of());
+        when(seanceService.getExistingForGeneration(eq(1L), eq(1L), any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(List.of());
 
         seanceGeneratorService.generateForMovie(movie);
 
@@ -254,10 +351,10 @@ class SeanceGeneratorServiceTest {
     @Test
     @DisplayName("generateForMovie() - does not re-link movie when cinemas already assigned")
     void generateForMovie_ShouldNotRelinkWhenMovieAlreadyHasCinemas() {
-        movie.setCinemas(List.of(cinema));
+        movie.setCinemas(Set.of(cinema));
 
         when(cinemaService.getAll()).thenReturn(List.of(cinema));
-        when(seanceService.getByMovieAndCinema(1L, 1L)).thenReturn(List.of());
+        when(seanceService.getExistingForGeneration(eq(1L), eq(1L), any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(List.of());
 
         seanceGeneratorService.generateForMovie(movie);
         verify(movieService, never()).save(anyLong(), any(),any(), any(),
@@ -270,10 +367,10 @@ class SeanceGeneratorServiceTest {
         Cinema cinema2 = new Cinema();
         cinema2.setId(2L);
         cinema2.setName("Cinema 2");
-        movie.setCinemas(List.of(cinema,cinema2));
+        movie.setCinemas(new LinkedHashSet<>(List.of(cinema, cinema2)));
 
         when(cinemaService.getAll()).thenReturn(List.of(cinema,cinema2));
-        when(seanceService.getByMovieAndCinema(eq(1L), anyLong())).thenReturn(List.of());
+        when(seanceService.getExistingForGeneration(eq(1L), anyLong(), any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(List.of());
 
         SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.generateForMovie(movie);
 
@@ -285,16 +382,111 @@ class SeanceGeneratorServiceTest {
     @Test
     @DisplayName("generateForMovie() - returns no errors on successful generation")
     void generateForMovie_ShouldReturnNoErrorsOnSuccess() {
-        movie.setCinemas(List.of(cinema));
+        movie.setCinemas(Set.of(cinema));
 
         when(cinemaService.getAll()).thenReturn(List.of(cinema));
-        when(seanceService.getByMovieAndCinema(1L, 1L)).thenReturn(List.of());
+        when(seanceService.getExistingForGeneration(eq(1L), eq(1L), any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(List.of());
 
         SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.generateForMovie(movie);
 
         assertThat(result.errors()).isEmpty();
         assertThat(result.hasErrors()).isFalse();
     }
+
+
+    @Test
+    @DisplayName("generateForMovie - respects explicit cinema associations")
+    void generateForMovie_ShouldOnlyGenerateForAssociatedCinemas() {
+        Cinema otherCinema = new Cinema();
+        otherCinema.setId(2L);
+        otherCinema.setName("Other Cinema");
+
+        movie.setCinemas(Set.of(cinema));
+
+        when(cinemaService.getAll()).thenReturn(List.of(cinema, otherCinema));
+
+        when(seanceService.getExistingForGeneration(eq(1L), eq(1L), any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(List.of());
+
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.generateForMovie(movie);
+
+        assertThat(result.seancesCreated()).isEqualTo(21);
+
+        verify(seanceService, times(21)).save(isNull(), any(LocalDateTime.class),
+                eq(150), any(BigDecimal.class), eq(1L), eq(1L));
+
+        verify(seanceService, never()).getExistingForGeneration(eq(1L), eq(2L), any(LocalDateTime.class), any(LocalDateTime.class));
+    }
+
+
+    @Test
+    @DisplayName("importAndGenerate - respects existing movie cinema associations")
+    void importAndGenerate_ShouldRespectExistingCinemaAssociations() {
+        Cinema otherCinema = new Cinema();
+        otherCinema.setId(2L);
+        otherCinema.setName("Other Cinema");
+
+        movie.setCinemas(Set.of(cinema));
+
+        when(cinemaService.getAll()).thenReturn(List.of(cinema, otherCinema));
+        when(tmdbClient.getNowPlaying()).thenReturn(List.of(tmdbMovieDto));
+        when(tmdbClient.getDetail(1L)).thenReturn(tmdbDetail);
+        when(movieService.getAllActive()).thenReturn(List.of(movie));
+        when(seanceService.getExistingForGeneration(eq(1L), eq(1L), any(LocalDateTime.class), any(LocalDateTime.class))).thenReturn(List.of());
+
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
+
+        assertThat(result.moviesImported()).isZero();
+        assertThat(result.seancesCreated()).isEqualTo(21);
+
+        verify(seanceService, never()).getExistingForGeneration(eq(1L), eq(2L), any(LocalDateTime.class), any(LocalDateTime.class));
+    }
+
+
+    @Test
+    @DisplayName("generateForMovie - excludes inactive associated cinemas")
+    void generateForMovie_ShouldExcludeInactiveAssociatedCinemas() {
+        Cinema inactiveCinema = new Cinema();
+        inactiveCinema.setId(99L);
+        inactiveCinema.setName("Inactive Cinema");
+        inactiveCinema.setDeleted(true);
+
+        movie.setCinemas(Set.of(inactiveCinema));
+
+        when(cinemaService.getAll()).thenReturn(List.of(cinema));
+
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.generateForMovie(movie);
+
+        assertThat(result.seancesCreated()).isZero();
+        verifyNoInteractions(seanceService);
+    }
+
+    @Test
+    @DisplayName("TMDB import - skips existing soft-deleted movie")
+    void importAndGenerate_ShouldSkipSoftDeletedTmdbMovie() {
+        Movie deletedMovie = new Movie();
+        deletedMovie.setId(7L);
+        deletedMovie.setTmdbId(1L);
+        deletedMovie.setTitle("Inception");
+        deletedMovie.setDeleted(true);
+
+        when(cinemaService.getAll()).thenReturn(List.of(cinema));
+        when(tmdbClient.getNowPlaying()).thenReturn(List.of(tmdbMovieDto));
+        when(movieService.getAllActive()).thenReturn(List.of());
+        when(movieService.findByTmdbId(1L)).thenReturn(Optional.of(deletedMovie));
+
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
+
+        assertThat(result.moviesImported()).isZero();
+        assertThat(deletedMovie.isDeleted()).isTrue();
+
+        verify(cinemaService).getAll();
+        verify(tmdbClient).getNowPlaying();
+        verify(movieService).findByTmdbId(1L);
+        verify(tmdbClient, never()).getDetail(1L);
+        verify(tmdbClient, never()).getTrailerUrl(1L);
+        verify(movieService, never()).save(isNull(), any(), any(), any(), anyInt(), any(), any(), any(), any(), any());
+    }
+
 
     //-------------------helper---------------------
     /**
@@ -315,4 +507,69 @@ class SeanceGeneratorServiceTest {
         }
         return seances;
     }
+
+
+    @Test
+    @DisplayName("generation - skips a confirmed concurrent duplicate")
+    void generateSeancesForMovieAndCinema_ShouldSkipConcurrentDuplicate() {
+        LocalDateTime slot = START_DATE.withHour(14).withMinute(0);
+
+        Seance concurrentSeance = new Seance();
+        concurrentSeance.setDateTime(slot);
+
+        when(seanceService.getExistingForGeneration(1L, 1L, START_DATE, START_DATE.plusDays(7)))
+                .thenReturn(List.of(), List.of(concurrentSeance));
+
+        doThrow(new DataIntegrityViolationException("Duplicate slot"))
+                .when(seanceService)
+                .save(isNull(), eq(slot), eq(150),
+                        eq(new BigDecimal("9.00")), eq(1L), eq(1L));
+
+        int count = seanceGeneratorService
+                .generateSeancesForMovieAndCinema(
+                        movie, cinema, START_DATE);
+
+        assertThat(count).isEqualTo(20);
+
+        verify(seanceService, times(21))
+                .save(isNull(), any(LocalDateTime.class),
+                        eq(150), any(BigDecimal.class), eq(1L), eq(1L));
+    }
+
+
+    @Test
+    @DisplayName("generation - propagates unrelated integrity errors")
+    void generateSeancesForMovieAndCinema_ShouldPropagateOtherIntegrityErrors() {
+        LocalDateTime slot = START_DATE.withHour(14).withMinute(0);
+
+        when(seanceService.getExistingForGeneration(1L, 1L, START_DATE, START_DATE.plusDays(7)))
+                .thenReturn(List.of(), List.of());
+
+        DataIntegrityViolationException exception =
+                new DataIntegrityViolationException("Other constraint");
+
+        doThrow(exception).when(seanceService).save(isNull(), eq(slot), eq(150), eq(new BigDecimal("9.00")), eq(1L), eq(1L));
+
+        assertThatThrownBy(() -> seanceGeneratorService.generateSeancesForMovieAndCinema(movie, cinema, START_DATE)).isSameAs(exception);
+
+        verify(seanceService, times(2)).getExistingForGeneration(1L, 1L, START_DATE, START_DATE.plusDays(7));
+    }
+
+    @Test
+    @DisplayName("TMDB import - skips duplicate titles within the same batch ")
+    void importAndGenerate_ShouldSkipDuplicateTitlesInSameBatch() {
+        TmdbMovieDto secondMovie = new TmdbMovieDto();
+        secondMovie.setId(2L);
+        secondMovie.setTitle("Inception");
+
+        when(cinemaService.getAll()).thenReturn(List.of(cinema));
+        when(tmdbClient.getNowPlaying()).thenReturn(List.of(tmdbMovieDto, secondMovie));
+        when(tmdbClient.getDetail(1L)).thenReturn(tmdbDetail);
+        when(tmdbClient.getDetail(2L)).thenReturn(tmdbDetail);
+        when(movieService.getAllActive()).thenReturn(List.of());
+
+        SeanceGeneratorService.GeneratorResult result = seanceGeneratorService.importAndGenerate();
+        assertThat(result.moviesImported()).isEqualTo(1);
+    }
 }
+

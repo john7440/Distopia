@@ -1,0 +1,44 @@
+
+services:
+  db-test:
+    image: mariadb:11.4
+
+    environment:
+      MARIADB_DATABASE: distopia_test
+      MARIADB_USER: distopia_test
+      MARIADB_PASSWORD: ${DISTOPIA_TEST_DB_PASSWORD:?Test database password required}
+      MARIADB_ROOT_PASSWORD: ${DISTOPIA_TEST_DB_ROOT_PASSWORD:?Test root password required}
+
+    ports:
+      - "127.0.0.1:3309:3306"
+
+    volumes:
+      - mariadb-test-data:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # MongoDB des tests d'intégration du journal des imports
+  mongo-test:
+    image: mongo:8.0
+
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: distopia_test
+      MONGO_INITDB_ROOT_PASSWORD: ${DISTOPIA_TEST_MONGO_PASSWORD:?Test MongoDB password required}
+
+    ports:
+      - "127.0.0.1:27019:27017"
+
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  mariadb-test-data:

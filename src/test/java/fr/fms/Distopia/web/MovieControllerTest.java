@@ -27,6 +27,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.NoSuchElementException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
@@ -143,6 +144,17 @@ class MovieControllerTest {
     }
 
     @Test
+    @DisplayName("moviesByCinema() - adds the selected cinema to model for the page header")
+    void moviesByCinema_ShouldAddSelectedCinemaToModel() {
+        when(movieService.getByCinemaWithUpcomingSeances(1L, ascByTitle())).thenReturn(List.of(movie));
+        when(cinemaService.findById(1L)).thenReturn(Optional.of(cinema));
+
+        movieController.moviesByCinema(1L, DEFAULT_SORT, DEFAULT_DIR, model);
+
+        verify(model).addAttribute("cinema", cinema);
+    }
+
+    @Test
     @DisplayName("moviesByCinema() - loads all active movies when no cinemaID")
     void moviesByCinema_ShouldLoadsAllActiveMoviesWhenNoCinemaIdProvided(){
         Sort sort = Sort.by(Sort.Direction.ASC, "title");
@@ -163,6 +175,18 @@ class MovieControllerTest {
 
         verify(model).addAttribute("sort", DEFAULT_SORT);
         verify(model).addAttribute("dir", DEFAULT_DIR);
+    }
+
+    @Test
+    @DisplayName("moviesByCinema() - falls back to the title when the sort field is unknown")
+    void moviesByCinema_ShouldFallBackToTitleWhenSortFieldIsUnknown() {
+        when(movieService.getAllActive(ascByTitle())).thenReturn(List.of(movie));
+
+        movieController.moviesByCinema(null, "password", "sideways", model);
+
+        verify(movieService).getAllActive(ascByTitle());
+        verify(model).addAttribute("sort", "title");
+        verify(model).addAttribute("dir", "asc");
     }
 
     //-----------------------------tests for adminMovies()-------------------------
@@ -201,6 +225,22 @@ class MovieControllerTest {
         verify(model).addAttribute("reverseSortDir", "desc");
     }
 
+    @Test
+    @DisplayName("adminMovies() - falls back to the title and first page when the URL values are invalid")
+    void adminMovies_ShouldFallBackToDefaultsWhenSortOrPageIsInvalid(){
+        Page<Movie> moviePage = new PageImpl<>(List.of(movie));
+        authenticate(adminUser);
+        when(movieService.searchAdmin(null, false, "title", "asc", 0))
+                .thenReturn(moviePage);
+        when(cinemaService.getAll()).thenReturn(List.of(cinema));
+
+        movieController.adminMovies(null, -1, false, "password", "sideways", model);
+
+        verify(movieService).searchAdmin(null, false, "title", "asc", 0);
+        verify(model).addAttribute("sortField", "title");
+        verify(model).addAttribute("currentPage", 0);
+    }
+
     //-----------------------------tests for saveMovie()------------------------
     @Test
     @DisplayName("saveMovie() - saves movie and redirects for admin user")
@@ -236,48 +276,229 @@ class MovieControllerTest {
                 any(), any(), any(), any());
     }
 
+    @Test
+    @DisplayName("saveMovie() - handles unknown movie during update")
+    void saveMovie_ShouldHandleUnknownMovieDuringUpdate() {
+        authenticate(adminUser);
+
+        MovieForm form = validMovieForm();
+        form.setId(99L);
+
+        when(movieService.save(form.getId(), form.getTmdbId(), form.getTitle(), form.getDescription(), form.getDuration(),
+                form.getGenre(), form.getImageUrl(), form.getTrailerUrl(), form.getCinemaIds(), form.getReleaseDate())).thenThrow(new NoSuchElementException());
+
+        String view = movieController.saveMovie(form, bindingResult, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/movies");
+
+        verify(redirectAttributes).addFlashAttribute("error", "Ce film n'existe pas ou a été supprimé");
+        verify(redirectAttributes, never()).addFlashAttribute(eq("message"), any());
+    }
+
+    @Test
+    @DisplayName("saveMovie() - handles unknown cinema association")
+    void saveMovie_ShouldHandleUnknownCinemaAssociation() {
+        authenticate(adminUser);
+
+        MovieForm form = validMovieForm();
+        form.setId(1L);
+        form.setCinemaIds(List.of(99L));
+
+        when(movieService.save(form.getId(), form.getTmdbId(), form.getTitle(), form.getDescription(), form.getDuration(),
+                form.getGenre(), form.getImageUrl(), form.getTrailerUrl(), form.getCinemaIds(), form.getReleaseDate()
+        )).thenThrow(new IllegalArgumentException("Le cinéma sélectionné n'existe pas"));
+
+        String view = movieController.saveMovie(form, bindingResult, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/movies");
+        verify(redirectAttributes).addFlashAttribute("error", "Le cinéma sélectionné n'existe pas");
+        verify(redirectAttributes, never()).addFlashAttribute(eq("message"), any());
+    }
+
+
+    @Test
+    @DisplayName("saveMovie() - handles deleted cinema association")
+    void saveMovie_ShouldHandleDeletedCinemaAssociation() {
+        authenticate(adminUser);
+
+        MovieForm form = validMovieForm();
+        form.setId(1L);
+        form.setCinemaIds(List.of(99L));
+
+        when(movieService.save(form.getId(), form.getTmdbId(), form.getTitle(), form.getDescription(), form.getDuration(),
+                form.getGenre(), form.getImageUrl(), form.getTrailerUrl(), form.getCinemaIds(), form.getReleaseDate()
+        )).thenThrow(new IllegalArgumentException("Le cinéma sélectionné est supprimé"));
+
+        String view = movieController.saveMovie(form, bindingResult, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/movies");
+        verify(redirectAttributes).addFlashAttribute("error", "Le cinéma sélectionné est supprimé");
+        verify(redirectAttributes, never()).addFlashAttribute(eq("message"), any());
+    }
+
+    @Test
+    @DisplayName("saveMovie() - shows the service message when a cinema association cannot be removed")
+    void saveMovie_ShouldShowServiceMessageWhenCinemaAssociationCannotBeRemoved() {
+        authenticate(adminUser);
+
+        MovieForm form = validMovieForm();
+        form.setId(1L);
+
+        when(movieService.save(form.getId(), form.getTmdbId(), form.getTitle(), form.getDescription(), form.getDuration(),
+                form.getGenre(), form.getImageUrl(), form.getTrailerUrl(), form.getCinemaIds(), form.getReleaseDate()
+        )).thenThrow(new IllegalStateException("Impossible de retirer le cinéma « Cinema Test » : ce film y a déjà des séances"));
+
+        String view = movieController.saveMovie(form, bindingResult, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/movies");
+        verify(redirectAttributes).addFlashAttribute("error",
+                "Impossible de retirer le cinéma « Cinema Test » : ce film y a déjà des séances");
+        verify(redirectAttributes, never()).addFlashAttribute(eq("message"), any());
+    }
+
     //---------------------------tests for deleteMovie()--------------------------
     @Test
     @DisplayName("deleteMovie() - soft-delete movie and redirects for admin user")
     void deleteMovie_ShouldSoftDeleteMovieAndRedirectsForAdminUser(){
         authenticate(adminUser);
 
-        String view = movieController.deleteMovie(1L);
+        String view = movieController.deleteMovie(1L, redirectAttributes);
 
         assertThat(view).isEqualTo("redirect:/admin/movies");
         verify(movieService).softDelete(1L);
+        verify(redirectAttributes).addFlashAttribute("message", "Film supprimé avec succès");
     }
 
-
     //-----------------------tests for movieDetail()----------------------
+
+    private Cinema cinemaNamed(Long id, String name) {
+        Cinema c = new Cinema();
+        c.setId(id);
+        c.setName(name);
+        return c;
+    }
 
     @Test
     @DisplayName("movieDetail() - returns 'movie-detail' view")
     void movieDetail_ShouldReturnMovieDetailView(){
-        Page<Seance> seancePage = Page.empty();
         when(movieService.getById(1L)).thenReturn(movie);
-        when(seanceService.getUpcomingSeances(1L, 0, 10)).thenReturn(seancePage);
+        when(seanceService.getCinemasWithUpcomingSeances(1L)).thenReturn(List.of());
 
-        String view = movieController.movieDetail(1L,0, model);
+        String view = movieController.movieDetail(1L, null, null, model);
 
         assertThat(view).isEqualTo("movie-detail");
     }
 
     @Test
-    @DisplayName("movieDetail() - adds movie, seancePage and currentPage to model")
-    void movieDetail_ShouldAddMovieAndUpcomingSeancesToModel(){
+    @DisplayName("movieDetail() - redirects to movies when the movie is deleted")
+    void movieDetail_ShouldRedirectToMoviesWhenMovieIsDeleted(){
+        movie.setDeleted(true);
+        when(movieService.getById(1L)).thenReturn(movie);
+
+        String view = movieController.movieDetail(1L, null, null, model);
+
+        assertThat(view).isEqualTo("redirect:/movies");
+        verifyNoInteractions(seanceService);
+    }
+
+    @Test
+    @DisplayName("movieDetail() - adds the cinemas and the schedule of the first cinema when none is requested")
+    void movieDetail_ShouldAddScheduleOfFirstCinemaWhenNoCinemaIsRequested(){
+        Cinema first = cinemaNamed(1L, "Alpha");
+        Cinema second = cinemaNamed(2L, "Zénith");
         Seance seance = new Seance();
         seance.setId(1L);
-        Page<Seance> seancePage = new PageImpl<>(List.of(seance));
+        LocalDate day = LocalDate.of(2026, 12, 3);
+        SeanceService.Schedule schedule = new SeanceService.Schedule(List.of(day), day, List.of(seance));
 
         when(movieService.getById(1L)).thenReturn(movie);
-        when(seanceService.getUpcomingSeances(1L, 0, 10)).thenReturn(seancePage);
+        when(seanceService.getCinemasWithUpcomingSeances(1L)).thenReturn(List.of(first, second));
+        when(seanceService.getSchedule(1L, 1L, null)).thenReturn(schedule);
 
-        movieController.movieDetail(1L,0,model);
+        movieController.movieDetail(1L, null, null, model);
 
         verify(model).addAttribute("movie", movie);
-        verify(model).addAttribute("seancePage", seancePage);
-        verify(model).addAttribute("currentPage", 0);
+        verify(model).addAttribute("cinemas", List.of(first, second));
+        verify(model).addAttribute("cinema", first);
+        verify(model).addAttribute("days", List.of(day));
+        verify(model).addAttribute("selectedDay", day);
+        verify(model).addAttribute("seances", List.of(seance));
+    }
+
+    @Test
+    @DisplayName("movieDetail() - uses the requested cinema and day")
+    void movieDetail_ShouldUseRequestedCinemaAndDay(){
+        Cinema first = cinemaNamed(1L, "Alpha");
+        Cinema second = cinemaNamed(2L, "Zénith");
+        LocalDate day = LocalDate.of(2026, 12, 4);
+
+        when(movieService.getById(1L)).thenReturn(movie);
+        when(seanceService.getCinemasWithUpcomingSeances(1L)).thenReturn(List.of(first, second));
+        when(seanceService.getSchedule(1L, 2L, day))
+                .thenReturn(new SeanceService.Schedule(List.of(day), day, List.of()));
+
+        movieController.movieDetail(1L, 2L, day, model);
+
+        verify(model).addAttribute("cinema", second);
+        verify(seanceService).getSchedule(1L, 2L, day);
+    }
+
+    @Test
+    @DisplayName("movieDetail() - falls back to the first cinema when the requested one does not show the movie")
+    void movieDetail_ShouldFallBackToFirstCinemaWhenRequestedCinemaDoesNotShowTheMovie(){
+        Cinema first = cinemaNamed(1L, "Alpha");
+
+        when(movieService.getById(1L)).thenReturn(movie);
+        when(seanceService.getCinemasWithUpcomingSeances(1L)).thenReturn(List.of(first));
+        when(seanceService.getSchedule(1L, 1L, null))
+                .thenReturn(new SeanceService.Schedule(List.of(), null, List.of()));
+
+        movieController.movieDetail(1L, 99L, null, model);
+
+        verify(model).addAttribute("cinema", first);
+        verify(seanceService).getSchedule(1L, 1L, null);
+    }
+
+    @Test
+    @DisplayName("movieDetail() - adds no cinema and no schedule when the movie has no upcoming seance")
+    void movieDetail_ShouldAddNoScheduleWhenMovieHasNoUpcomingSeance(){
+        when(movieService.getById(1L)).thenReturn(movie);
+        when(seanceService.getCinemasWithUpcomingSeances(1L)).thenReturn(List.of());
+
+        movieController.movieDetail(1L, null, null, model);
+
+        verify(model).addAttribute("cinema", null);
+        verify(seanceService, never()).getSchedule(any(), any(), any());
+        verify(model, never()).addAttribute(eq("days"), any());
+    }
+
+    @Test
+    @DisplayName("movieDetail() - adds the tmdb gallery to model when the movie is linked to tmdb")
+    void movieDetail_ShouldAddTmdbGalleryToModelWhenMovieIsLinkedToTmdb(){
+        movie.setTmdbId(100L);
+        List<String> gallery = List.of("/a.jpg", "/b.jpg");
+
+        when(movieService.getById(1L)).thenReturn(movie);
+        when(seanceService.getCinemasWithUpcomingSeances(1L)).thenReturn(List.of());
+        when(tmdbClient.getBackdropPaths(100L, 5)).thenReturn(gallery);
+
+        movieController.movieDetail(1L, null, null, model);
+
+        verify(model).addAttribute("gallery", gallery);
+        verify(model).addAttribute("galleryThumbBase", TmdbClient.GALLERY_THUMB_BASE);
+        verify(model).addAttribute("backdropBase", TmdbClient.BACKDROP_BASE);
+    }
+
+    @Test
+    @DisplayName("movieDetail() - adds an empty gallery without calling tmdb when the movie is not linked to tmdb")
+    void movieDetail_ShouldAddEmptyGalleryWithoutCallingTmdbWhenMovieIsNotLinkedToTmdb(){
+        when(movieService.getById(1L)).thenReturn(movie);
+        when(seanceService.getCinemasWithUpcomingSeances(1L)).thenReturn(List.of());
+
+        movieController.movieDetail(1L, null, null, model);
+
+        verify(model).addAttribute("gallery", List.of());
+        verify(tmdbClient, never()).getBackdropPaths(any(), anyInt());
     }
 
     //---------------------------  tests for movieDetailTmdb() -----------------
@@ -340,5 +561,61 @@ class MovieControllerTest {
 
         verify(tmdbClient).getTrailerUrl(100L);
     }
+
+    @Test
+    @DisplayName("movieDetailTmdb() - adds the tmdb gallery to model")
+    void movieDetailTmdb_ShouldAddTmdbGalleryToModel() {
+        TmdbMovieDto tmdbMovie = new TmdbMovieDto();
+        List<String> gallery = List.of("/a.jpg");
+
+        when(movieService.findByTmdbId(100L)).thenReturn(Optional.empty());
+        when(tmdbClient.getDetail(100L)).thenReturn(tmdbMovie);
+        when(tmdbClient.getBackdropPaths(100L, 5)).thenReturn(gallery);
+
+        movieController.movieDetailTmdb(100L, model);
+
+        verify(model).addAttribute("gallery", gallery);
+        verify(model).addAttribute("galleryThumbBase", TmdbClient.GALLERY_THUMB_BASE);
+        verify(model).addAttribute("backdropBase", TmdbClient.BACKDROP_BASE);
+    }
+
+
+    @Test
+    @DisplayName("restoreMovie() - restores a deleted movie" )
+    void restoreMovie_ShouldRestoreDeletedMovie() {
+        when(movieService.restore(1L)).thenReturn(true);
+
+        String view = movieController.restoreMovie(1L, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/movies");
+        verify(movieService).restore(1L);
+        verify(redirectAttributes).addFlashAttribute("message", "Film restauré avec succès");
+    }
+
+    @Test
+    @DisplayName("restoreMovie() - handles an already active movie")
+    void restoreMovie_ShouldHandleAlreadyActiveMovie() {
+        when(movieService.restore(1L)).thenReturn(false);
+
+        String view = movieController.restoreMovie(1L, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/movies");
+
+        verify(movieService).restore(1L);
+        verify(redirectAttributes).addFlashAttribute("message", "Film déjà actif : aucune modification effectuée");
+    }
+
+    @Test
+    @DisplayName("restoreMovie() - handles unknown movie")
+    void restoreMovie_ShouldHandleUnknownMovie() {
+        when(movieService.restore(99L)).thenThrow(new NoSuchElementException());
+
+        String view = movieController.restoreMovie(99L, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/movies");
+        verify(movieService).restore(99L);
+        verify(redirectAttributes).addFlashAttribute("error", "Film introuvable");
+    }
+
 }
 

@@ -10,6 +10,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.client.RestClientException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -17,6 +23,9 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 @ExtendWith(MockitoExtension.class)
 class TmdbClientTest {
@@ -38,7 +47,68 @@ class TmdbClientTest {
         movie.setReleaseDate(LocalDate.now().toString());
 
         ReflectionTestUtils.setField(tmdbClient, "restTemplate", restTemplate);
-        ReflectionTestUtils.setField(tmdbClient, "apiKey", "FAKE_KEY_TEST");
+        ReflectionTestUtils.setField(tmdbClient, "apiToken", "FAKE_KEY_TEST");
+    }
+
+    @Test
+    @DisplayName("TMDB client - configures HTTP timeouts")
+    void tmdbClient_ShouldConfigureHttpTimeouts() {
+        TmdbClient realClient = new TmdbClient();
+
+        RestTemplate configuredRestTemplate = (RestTemplate) ReflectionTestUtils.getField(realClient, "restTemplate");
+
+        assertThat(configuredRestTemplate).isNotNull();
+
+        ClientHttpRequestFactory requestFactory = configuredRestTemplate.getRequestFactory();
+
+        assertThat(requestFactory).isInstanceOf(SimpleClientHttpRequestFactory.class);
+        assertThat(ReflectionTestUtils.getField(requestFactory, "connectTimeout")).isEqualTo(3000);
+        assertThat(ReflectionTestUtils.getField(requestFactory, "readTimeout")).isEqualTo(5000);
+    }
+
+    @Test
+    @DisplayName("TMDB client - returns empty results without calling TMDB when API token is blank")
+    void tmdbClient_ShouldReturnEmptyResultsWithoutCallingTmdbWhenApiTokenIsBlank() {
+        ReflectionTestUtils.setField(tmdbClient, "apiToken", "");
+
+        assertThat(tmdbClient.search("Inception")).isEmpty();
+        assertThat(tmdbClient.getNowPlaying()).isEmpty();
+        assertThat(tmdbClient.getUpcoming()).isEmpty();
+        assertThat(tmdbClient.getDetail(1L)).isNull();
+        assertThat(tmdbClient.getTrailerUrl(1L)).isNull();
+        assertThat(tmdbClient.getBackdropPaths(1L, 5)).isEmpty();
+
+        verifyNoInteractions(restTemplate);
+    }
+
+    //-----------------tests for configureAuthentication()-----------------
+    @Test
+    @DisplayName("configureAuthentication() - sends the token in the Authorization header, not in the URL")
+    void configureAuthentication_ShouldSendBearerTokenInHeader() {
+        TmdbClient realClient = new TmdbClient();
+        ReflectionTestUtils.setField(realClient, "apiToken", "FAKE_TOKEN");
+        RestTemplate realRestTemplate = (RestTemplate) ReflectionTestUtils.getField(realClient, "restTemplate");
+        realClient.configureAuthentication();
+
+        MockRestServiceServer server = MockRestServiceServer.bindTo(realRestTemplate).build();
+        server.expect(requestTo("https://api.themoviedb.org/3/movie/now_playing?language=fr-FR&region=FR&page=1"))
+                .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer FAKE_TOKEN"))
+                .andRespond(withSuccess("{\"results\":[]}", MediaType.APPLICATION_JSON));
+
+        assertThat(realClient.getNowPlaying()).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    @DisplayName("configureAuthentication() - adds no authentication when the token is blank")
+    void configureAuthentication_ShouldAddNothingWhenTokenIsBlank() {
+        TmdbClient realClient = new TmdbClient();
+        ReflectionTestUtils.setField(realClient, "apiToken", " ");
+        RestTemplate realRestTemplate = (RestTemplate) ReflectionTestUtils.getField(realClient, "restTemplate");
+
+        realClient.configureAuthentication();
+
+        assertThat(realRestTemplate.getInterceptors()).isEmpty();
     }
 
     //-----------------tests for search()-----------------
@@ -127,6 +197,78 @@ class TmdbClientTest {
         assertThat(url).isEqualTo("https://www.youtube.com/embed/s5CkFFnFuWs");
     }
 
+    //-----------------------tests for getBackdropPaths()----------------
+    private TmdbImageDto image(String filePath) {
+        return image(filePath, null);
+    }
+
+    private TmdbImageDto image(String filePath, String language) {
+        TmdbImageDto image = new TmdbImageDto();
+        image.setFilePath(filePath);
+        image.setLanguage(language);
+        return image;
+    }
+
+    @Test
+    @DisplayName("getBackdropPaths() - returns the backdrop paths limited to the requested number")
+    void getBackdropPaths_ShouldReturnBackdropPathsLimitedToRequestedNumber() {
+        TmdbImagesResponse response = new TmdbImagesResponse();
+        response.setBackdrops(List.of(image("/a.jpg"), image("/b.jpg"), image("/c.jpg")));
+
+        when(restTemplate.getForObject(contains("/movie/27205/images"), eq(TmdbImagesResponse.class))).thenReturn(response);
+
+        assertThat(tmdbClient.getBackdropPaths(27205L, 2)).containsExactly("/a.jpg", "/b.jpg");
+    }
+
+    @Test
+    @DisplayName("getBackdropPaths() - keeps only images without text or with French text")
+    void getBackdropPaths_ShouldKeepOnlyImagesWithoutTextOrWithFrenchText() {
+        TmdbImagesResponse response = new TmdbImagesResponse();
+        response.setBackdrops(List.of(image("/en.jpg", "en"), image("/none.jpg", null),
+                image("/blank.jpg", " "), image("/fr.jpg", "fr"), image("/de.jpg", "de")));
+
+        when(restTemplate.getForObject(contains("/images"), eq(TmdbImagesResponse.class))).thenReturn(response);
+
+        assertThat(tmdbClient.getBackdropPaths(27205L, 5)).containsExactly("/none.jpg", "/blank.jpg", "/fr.jpg");
+    }
+
+    @Test
+    @DisplayName("getBackdropPaths() - ignores images without file path")
+    void getBackdropPaths_ShouldIgnoreImagesWithoutFilePath() {
+        TmdbImagesResponse response = new TmdbImagesResponse();
+        response.setBackdrops(List.of(image(null), image(" "), image("/a.jpg")));
+
+        when(restTemplate.getForObject(contains("/images"), eq(TmdbImagesResponse.class))).thenReturn(response);
+
+        assertThat(tmdbClient.getBackdropPaths(27205L, 5)).containsExactly("/a.jpg");
+    }
+
+    @Test
+    @DisplayName("getBackdropPaths() - returns an empty list when tmdb returns null or no backdrops")
+    void getBackdropPaths_ShouldReturnEmptyListWhenTmdbReturnsNullOrNoBackdrops() {
+        when(restTemplate.getForObject(contains("/images"), eq(TmdbImagesResponse.class))).thenReturn(null).thenReturn(new TmdbImagesResponse());
+
+        assertThat(tmdbClient.getBackdropPaths(27205L, 5)).isEmpty();
+        assertThat(tmdbClient.getBackdropPaths(27205L, 5)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("getBackdropPaths() - returns an empty list when tmdb is unavailable")
+    void getBackdropPaths_ShouldReturnEmptyListWhenTmdbIsUnavailable() {
+        when(restTemplate.getForObject(contains("/images"), eq(TmdbImagesResponse.class))).thenThrow(new RestClientException("timeout"));
+
+        assertThat(tmdbClient.getBackdropPaths(27205L, 5)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("getBackdropPaths() - does not call tmdb when id is null or limit is not positive")
+    void getBackdropPaths_ShouldNotCallTmdbWhenIdIsNullOrLimitIsNotPositive() {
+        assertThat(tmdbClient.getBackdropPaths(null, 5)).isEmpty();
+        assertThat(tmdbClient.getBackdropPaths(27205L, 0)).isEmpty();
+
+        verifyNoInteractions(restTemplate);
+    }
+
     @Test
     @DisplayName("getTrailerUrl() - returns null if no trailer found")
     void getTrailerUrl_ShouldReturnNullIfNoTrailerFound() {
@@ -172,6 +314,55 @@ class TmdbClientTest {
             .thenReturn(response);
 
         assertThat(tmdbClient.getTrailerUrl(1L)).isEqualTo("https://www.youtube.com/embed/youtube123");
+    }
+
+    private TmdbVideoDto video(String key, String site, String type, String language) {
+        TmdbVideoDto video = new TmdbVideoDto();
+        video.setKey(key);
+        video.setSite(site);
+        video.setType(type);
+        video.setLanguage(language);
+        return video;
+    }
+
+    @Test
+    @DisplayName("getTrailerUrl() - asks tmdb for French videos and prefers the French trailer")
+    void getTrailerUrl_ShouldPreferFrenchTrailer() {
+        TmdbVideosResponse response = new TmdbVideosResponse();
+        response.setResults(List.of(video("en123", "YouTube", "Trailer", "en"),
+                video("fr123", "YouTube", "Trailer", "fr")));
+
+        when(restTemplate.getForObject(contains("language=fr-FR"), eq(TmdbVideosResponse.class))).thenReturn(response);
+
+        assertThat(tmdbClient.getTrailerUrl(27205L)).isEqualTo("https://www.youtube.com/embed/fr123");
+        verify(restTemplate, times(1)).getForObject(anyString(), eq(TmdbVideosResponse.class));
+    }
+
+    @Test
+    @DisplayName("getTrailerUrl() - falls back to the default trailer when there is no French trailer")
+    void getTrailerUrl_ShouldFallBackToDefaultTrailerWhenThereIsNoFrenchTrailer() {
+        TmdbVideosResponse french = new TmdbVideosResponse();
+        french.setResults(List.of(video("en123", "YouTube", "Trailer", "en"),
+                video("fr456", "YouTube", "Teaser", "fr")));
+
+        TmdbVideosResponse fallback = new TmdbVideosResponse();
+        fallback.setResults(List.of(video("us789", "YouTube", "Trailer", "en")));
+
+        when(restTemplate.getForObject(contains("language=fr-FR"), eq(TmdbVideosResponse.class))).thenReturn(french);
+        when(restTemplate.getForObject(argThat((String url) -> !url.contains("language=")), eq(TmdbVideosResponse.class))).thenReturn(fallback);
+
+        assertThat(tmdbClient.getTrailerUrl(27205L)).isEqualTo("https://www.youtube.com/embed/us789");
+    }
+
+    @Test
+    @DisplayName("TmdbVideoDto - maps the iso_639_1 field to the language")
+    void tmdbVideoDto_ShouldMapIso639ToLanguage() throws Exception {
+        String json = "{\"key\":\"abc\",\"site\":\"YouTube\",\"type\":\"Trailer\",\"iso_639_1\":\"fr\",\"iso_3166_1\":\"FR\"}";
+
+        TmdbVideoDto video = new com.fasterxml.jackson.databind.ObjectMapper().readValue(json, TmdbVideoDto.class);
+
+        assertThat(video.getLanguage()).isEqualTo("fr");
+        assertThat(video.getKey()).isEqualTo("abc");
     }
 
     //------------------------tests for getNowPlaying()------------------------

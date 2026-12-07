@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * JPA repository used to manage {@link Cinema} entities
@@ -28,6 +29,52 @@ public interface CinemaRepository extends JpaRepository<Cinema,Long> {
      * @return true if the cinema already exists and is not deleted, otherwise false
      */
     boolean existsByNameAndTown_NameAndDeletedFalse(String name, String townName);
+
+
+    /**
+     * Checks whether a cinema already exists with the given name and town, regardless of its soft-delete status
+     *
+     * <p>This prevents CSV imports from recreating cinemas that have been soft-deleted. Restoration must
+     * remain an explicit administrator operation</p>
+     *
+     * @param name the cinema name
+     * @param townName the town name
+     * @return true if a matching cinema exists, including deleted ones
+     */
+    boolean existsByNameAndTown_Name(String name, String townName);
+
+    /**
+     * Checks whether a cinema already exists with the given name and address, regardless of its soft-delete status
+     *
+     * <p>Matches the database unique constraint (name, address). Including deleted cinemas prevents CSV
+     * imports from recreating soft-deleted cinemas; restoration must remain an explicit administrator operation</p>
+     *
+     * @param name the cinema name
+     * @param address the cinema address
+     * @return true if a matching cinema exists, including deleted ones
+     */
+    boolean existsByNameAndAddress(String name, String address);
+
+    /**
+     * Checks whether a cinema offers a movie, using the cinema_movie association table
+     *
+     * <p>Used to ensure that a screening is only scheduled for a movie the cinema actually offers</p>
+     *
+     * @param cinemaId the cinema identifier
+     * @param movieId the movie identifier
+     * @return true if the movie is associated with the cinema
+     */
+    boolean existsByIdAndMovies_Id(Long cinemaId, Long movieId);
+
+    /**
+     * Finds the cinema with the given name and address, regardless of its soft-delete status
+     *
+     * @param name the cinema name
+     * @param address the cinema address
+     * @return the matching cinema, or empty if none exists
+     */
+    Optional<Cinema> findByNameAndAddress(String name, String address);
+
 
     /**
      * Retrieves all non-deleted cinemas
@@ -62,6 +109,26 @@ public interface CinemaRepository extends JpaRepository<Cinema,Long> {
             OR LOWER(t.name) LIKE LOWER(CONCAT('%', :keyword, '%')))
         """)
     Page<Cinema> searchAdmin(@Param("keyword") String keyword, Pageable pageable);
+
+
+    /**
+     * Searches cinemas by name or town, including soft-deleted cinemas
+     *
+     * <p>Unlike {@link #searchAdmin(String, Pageable)}, this query does not filter on the cinema's deleted status</p>
+     *
+     * <p>This method is intended for administrative use only</p>
+     *
+     * @param keyword the cinema or town search keyword
+     * @param pageable the pagination and sorting configuration
+     * @return a page of matching cinemas, including deleted ones
+     */
+    @Query("""
+    SELECT c FROM Cinema c LEFT JOIN c.town t WHERE LOWER(c.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
+    OR LOWER(t.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
+    """)
+    Page<Cinema> searchAdminIncludingDeleted(
+            @Param("keyword") String keyword,
+            Pageable pageable);
 
     /**
      * Retrieves cinemas belonging to a specific town

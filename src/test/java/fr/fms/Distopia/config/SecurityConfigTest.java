@@ -1,18 +1,22 @@
 package fr.fms.Distopia.config;
 
+import fr.fms.Distopia.service.LoginAttemptService;
 import fr.fms.Distopia.service.DistopiaUserDetailsService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.core.userdetails.User;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -21,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = TestSecurityController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, LoginAttemptService.class})
 @ActiveProfiles("security-test")
 @TestPropertySource(properties = {
         "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration"
@@ -141,4 +145,82 @@ class SecurityConfigTest {
         assertThat(passwordEncoder.matches(raw, encoded)).isTrue();
         assertThat(passwordEncoder.matches("PasLouvre", encoded)).isFalse();
     }
+
+
+    @Test
+    @DisplayName("restore movie - redirects anonymous user")
+    void restoreMovie_ShouldRedirectAnonymousUser() throws Exception {
+        mockMvc.perform(post("/admin/restoreMovie").with(csrf())).andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    @DisplayName("restore movie - forbids regular user")
+    void restoreMovie_ShouldForbidRegularUser() throws Exception {
+        mockMvc.perform(post("/admin/restoreMovie").with(csrf()).with(user("user").roles("USER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("restore movie - rejects missing CSRF token")
+    void restoreMovie_ShouldRejectMissingCsrf() throws Exception {
+        mockMvc.perform(post("/admin/restoreMovie").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("restore movie - allows admin with CSRF token")
+    void restoreMovie_ShouldAllowAdminWithCsrf() throws Exception {
+        mockMvc.perform(post("/admin/restoreMovie").with(csrf()).with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+    }
+
+    //------------------tests for login attempts---------------------
+    @Test
+    @DisplayName("POST /login - blocks the username after too many failed attempts")
+    void login_ShouldBlockUsernameAfterTooManyFailedAttempts() throws Exception {
+        givenUser("bruteforced", "GoodPassword1");
+
+        for (int i = 0; i < LoginAttemptService.MAX_FAILED_ATTEMPTS; i++) {
+            login("bruteforced", "WrongPassword").andExpect(redirectedUrl("/?loginError"));
+        }
+
+        // même avec le bon mot de passe, le compte reste bloqué
+        login("bruteforced", "GoodPassword1").andExpect(redirectedUrl("/?loginBlocked"));
+    }
+
+    @Test
+    @DisplayName("POST /login - a successful login resets the failed attempts")
+    void login_ShouldResetFailedAttemptsAfterSuccess() throws Exception {
+        givenUser("forgetful", "GoodPassword1");
+
+        for (int i = 0; i < LoginAttemptService.MAX_FAILED_ATTEMPTS - 1; i++) {
+            login("forgetful", "WrongPassword").andExpect(redirectedUrl("/?loginError"));
+        }
+        login("forgetful", "GoodPassword1").andExpect(redirectedUrl("/"));
+
+        for (int i = 0; i < LoginAttemptService.MAX_FAILED_ATTEMPTS - 1; i++) {
+            login("forgetful", "WrongPassword").andExpect(redirectedUrl("/?loginError"));
+        }
+        login("forgetful", "GoodPassword1").andExpect(redirectedUrl("/"));
+    }
+
+    /**
+     * Makes the mocked user details service know a user with the given password
+     */
+    private void givenUser(String username, String password) {
+        String encoded = passwordEncoder.encode(password);
+        // un nouvel objet à chaque appel : Spring Security efface le mot de passe après une connexion réussie
+        when(userDetailsService.loadUserByUsername(username)).thenAnswer(invocation ->
+                User.withUsername(username).password(encoded).roles("USER").build());
+    }
+
+    /**
+     * Submits the login form
+     */
+    private ResultActions login(String username, String password) throws Exception {
+        return mockMvc.perform(post("/login")
+                .param("username", username)
+                .param("password", password)
+                .with(csrf()));
+    }
+
 }

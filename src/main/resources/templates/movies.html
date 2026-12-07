@@ -9,106 +9,135 @@
 </head>
 <body>
 <section layout:fragment="content">
-    <div class="container py-5">
+    <div class="container py-4">
 
-        <a th:href="@{/cinemas}" class="btn btn-outline-danger mb-4">
-            <i class="bi bi-arrow-left"></i> Retour aux cinémas
-        </a>
+        <header class="page-hero page-hero--image page-hero--movies"
+                th:classappend="${not #lists.isEmpty(movies)} ? 'page-hero--with-panel'">
+            <a th:if="${cinemaId != null}" th:href="@{/cinemas}" class="page-hero-back">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i> Tous les cinémas
+            </a>
+            <p class="page-hero-eyebrow" th:text="${cinema != null ? cinema.name : 'Réseau Distopia'}">Réseau Distopia</p>
+            <h1 class="page-hero-title">Films à l’affiche</h1>
+            <p class="page-hero-lead"
+               th:text="${cinemaId != null ? 'Les films qui ont des séances à venir dans ce cinéma' : 'Tous les films de nos cinémas'}">
+                Tous les films de nos cinémas
+            </p>
+            <ul class="page-hero-stats">
+                <li class="page-hero-stat">
+                    <strong th:text="${#lists.size(movies)}">12</strong>
+                    <span th:text="${#lists.size(movies) > 1 ? 'films' : 'film'}">films</span>
+                </li>
+                <li class="page-hero-stat" th:if="${cinema != null and cinema.town != null}">
+                    <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                    <span th:text="${cinema.town.name}">Dax</span>
+                </li>
+            </ul>
+        </header>
 
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 class="fw-bold mb-0">
-                <i class="bi bi-film text-dark"></i> Films à l'affiche
-            </h2>
+        <!-- recherche et tri : carte posée sur le bas du bandeau -->
+        <div th:if="${not #lists.isEmpty(movies)}" class="page-hero-panel">
+            <div class="row g-3 align-items-end">
+                <!-- recherche instantanée (movie-search.js) : masquée sans JavaScript -->
+                <div class="col-md" hidden data-movie-search-field>
+                    <label for="movieSearch" class="form-label fw-semibold">Rechercher un film</label>
+                    <input id="movieSearch" type="search" class="form-control"
+                           placeholder="Titre ou genre…" autocomplete="off">
+                </div>
 
-            <div class="btn-group" aria-label="Trier les films">
-                <a th:href="@{/movies(cinemaId=${cinemaId}, sort='title', dir=${sort == 'title' and dir == 'asc' ? 'desc' : 'asc'})}"
-                   th:classappend="${sort == 'title'} ? 'btn btn-dark' : 'btn btn-outline-dark'"
-                   class="btn">
-                    <i class="bi bi-sort-alpha-down"></i> Titre
-                    <i th:if="${sort == 'title' and dir == 'asc'}"  class="bi bi-arrow-up"></i>
-                    <i th:if="${sort == 'title' and dir == 'desc'}" class="bi bi-arrow-down"></i>
-                </a>
-                <a th:href="@{/movies(cinemaId=${cinemaId}, sort='releaseDate', dir=${sort == 'releaseDate' and dir == 'asc' ? 'desc' : 'asc'})}"
-                   th:classappend="${sort == 'releaseDate'} ? 'btn btn-dark' : 'btn btn-outline-dark'"
-                   class="btn">
-                    <i class="bi bi-calendar"></i> Date
-                    <i th:if="${sort == 'releaseDate' and dir == 'asc'}"  class="bi bi-arrow-up"></i>
-                    <i th:if="${sort == 'releaseDate' and dir == 'desc'}" class="bi bi-arrow-down"></i>
-                </a>
-                <a th:href="@{/movies(cinemaId=${cinemaId}, sort='duration', dir=${sort == 'duration' and dir == 'asc' ? 'desc' : 'asc'})}"
-                   th:classappend="${sort == 'duration'} ? 'btn btn-dark' : 'btn btn-outline-dark'"
-                   class="btn">
-                    <i class="bi bi-clock"></i> Durée
-                    <i th:if="${sort == 'duration' and dir == 'asc'}"  class="bi bi-arrow-up"></i>
-                    <i th:if="${sort == 'duration' and dir == 'desc'}" class="bi bi-arrow-down"></i>
-                </a>
+                <div class="col-md-auto">
+                    <span id="movieSortLabel" class="form-label fw-semibold d-block">Trier par</span>
+                    <div class="btn-group movie-sort-options" role="group" aria-labelledby="movieSortLabel">
+                        <a th:href="@{/movies(cinemaId=${cinemaId}, sort='title', dir=${sort == 'title' and dir == 'asc' ? 'desc' : 'asc'})}"
+                           class="btn" th:classappend="${sort == 'title'} ? 'btn-primary' : 'btn-outline-secondary'"
+                           th:attr="aria-current=${sort == 'title' ? 'true' : null}">
+                            <i class="bi bi-sort-alpha-down" aria-hidden="true"></i> Titre
+                            <th:block th:if="${sort == 'title'}">
+                                <i class="bi" th:classappend="${dir == 'asc'} ? 'bi-arrow-up' : 'bi-arrow-down'" aria-hidden="true"></i>
+                                <span class="visually-hidden" th:text="${dir == 'asc' ? '(croissant)' : '(décroissant)'}"></span>
+                            </th:block>
+                        </a>
+                        <a th:href="@{/movies(cinemaId=${cinemaId}, sort='releaseDate', dir=${sort == 'releaseDate' and dir == 'asc' ? 'desc' : 'asc'})}"
+                           class="btn" th:classappend="${sort == 'releaseDate'} ? 'btn-primary' : 'btn-outline-secondary'"
+                           th:attr="aria-current=${sort == 'releaseDate' ? 'true' : null}">
+                            <i class="bi bi-calendar" aria-hidden="true"></i> Date
+                            <th:block th:if="${sort == 'releaseDate'}">
+                                <i class="bi" th:classappend="${dir == 'asc'} ? 'bi-arrow-up' : 'bi-arrow-down'" aria-hidden="true"></i>
+                                <span class="visually-hidden" th:text="${dir == 'asc' ? '(croissant)' : '(décroissant)'}"></span>
+                            </th:block>
+                        </a>
+                        <a th:href="@{/movies(cinemaId=${cinemaId}, sort='duration', dir=${sort == 'duration' and dir == 'asc' ? 'desc' : 'asc'})}"
+                           class="btn" th:classappend="${sort == 'duration'} ? 'btn-primary' : 'btn-outline-secondary'"
+                           th:attr="aria-current=${sort == 'duration' ? 'true' : null}">
+                            <i class="bi bi-clock" aria-hidden="true"></i> Durée
+                            <th:block th:if="${sort == 'duration'}">
+                                <i class="bi" th:classappend="${dir == 'asc'} ? 'bi-arrow-up' : 'bi-arrow-down'" aria-hidden="true"></i>
+                                <span class="visually-hidden" th:text="${dir == 'asc' ? '(croissant)' : '(décroissant)'}"></span>
+                            </th:block>
+                        </a>
+                    </div>
+                </div>
             </div>
+            <p id="movieSearchStatus" class="visually-hidden" role="status"></p>
         </div>
 
-        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
-            <div class="col" th:each="movie : ${movies}">
-                <a th:href="@{/movie(id=${movie.id})}"
-                   class="text-decoration-none movie-card-link">
-                    <div class="card h-100 shadow-sm border-0 movie-card">
-
+        <!-- affiches : même carte que sur l'accueil -->
+        <div th:if="${not #lists.isEmpty(movies)}"
+             class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3 g-xl-4 poster-grid">
+            <div class="col" th:each="movie : ${movies}"
+                 th:attr="data-movie-search=${movie.title + ' ' + (movie.genre != null ? movie.genre : '')}">
+                <article class="card movie-card poster-card h-100 border-0">
+                    <div class="poster-card-media">
                         <img th:if="${movie.imageUrl != null and !movie.imageUrl.isBlank()}"
                              th:src="${movie.imageUrl}"
-                             th:alt="${movie.title}"
-                             class="card-img-top object-fit-cover"
-                             style="height: 280px;"
-                             alt="">
-                        <div th:if="${movie.imageUrl == null or movie.imageUrl.isBlank()}"
-                             class="bg-dark d-flex align-items-center justify-content-center"
-                             style="height: 320px;">
-                            <i class="bi bi-film text-secondary" style="font-size: 4rem;"></i>
+                             alt="" loading="lazy" class="poster-card-img">
+                        <div th:unless="${movie.imageUrl != null and !movie.imageUrl.isBlank()}"
+                             class="poster-card-placeholder">
+                            <i class="bi bi-film" aria-hidden="true"></i>
                         </div>
-
-                        <div class="card-body d-flex flex-column">
-                            <h5 class="card-title fw-bold text-dark" th:text="${movie.title}">Titre du film</h5>
-
-                            <div class="mb-2 d-flex gap-1 flex-wrap">
-                                <span class="badge bg-primary"
-                                      th:if="${movie.genre != null and !movie.genre.isBlank()}"
-                                      th:text="${movie.genre}"></span>
-                                <span class="badge bg-light text-dark border">
-                                    <i class="bi bi-clock"></i>
-                                    <span th:text="${movie.duration} + ' min'"></span>
-                                </span>
-
-                                <span class="badge bg-light text-dark border"
-                                      th:if="${movie.releaseDate != null}">
-                                    <i class="bi bi-calendar2"></i>
-                                    <span th:text="${#temporals.format(movie.releaseDate, 'yyyy')}"></span>
-                                </span>
-                            </div>
-
-                            <p class="card-text text-muted small flex-grow-1"
-                               th:if="${movie.description != null and !movie.description.isBlank()}"
-                               th:text="${#strings.abbreviate(movie.description, 120)}"></p>
-                        </div>
-
-                        <div class="card-footer bg-transparent border-0 pb-3 px-3">
-                            <span class="text-primary small fw-semibold">
-                                <i class="bi bi-info-circle me-1"></i>
-                                <span th:if="${cinemaId != null}">Voir les détails et séances</span>
-                                <span th:if="${cinemaId == null}">Voir les détails</span>
-                            </span>
-                        </div>
-
                     </div>
-                </a>
-            </div>
 
-            <div th:if="${movies == null or movies.isEmpty()}"
-                 class="text-center py-5 text-muted">
-                <i class="bi bi-film fs-1 d-block mb-3"></i>
-                <p class="fs-5">Aucun film à l'affiche pour ce cinéma</p>
-                <a th:href="@{/cinemas}" class="btn btn-outline-primary">
-                    <i class="bi bi-arrow-left"></i> Retour aux cinémas
-                </a>
+                    <div class="card-body p-3">
+                        <h2 class="poster-card-title">
+                            <a th:href="${cinemaId != null} ? @{/movie(id=${movie.id}, cinemaId=${cinemaId})} : @{/movie(id=${movie.id})}"
+                               class="stretched-link text-decoration-none text-body"
+                               th:text="${movie.title}">Titre du film</a>
+                        </h2>
+
+                        <p class="poster-card-meta">
+                            <span th:if="${movie.releaseDate != null}"
+                                  th:text="${#temporals.format(movie.releaseDate, 'yyyy')}">2026</span>
+                            <span th:if="${movie.releaseDate != null and movie.duration > 0}" aria-hidden="true">·</span>
+                            <span th:if="${movie.duration > 0}" class="text-nowrap"
+                                  th:text="${movie.formattedDuration}">2h 28min</span>
+                        </p>
+
+                        <p class="poster-card-meta poster-card-genres"
+                           th:if="${movie.genre != null and !movie.genre.isBlank()}"
+                           th:text="${movie.genre}">Action</p>
+                    </div>
+                </article>
             </div>
         </div>
+
+        <!-- aucun film pour la recherche en cours -->
+        <p id="movieSearchEmpty" class="text-center text-body-secondary py-5 fs-5" hidden>
+            Aucun film ne correspond à votre recherche
+        </p>
+
+        <!-- aucun film -->
+        <div th:if="${#lists.isEmpty(movies)}" class="text-center py-5 text-body-secondary">
+            <i class="bi bi-film fs-1 d-block mb-3" aria-hidden="true"></i>
+            <p class="fs-5"
+               th:text="${cinemaId != null ? 'Aucun film à l’affiche pour ce cinéma' : 'Aucun film à l’affiche pour le moment'}">
+                Aucun film à l’affiche pour le moment
+            </p>
+            <a th:if="${cinemaId != null}" th:href="@{/cinemas}" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i> Retour aux cinémas
+            </a>
+        </div>
     </div>
+
+    <script th:src="@{/js/movie-search.js}"></script>
 </section>
 </body>
 </html>

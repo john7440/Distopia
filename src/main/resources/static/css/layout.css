@@ -1,0 +1,483 @@
+/* ==========================================================================
+   Thème clair / sombre
+   ========================================================================== */
+:root,
+[data-bs-theme="light"] {
+    --dp-bg: #f4f5f9;
+    --dp-surface: #ffffff;
+    --dp-surface-2: #eceef4;
+    --dp-line: rgba(15, 17, 23, .12);
+    --dp-text: #12141a;
+    --dp-muted: #565d6d;
+    --dp-accent: #5b5bd6;
+    --dp-accent-rgb: 91, 91, 214;
+    --dp-accent-hover: #4a4ac0;
+    --dp-accent-active: #3f3fa8;
+    --dp-accent-text: #4338ca;
+
+    --bs-primary: var(--dp-accent);
+    --bs-primary-rgb: 91, 91, 214;
+    --bs-link-color: var(--dp-accent-text);
+    --bs-link-color-rgb: 67, 56, 202;
+    --bs-link-hover-color: #3730a3;
+    --bs-link-hover-color-rgb: 55, 48, 163;
+
+    --bs-body-bg: var(--dp-bg);
+    --bs-body-bg-rgb: 244, 245, 249;
+    --bs-body-color: var(--dp-text);
+    --bs-body-color-rgb: 18, 20, 26;
+    --bs-secondary-color: var(--dp-muted);
+    --bs-secondary-color-rgb: 86, 93, 109;
+    --bs-secondary-bg: var(--dp-surface-2);
+    --bs-secondary-bg-rgb: 236, 238, 244;
+    --bs-tertiary-bg: var(--dp-surface);
+    --bs-tertiary-bg-rgb: 255, 255, 255;
+    --bs-border-color: var(--dp-line);
+}
+
+[data-bs-theme="dark"] {
+    --dp-bg: #0f1117;
+    --dp-surface: #171a22;
+    --dp-surface-2: #1f2430;
+    --dp-line: rgba(255, 255, 255, .10);
+    --dp-text: #f3f4f6;
+    --dp-muted: #a8aebb;
+    --dp-accent: #5b5bd6;
+    --dp-accent-rgb: 91, 91, 214;
+    --dp-accent-hover: #4a4ac0;
+    --dp-accent-active: #3f3fa8;
+    --dp-accent-text: #a5a8ff;
+
+    --bs-primary: var(--dp-accent);
+    --bs-primary-rgb: 91, 91, 214;
+    --bs-link-color: var(--dp-accent-text);
+    --bs-link-color-rgb: 165, 168, 255;
+    --bs-link-hover-color: #c7c9ff;
+    --bs-link-hover-color-rgb: 199, 201, 255;
+
+    --bs-body-bg: var(--dp-bg);
+    --bs-body-bg-rgb: 15, 17, 23;
+    --bs-body-color: var(--dp-text);
+    --bs-body-color-rgb: 243, 244, 246;
+    --bs-secondary-color: var(--dp-muted);
+    --bs-secondary-color-rgb: 168, 174, 187;
+    --bs-secondary-bg: var(--dp-surface-2);
+    --bs-secondary-bg-rgb: 31, 36, 48;
+    --bs-tertiary-bg: var(--dp-surface);
+    --bs-tertiary-bg-rgb: 23, 26, 34;
+    --bs-border-color: var(--dp-line);
+}
+
+/* Surfaces : les cartes, modales et menus se détachent du fond de page */
+.card {
+    --bs-card-bg: var(--dp-surface);
+}
+
+.modal {
+    --bs-modal-bg: var(--dp-surface);
+}
+
+.dropdown-menu {
+    --bs-dropdown-bg: var(--dp-surface);
+}
+
+.bg-surface {
+    background-color: var(--dp-surface) !important;
+}
+
+/* Les boutons « dark » de Bootstrap sont invisibles sur fond sombre : on les inverse */
+[data-bs-theme="dark"] .btn-dark {
+    --bs-btn-color: #12141a;
+    --bs-btn-bg: #f3f4f6;
+    --bs-btn-border-color: #f3f4f6;
+    --bs-btn-hover-color: #12141a;
+    --bs-btn-hover-bg: #ffffff;
+    --bs-btn-hover-border-color: #ffffff;
+    --bs-btn-active-color: #12141a;
+    --bs-btn-active-bg: #e5e7eb;
+    --bs-btn-active-border-color: #e5e7eb;
+    --bs-btn-disabled-color: #12141a;
+    --bs-btn-disabled-bg: #f3f4f6;
+    --bs-btn-disabled-border-color: #f3f4f6;
+}
+
+[data-bs-theme="dark"] .btn-outline-dark {
+    --bs-btn-color: #f3f4f6;
+    --bs-btn-border-color: #f3f4f6;
+    --bs-btn-hover-color: #12141a;
+    --bs-btn-hover-bg: #f3f4f6;
+    --bs-btn-hover-border-color: #f3f4f6;
+    --bs-btn-active-color: #12141a;
+    --bs-btn-active-bg: #f3f4f6;
+    --bs-btn-active-border-color: #f3f4f6;
+    --bs-btn-disabled-color: #f3f4f6;
+    --bs-btn-disabled-border-color: #f3f4f6;
+}
+
+/* Le gris #6c757d des boutons « outline-secondary » n'atteint que 3.7:1 sur les cartes sombres : on l'éclaircit */
+[data-bs-theme="dark"] .btn-outline-secondary {
+    --bs-btn-color: var(--dp-muted);
+    --bs-btn-border-color: var(--dp-muted);
+    --bs-btn-hover-color: #12141a;
+    --bs-btn-hover-bg: var(--dp-muted);
+    --bs-btn-hover-border-color: var(--dp-muted);
+    --bs-btn-active-color: #12141a;
+    --bs-btn-active-bg: var(--dp-muted);
+    --bs-btn-active-border-color: var(--dp-muted);
+    --bs-btn-disabled-color: var(--dp-muted);
+    --bs-btn-disabled-border-color: var(--dp-muted);
+}
+
+/* ==========================================================================
+   Lien d'évitement : invisible, il apparaît au premier appui sur Tab
+   ========================================================================== */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+}
+
+.skip-link:focus {
+    left: .75rem;
+    top: .75rem;
+    z-index: 2000;
+    padding: .6rem 1rem;
+    border-radius: .5rem;
+    background: var(--dp-accent);
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+main:focus {
+    outline: none;
+}
+
+/* ==========================================================================
+   Marque : accent, barre de navigation
+   ========================================================================== */
+.text-primary {
+    color: var(--dp-accent-text) !important;
+}
+
+/* Bouton principal à la couleur de la marque (texte blanc : contraste 5,37:1) */
+.btn-primary {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--dp-accent);
+    --bs-btn-border-color: var(--dp-accent);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--dp-accent-hover);
+    --bs-btn-hover-border-color: var(--dp-accent-hover);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--dp-accent-active);
+    --bs-btn-active-border-color: var(--dp-accent-active);
+    --bs-btn-focus-shadow-rgb: var(--dp-accent-rgb);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--dp-accent);
+    --bs-btn-disabled-border-color: var(--dp-accent);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--dp-accent-text);
+    --bs-btn-border-color: var(--dp-accent-text);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--dp-accent);
+    --bs-btn-hover-border-color: var(--dp-accent);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--dp-accent-active);
+    --bs-btn-active-border-color: var(--dp-accent-active);
+    --bs-btn-focus-shadow-rgb: var(--dp-accent-rgb);
+    --bs-btn-disabled-color: var(--dp-accent-text);
+    --bs-btn-disabled-border-color: var(--dp-accent-text);
+}
+
+/* Champs de formulaire : focus et cases cochées à la couleur de la marque */
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--dp-accent-text);
+    box-shadow: 0 0 0 .25rem rgba(var(--dp-accent-rgb), .25);
+}
+
+.form-check-input:checked {
+    background-color: var(--dp-accent);
+    border-color: var(--dp-accent);
+}
+
+.pagination {
+    --bs-pagination-color: var(--dp-accent-text);
+    --bs-pagination-hover-color: var(--dp-accent-text);
+    --bs-pagination-focus-color: var(--dp-accent-text);
+    --bs-pagination-focus-box-shadow: 0 0 0 .25rem rgba(var(--dp-accent-rgb), .25);
+    --bs-pagination-active-bg: var(--dp-accent);
+    --bs-pagination-active-border-color: var(--dp-accent);
+}
+
+.navbar {
+    --bs-navbar-color: var(--bs-secondary-color);
+    --bs-navbar-hover-color: var(--bs-body-color);
+    --bs-navbar-active-color: var(--bs-body-color);
+    --bs-navbar-toggler-border-color: var(--bs-secondary-color);
+}
+
+.navbar-brand .bi {
+    color: var(--dp-accent-text);
+}
+
+.navbar .nav-link {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 2.75rem;
+    font-weight: 500;
+    border-bottom: 3px solid transparent;
+}
+
+.navbar .nav-link.active {
+    font-weight: 600;
+    border-bottom-color: var(--dp-accent);
+}
+
+.navbar .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-height: 2.75rem;
+    font-weight: 600;
+}
+
+#themeToggle {
+    width: 2.75rem;
+    padding-inline: 0;
+}
+
+[data-bs-theme] .hero-carousel .carousel-indicators [data-bs-target] {
+    background-color: #fff;
+}
+
+/* ===========================================
+   En-tête des pages : bandeau projecteur
+   ===========================================*/
+.page-hero {
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 2rem;
+    padding: clamp(2rem, 1.5rem + 2vw, 3.25rem) clamp(1.5rem, 1rem + 2.5vw, 3rem);
+    border-radius: 1.75rem;
+    background:
+            radial-gradient(120% 140% at 15% -10%, rgba(165, 168, 255, .35), transparent 45%),
+            conic-gradient(from 200deg at 12% -20%, transparent 0deg, rgba(255, 255, 255, .10) 14deg, transparent 32deg),
+            linear-gradient(160deg, #1a1b33 0%, #0f1117 60%);
+    color: #fff;
+}
+
+.page-hero::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 45%;
+    background: repeating-radial-gradient(circle at 50% 160%, rgba(255, 255, 255, .05) 0 2px, transparent 2px 26px);
+    pointer-events: none;
+}
+
+.page-hero > * {
+    position: relative;
+    z-index: 1;
+}
+
+.page-hero-back {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin-bottom: 1.25rem;
+    padding: .35rem .85rem;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .08);
+    color: #fff;
+    font-size: .875rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.page-hero-back:hover {
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+}
+
+.page-hero-back:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
+
+.page-hero-eyebrow {
+    margin-bottom: .9rem;
+    color: #c7c9ff;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+.page-hero-title {
+    margin: 0;
+    font-size: clamp(2.2rem, 1.6rem + 2.4vw, 3.6rem);
+    font-weight: 800;
+    letter-spacing: -.025em;
+    line-height: 1.05;
+}
+
+.page-hero-lead {
+    margin: .9rem 0 0;
+    color: rgba(255, 255, 255, .78);
+    font-size: 1.1rem;
+}
+
+.page-hero-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6rem;
+    margin: 1.6rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.page-hero-stat {
+    padding: .45rem .9rem;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .07);
+    font-size: .9rem;
+}
+
+.page-hero--with-panel {
+    margin-bottom: 0;
+    padding-bottom: 6rem;
+}
+
+.page-hero-panel {
+    position: relative;
+    z-index: 2;
+    margin: -3.5rem clamp(.75rem, 2vw, 1.5rem) 2.5rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: 1.25rem;
+    background: var(--dp-surface);
+    box-shadow: 0 1.25rem 3rem rgba(15, 17, 35, .18);
+}
+
+[data-bs-theme="dark"] .page-hero-panel {
+    border: 1px solid var(--dp-line);
+    box-shadow: 0 1.25rem 3rem rgba(0, 0, 0, .5);
+}
+
+
+.page-hero--image {
+    background:
+            linear-gradient(90deg, rgba(12, 13, 26, .95) 0%, rgba(12, 13, 26, .85) 35%, rgba(12, 13, 26, .35) 65%, rgba(12, 13, 26, .05) 100%),
+            var(--page-hero-image) var(--page-hero-position, right center) / cover no-repeat,
+            #0f1117;
+}
+
+.page-hero--image::after {
+    display: none;
+}
+
+
+@media (max-width: 767.98px) {
+    .page-hero--image {
+        background:
+                linear-gradient(90deg, rgba(12, 13, 26, .92), rgba(12, 13, 26, .7)),
+                var(--page-hero-image) var(--page-hero-position, right center) / cover no-repeat,
+                #0f1117;
+    }
+}
+
+/* ===========================================
+   En-tête des pages d'administration : plus sobre que le bandeau public
+   ===========================================*/
+.admin-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.admin-header-eyebrow {
+    margin-bottom: .25rem;
+    color: var(--dp-accent-text);
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+.admin-header-title {
+    margin: 0;
+    font-size: clamp(1.6rem, 1.3rem + 1vw, 2.1rem);
+    font-weight: 800;
+    letter-spacing: -.02em;
+}
+
+.admin-header-title .bi {
+    color: var(--dp-accent-text);
+}
+
+/* onglets entre les sections de l'administration */
+.admin-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    margin-bottom: 1.75rem;
+    padding-bottom: .5rem;
+    border-bottom: 1px solid var(--dp-line);
+}
+
+.admin-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .45rem .9rem;
+    border-radius: 999px;
+    color: var(--bs-secondary-color);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.admin-nav a:hover {
+    background: var(--dp-surface-2);
+    color: var(--dp-text);
+}
+
+.admin-nav a.active {
+    background: rgba(var(--dp-accent-rgb), .12);
+    color: var(--dp-accent-text);
+}
+
+.admin-nav a:focus-visible {
+    outline: 3px solid var(--dp-accent);
+    outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Écrans larges
+   ========================================================================== */
+@media (min-width: 1600px) {
+    .container {
+        max-width: min(90vw, 1800px);
+    }
+}
+
+/* Grille à 6 colonnes à partir de 1600 px */
+@media (min-width: 1600px) {
+    .poster-grid > * {
+        flex: 0 0 auto;
+        width: 16.66666667%;
+    }
+}
+
+/* Largeur de lecture : évite les lignes de texte trop longues sur grand écran */
+.reading-width {
+    max-width: 75ch;
+}

@@ -15,14 +15,17 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Set;
 
 /**
  * Controller responsible for handling seance related web requests
  * <p>
- * This class manages both public views, such as displaying the schedule for a specific movie,
- * and secure administrative views for managing the life cycle of seances
+ * This class manages the secure administrative views for managing the life cycle of seances.
+ * The public seances of a movie are displayed on the movie page (see {@link MovieController})
  */
 @Controller
 public class SeanceController {
@@ -42,25 +45,8 @@ public class SeanceController {
     private static final String MESSAGE =  "message";
     private static final String REDIRECT_ADMIN_SEANCES = "redirect:/admin/seances";
 
-    //----------------seances d'un film----------------
-    /**
-     * Handles the visitor request to display all scheduled seances for a specific movie
-     * <p>
-     * It also passes the current {@code cinemaId} to the view to maintain user context
-     * (to allow the user to easily navigate back to the cinema's movie list)
-     *
-     * @param movieId  the unique identifier of the movie whose schedule is being requested
-     * @param model    the Spring {@link Model} used to pass data to the view
-     * @param cinemaId the identifier of the current cinema context
-     * @return the view name "seances"
-     */
-    @GetMapping("/seances")
-    public String seancesByMovie(@RequestParam Long movieId, Model model,  @RequestParam Long cinemaId){
-        model.addAttribute(SEANCES, seanceService.getByMovieAndCinema(movieId, cinemaId));
-        model.addAttribute("movieId", movieId);
-        model.addAttribute("cinemaId", cinemaId);
-        return SEANCES;
-    }
+    /** Fields the admin seance list can be sorted by: any other value falls back to the date */
+    private static final Set<String> ADMIN_SORT_FIELDS = Set.of("dateTime");
 
     //-------------page de gestion des séances------------
     /**
@@ -84,6 +70,11 @@ public class SeanceController {
                                @RequestParam(defaultValue = "dateTime") String sortField,
                                @RequestParam(defaultValue = "asc") String sortDir,
                                Model model) {
+
+        // un tri ou une page invalide (URL modifiée à la main) ferait échouer la requête : on revient aux valeurs par défaut
+        sortField = ADMIN_SORT_FIELDS.contains(sortField) ? sortField : "dateTime";
+        sortDir = "desc".equalsIgnoreCase(sortDir) ? "desc" : "asc";
+        page = Math.max(page, 0);
 
         Page<Seance> seancePage =
                 seanceService.searchAdmin(keyword, cinemaId,showArchived, sortField, sortDir, page);
@@ -111,14 +102,18 @@ public class SeanceController {
      * If validation fails, the user is redirected back to the seance administration page
      * with an error message stored in flash attributes
      *
+     * <p>Invalid cinema identifiers are handled locally.
+     * The administrator is redirected to the screening management page with an appropriate error message.</p>
+     *
+     * <p>Other invalid arguments receive a generic validation message rather than an incorrect cinema-specific error</p>
+     *
      * @param form the validated seance form containing seance data
      * @param bindingResult the validation result for the submitted form
      * @param ra the Spring {@link RedirectAttributes} used to pass flash messages
      * @return a redirect to the seance administration page
      */
     @PostMapping("/admin/saveSeance")
-    public String saveSeance(@Valid @ModelAttribute SeanceForm form, BindingResult bindingResult,
-                             RedirectAttributes ra){
+    public String saveSeance(@Valid @ModelAttribute SeanceForm form, BindingResult bindingResult, RedirectAttributes ra){
         if (bindingResult.hasErrors()) {
             String errorMessage = bindingResult.getAllErrors().isEmpty()
                     ? "Données invalides"
@@ -128,8 +123,19 @@ public class SeanceController {
 
             return REDIRECT_ADMIN_SEANCES;
         }
-        seanceService.save(form.getId(), form.getDateTime(), form.getAvailableSeats(), form.getPrice(),
-                form.getMovieId(), form.getCinemaId());
+
+
+        try {
+            seanceService.save(form.getId(), form.getDateTime(), form.getAvailableSeats(), form.getPrice(), form.getMovieId(), form.getCinemaId());
+        } catch (IllegalStateException e) {
+            ra.addFlashAttribute(ERROR, e.getMessage());
+        } catch (NoSuchElementException e) {
+            ra.addFlashAttribute(ERROR, "Film ou séance introuvable");
+        } catch (IllegalArgumentException e) {
+            String errorMessage = "Cinéma introuvable".equals(e.getMessage()) ? "Cinéma introuvable" : "Données de séance invalides";
+
+            ra.addFlashAttribute(ERROR, errorMessage);
+        }
 
         return REDIRECT_ADMIN_SEANCES;
     }
@@ -140,18 +146,24 @@ public class SeanceController {
      * <p>
      * The deletion is refused if the seance already has reservations.
      *
+     * <p>If the screening no longer exists, the controller handles the exception locally and redirects to the
+     * administration page with an appropriate error message.</p>
+     *
+     * <p>A success notification is displayed only after successful deletion</p>
+     *
      * @param id the seance identifier
      * @param redirectAttributes the Spring redirect attributes used for feedback messages
      * @return a redirect to the seance administration page
      */
     @PostMapping("/admin/deleteSeance")
-    public String deleteSeance(@RequestParam Long id,
-                               RedirectAttributes redirectAttributes) {
+    public String deleteSeance(@RequestParam Long id, RedirectAttributes redirectAttributes) {
         try {
             seanceService.delete(id);
             redirectAttributes.addFlashAttribute(MESSAGE, "Séance supprimée avec succès");
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ERROR, e.getMessage());
+        } catch (NoSuchElementException e) {
+            redirectAttributes.addFlashAttribute(ERROR, "Séance introuvable");
         }
 
         return REDIRECT_ADMIN_SEANCES;
@@ -187,6 +199,8 @@ public class SeanceController {
             }
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ERROR, e.getMessage());
+        } catch (NoSuchElementException e) {
+            redirectAttributes.addFlashAttribute(ERROR, "Une ou plusieurs séances n'existent plus. Actualisez la liste");
         }
 
         return buildAdminSeancesRedirect(keyword, cinemaId,showArchived, sortField, sortDir);
@@ -220,7 +234,10 @@ public class SeanceController {
             }
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute(ERROR, e.getMessage());
+        } catch (NoSuchElementException e) {
+            redirectAttributes.addFlashAttribute(ERROR, "Une ou plusieurs séances n'existent plus. Actualisez la liste");
         }
+
 
         return buildAdminSeancesRedirect(keyword, cinemaId, showArchived, sortField, sortDir);
     }
@@ -234,39 +251,30 @@ public class SeanceController {
      * @param sortDir the current sort direction
      * @return the redirect URL with query parameters
      */
-    private String buildAdminSeancesRedirect(String keyword,
-                                             Long cinemaId,
-                                             boolean showArchived,
-                                             String sortField,
-                                             String sortDir) {
-        StringBuilder redirect = new StringBuilder(REDIRECT_ADMIN_SEANCES);
-
-        boolean hasParam = false;
+    private String buildAdminSeancesRedirect(String keyword, Long cinemaId, boolean showArchived, String sortField, String sortDir) {
+        // les paramètres sont encodés : un mot-clé avec un espace, un & ou un accent ne casse plus l'URL
+        UriComponentsBuilder redirect = UriComponentsBuilder.fromPath("/admin/seances");
 
         if (keyword != null && !keyword.isBlank()) {
-            redirect.append("?keyword=").append(keyword);
-            hasParam = true;
+            redirect.queryParam("keyword", keyword);
         }
 
         if (cinemaId != null) {
-            redirect.append(hasParam ? "&" : "?").append("cinemaId=").append(cinemaId);
-            hasParam = true;
+            redirect.queryParam("cinemaId", cinemaId);
         }
 
         if (showArchived) {
-            redirect.append(hasParam ? "&" : "?").append("showArchived=true");
-            hasParam = true;
+            redirect.queryParam("showArchived", true);
         }
 
         if (sortField != null && !sortField.isBlank()) {
-            redirect.append(hasParam ? "&" : "?").append("sortField=").append(sortField);
-            hasParam = true;
+            redirect.queryParam("sortField", sortField);
         }
 
         if (sortDir != null && !sortDir.isBlank()) {
-            redirect.append(hasParam ? "&" : "?").append("sortDir=").append(sortDir);
+            redirect.queryParam("sortDir", sortDir);
         }
 
-        return redirect.toString();
+        return "redirect:" + redirect.encode().build().toUriString();
     }
 }
