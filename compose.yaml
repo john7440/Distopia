@@ -24,6 +24,28 @@ services:
       retries: 10
       start_period: 30s
 
+  # MongoDB : journal des imports
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: distopia
+      MONGO_INITDB_ROOT_PASSWORD: ${DISTOPIA_MONGO_PASSWORD:?MongoDB password required}
+
+    ports:
+      - "127.0.0.1:27018:27017"
+
+    volumes:
+      - mongo-data:/data/db
+
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
   # application conteneurisée : docker compose up -d --build lance la base et le site
   app:
     build: .
@@ -32,11 +54,17 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mongo:
+        condition: service_healthy
 
     environment:
       DB_URL: jdbc:mariadb://db:3306/distopia2
       DB_USER: distopia
       DB_PASS: ${DISTOPIA_DB_PASSWORD:?Database password required}
+      MONGO_HOST: mongo
+      MONGO_PORT: "27017"
+      MONGO_USER: distopia
+      MONGO_PASS: ${DISTOPIA_MONGO_PASSWORD:?MongoDB password required}
       TMDB_API_KEY: ${TMDB_API_KEY:-}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
@@ -48,3 +76,4 @@ services:
 
 volumes:
   mariadb-data:
+  mongo-data:

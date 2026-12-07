@@ -1,0 +1,69 @@
+@startuml
+title Distopia - Enchaînement des maquettes
+' Chaque état est un écran, chaque flèche l'action de l'utilisateur qui mène à l'écran suivant
+
+hide empty description
+skinparam state {
+  BackgroundColor<<public>> #E7F1FB
+  BackgroundColor<<connecte>> #E5F4E4
+  BackgroundColor<<admin>> #F9EEDA
+}
+
+state "Accueil\n/index" as Accueil <<public>>
+state "Films\n/movies" as Films <<public>>
+state "Fiche film\n/movie?id=" as Fiche <<public>>
+state "Cinémas\n/cinemas" as Cinemas <<public>>
+state "Connexion\n(fenêtre modale)" as Connexion <<public>>
+state "Inscription\n(fenêtre modale)" as Inscription <<public>>
+state "Mentions légales /\nConfidentialité" as Legal <<public>>
+
+state "Mes réservations\n/my-reservations" as MesResa <<connecte>>
+state "Fiche film\navec confirmation" as Confirmation <<connecte>>
+
+state "Administration" as Admin <<admin>> {
+  state "Villes\n/admin/towns" as AVilles
+  state "Cinémas\n/admin/cinemas" as ACinemas
+  state "Films\n/admin/movies" as AFilms
+  state "Séances\n/admin/seances" as ASeances
+  state "Import TMDB\n/admin/import-movies" as AImport
+  AVilles -right-> ACinemas : menu admin
+  ACinemas -right-> AFilms : menu admin
+  AFilms -right-> ASeances : menu admin
+  ASeances -right-> AImport : menu admin
+  AImport --> ASeances : importer les films\nà l'affiche
+}
+
+state "Accès refusé\n(page 403)" as Refus
+
+[*] --> Accueil
+
+Accueil --> Films : « Voir tous les films »
+Accueil --> Cinemas : « Nos cinémas »
+Accueil --> Fiche : clic sur une affiche
+Accueil --> Connexion : « Connexion »
+Accueil --> Inscription : « Inscription »
+Accueil --> Legal : pied de page
+
+Films --> Fiche : clic sur une carte
+Cinemas --> Films : « Voir les films »\n(films du cinéma)
+
+Inscription --> Connexion : compte créé
+Connexion --> Accueil : connecté
+
+Fiche --> Connexion : « Connexion pour réserver »\n(visiteur)
+Fiche --> MesResa : « Réserver »\n(utilisateur connecté)
+Fiche --> Confirmation : séance déjà réservée
+Confirmation --> MesResa : « Confirmer l'ajout »
+Confirmation --> Fiche : « Annuler »
+MesResa --> Fiche : clic sur un film
+
+Accueil --> MesResa : menu utilisateur
+Accueil --> Admin : menu utilisateur\n(rôle ADMIN)
+Accueil --> Refus : URL /admin/**\nsans le rôle ADMIN
+
+legend right
+  | <back:#E7F1FB>   </back> | Visiteur |
+  | <back:#E5F4E4>   </back> | Utilisateur connecté |
+  | <back:#F9EEDA>   </back> | Administrateur |
+endlegend
+@enduml

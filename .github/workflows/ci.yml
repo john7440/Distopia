@@ -96,6 +96,43 @@ jobs:
           chmod +x mvnw
           ./mvnw -B test "-Dtest=MariaDb*" -Ddistopia.mariadb.tests=true -Dsurefire.failIfNoSpecifiedTests=false
 
+  # tests d'intégration du journal des imports sur un vrai serveur MongoDB
+  mongodb:
+    name: Tests d'intégration MongoDB
+    runs-on: ubuntu-latest
+
+    env:
+      DISTOPIA_TEST_MONGO_PASSWORD: ci-mongo-password
+
+    services:
+      mongo-test:
+        image: mongo:8.0
+        env:
+          MONGO_INITDB_ROOT_USERNAME: distopia_test
+          MONGO_INITDB_ROOT_PASSWORD: ci-mongo-password
+        ports:
+          - 27019:27017
+        options: >-
+          --health-cmd="mongosh --quiet --eval 'db.runCommand({ping: 1})'"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Tests MongoDB
+        run: |
+          chmod +x mvnw
+          ./mvnw -B test "-Dtest=Mongo*" -Ddistopia.mongo.tests=true -Dsurefire.failIfNoSpecifiedTests=false
+
   # construit l'image de l'application et vérifie que le site répond dans les conteneurs
   docker:
     name: Image Docker
@@ -108,6 +145,7 @@ jobs:
         run: |
           echo "DISTOPIA_DB_PASSWORD=ci-db-password" > .env
           echo "DISTOPIA_DB_ROOT_PASSWORD=ci-root-password" >> .env
+          echo "DISTOPIA_MONGO_PASSWORD=ci-mongo-password" >> .env
 
       - name: Construire et démarrer les conteneurs
         run: docker compose up -d --build

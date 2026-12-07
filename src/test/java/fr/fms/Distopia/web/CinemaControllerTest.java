@@ -1,6 +1,8 @@
 package fr.fms.Distopia.web;
 
 import fr.fms.Distopia.entities.Cinema;
+import fr.fms.Distopia.entities.ImportType;
+import fr.fms.Distopia.service.ImportLogService;
 import fr.fms.Distopia.service.CinemaCsvImporter;
 import fr.fms.Distopia.service.CinemaService;
 import fr.fms.Distopia.service.TownService;
@@ -18,6 +20,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.NoSuchElementException;
 
@@ -45,6 +48,8 @@ class CinemaControllerTest {
     private TownService townService;
     @MockitoBean
     private CinemaCsvImporter cinemaCsvImporter;
+    @MockitoBean
+    private ImportLogService importLogService;
     @MockitoBean
     private DistopiaUserDetailsService userDetailsService;
 
@@ -125,6 +130,9 @@ class CinemaControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/cinemas"))
                 .andExpect(flash().attributeExists("message"));
+
+        verify(importLogService).record(ImportType.CINEMA_CSV, "10 cinémas importés, 2 ignorés",
+                Map.of("imported", 10, "skipped", 2), List.of());
     }
 
     @Test
@@ -139,6 +147,8 @@ class CinemaControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/cinemas"))
                 .andExpect(flash().attributeExists("error"));
+
+        verify(importLogService).record(ImportType.CINEMA_CSV, "Échec de l'import", Map.of(), List.of("CSV error"));
     }
 
     //------------------tests for admin-cinema-------------------------

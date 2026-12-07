@@ -151,6 +151,47 @@
                 automatiquement depuis TMDB</p>
         </div>
 
+        <!-- journal des imports, lu dans MongoDB -->
+        <section class="mt-5" aria-labelledby="importHistoryTitle" th:if="${importHistory != null}">
+            <h2 id="importHistoryTitle" class="h5 fw-bold mb-3">
+                <i class="bi bi-journal-text" aria-hidden="true"></i> Derniers imports
+            </h2>
+
+            <p th:unless="${importHistory.available}" class="text-muted small">
+                Le journal des imports est momentanément indisponible.
+            </p>
+            <p th:if="${importHistory.available and importHistory.entries.isEmpty()}" class="text-muted small">
+                Aucun import enregistré pour le moment.
+            </p>
+
+            <div class="table-responsive" th:if="${!importHistory.entries.isEmpty()}">
+                <table class="table table-sm align-middle">
+                    <caption class="visually-hidden">Les 10 derniers imports, du plus récent au plus ancien</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Résultat</th>
+                        <th scope="col">Par</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="entry : ${importHistory.entries}">
+                        <td class="text-nowrap" th:text="${#temporals.format(entry.importedAt, 'dd/MM/yyyy HH:mm')}">06/12/2026 20:45</td>
+                        <td><span class="badge text-bg-secondary" th:text="${entry.type.label}">Film TMDB</span></td>
+                        <td>
+                            <span th:text="${entry.summary}">"Inception" importé</span>
+                            <ul th:if="${!entry.warnings.isEmpty()}" class="small text-warning-emphasis mb-0 mt-1">
+                                <li th:each="warning : ${entry.warnings}" th:text="${warning}">Avertissement</li>
+                            </ul>
+                        </td>
+                        <td th:text="${entry.username}">admin</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
     </div>
 </section>
 </body>
