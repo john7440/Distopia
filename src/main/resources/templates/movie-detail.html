@@ -12,7 +12,7 @@
 <section layout:fragment="content">
     <div class="container py-4">
 
-        <a th:href="@{/movies}" id="backButton" class="btn btn-outline-primary mb-4">
+        <a th:href="@{/movies}" class="btn btn-outline-primary mb-4" data-history-back>
             <i class="bi bi-arrow-left" aria-hidden="true"></i> Retour
         </a>
 
@@ -78,6 +78,25 @@
 
                 <th:block th:unless="${cinema == null}"
                           th:with="selectedIso=${#temporals.format(selectedDay, 'yyyy-MM-dd')}">
+
+                    <!-- séance déjà réservée : on demande confirmation avant d'ajouter des places -->
+                    <div th:if="${confirmNeeded}" class="alert alert-warning seance-confirm" role="alert">
+                        <p class="mb-2">
+                            <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                            Vous avez déjà réservé la séance de <strong th:text="${pendingSeanceTime}">20:45</strong>.
+                            Ajouter <strong th:text="${pendingQuantity == 1 ? '1 place' : pendingQuantity + ' places'}">2 places</strong>
+                            à votre réservation ?
+                        </p>
+                        <form th:action="@{/reserve}" method="post" class="d-flex flex-wrap gap-2">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <input type="hidden" name="seanceId" th:value="${pendingSeanceId}">
+                            <input type="hidden" name="quantity" th:value="${pendingQuantity}">
+                            <input type="hidden" name="confirmed" value="true">
+                            <button type="submit" class="btn btn-primary btn-sm">Confirmer l’ajout</button>
+                            <a th:href="@{/movie(id=${movie.id}, cinemaId=${cinema.id}, date=${selectedIso})} + '#seances'"
+                               class="btn btn-outline-secondary btn-sm">Annuler</a>
+                        </form>
+                    </div>
 
                     <!-- choix du cinéma : une liste quand le film passe dans plusieurs cinémas -->
                     <form th:if="${#lists.size(cinemas) > 1}" id="seanceFilters"

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title>Distopia — Erreur</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <div class="container py-5 text-center">
+        <i class="bi bi-exclamation-octagon display-1 text-secondary" aria-hidden="true"></i>
+        <h1 class="mt-3">Une erreur est survenue</h1>
+        <p class="fs-5 text-muted">La page n'a pas pu être affichée. Réessayez dans quelques instants.</p>
+        <p class="text-muted" th:if="${status != null}" th:text="'Code ' + ${status}">Code 500</p>
+        <a th:href="@{/index}" class="btn btn-primary">
+            <i class="bi bi-house" aria-hidden="true"></i> Retour à l'accueil
+        </a>
+    </div>
+</section>
+</body>
+</html>

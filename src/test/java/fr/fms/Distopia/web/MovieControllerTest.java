@@ -225,6 +225,22 @@ class MovieControllerTest {
         verify(model).addAttribute("reverseSortDir", "desc");
     }
 
+    @Test
+    @DisplayName("adminMovies() - falls back to the title and first page when the URL values are invalid")
+    void adminMovies_ShouldFallBackToDefaultsWhenSortOrPageIsInvalid(){
+        Page<Movie> moviePage = new PageImpl<>(List.of(movie));
+        authenticate(adminUser);
+        when(movieService.searchAdmin(null, false, "title", "asc", 0))
+                .thenReturn(moviePage);
+        when(cinemaService.getAll()).thenReturn(List.of(cinema));
+
+        movieController.adminMovies(null, -1, false, "password", "sideways", model);
+
+        verify(movieService).searchAdmin(null, false, "title", "asc", 0);
+        verify(model).addAttribute("sortField", "title");
+        verify(model).addAttribute("currentPage", 0);
+    }
+
     //-----------------------------tests for saveMovie()------------------------
     @Test
     @DisplayName("saveMovie() - saves movie and redirects for admin user")
@@ -346,10 +362,11 @@ class MovieControllerTest {
     void deleteMovie_ShouldSoftDeleteMovieAndRedirectsForAdminUser(){
         authenticate(adminUser);
 
-        String view = movieController.deleteMovie(1L);
+        String view = movieController.deleteMovie(1L, redirectAttributes);
 
         assertThat(view).isEqualTo("redirect:/admin/movies");
         verify(movieService).softDelete(1L);
+        verify(redirectAttributes).addFlashAttribute("message", "Film supprimé avec succès");
     }
 
     //-----------------------tests for movieDetail()----------------------

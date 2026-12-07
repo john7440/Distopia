@@ -8,37 +8,52 @@ participant "ReservationRepository" as ReservationRepo
 participant "SeanceRepository" as SeanceRepo
 
 activate User
-User -> Controller : POST /reserve
+User -> Controller : POST /reserve (seanceId, quantity, confirmed)
 activate Controller
 
 Controller -> Service : existsByUserAndSeance(userId, seanceId)
 activate Service
 
-Service -> ReservationRepo : findByUserIdAndSeanceId(userId, seanceId)
+Service -> ReservationRepo : existsByUserIdAndSeanceId(userId, seanceId)
 activate ReservationRepo
-ReservationRepo --> Service : Optional<Reservation>
+ReservationRepo --> Service : boolean
 deactivate ReservationRepo
 
 Service --> Controller : alreadyBooked
 deactivate Service
 
 alt already booked and not confirmed
-    Controller --> User : redirect and ask confirmation
+    Controller -> Service : findSeance(seanceId)
+    activate Service
+    Service -> SeanceRepo : findById(seanceId)
+    activate SeanceRepo
+    SeanceRepo --> Service : Optional<Seance>
+    deactivate SeanceRepo
+    Service --> Controller : Optional<Seance>
+    deactivate Service
+
+    alt seance found
+        Controller --> User : redirect /movie?id&cinemaId&date#seances\n(confirmation box on the movie page)
+    else seance deleted
+        Controller --> User : redirect /my-reservations with error
+    end
 else new or confirmed reservation
     Controller -> Service : createReservation(seanceId, userId, quantity)
     activate Service
 
     Service -> SeanceRepo : findByIdForUpdate(seanceId)
     activate SeanceRepo
-    SeanceRepo --> Service : locked seance
+    SeanceRepo --> Service : locked seance (pessimistic write lock)
     deactivate SeanceRepo
 
-    alt not enough seats
-        Service --> Controller : NoSeatsAvailableException
-        deactivate Service
-        Controller --> User : redirect with error
+    Service -> Service : validateReservationRequest(seance, quantity)\n(active, future, movie and cinema not deleted)
+
+    alt invalid seance or not enough seats
+        Service --> Controller : IllegalStateException / NoSeatsAvailableException
+        Controller --> User : redirect /my-reservations with error
     else enough seats
-        Service -> ReservationRepo : save(reservation)
+        Service -> SeanceRepo : save(seance with fewer available seats)
+        Service -> ReservationRepo : save(new reservation or merged quantity)
         activate ReservationRepo
         ReservationRepo --> Service : saved reservation
         deactivate ReservationRepo
@@ -46,7 +61,7 @@ else new or confirmed reservation
         Service --> Controller : reservation created
         deactivate Service
 
-        Controller --> User : redirect with success
+        Controller --> User : redirect /my-reservations with success
         deactivate Controller
     end
 end

@@ -58,6 +58,9 @@ public class MovieController {
     /** Fields the public movie list can be sorted by: any other value falls back to the title */
     private static final Set<String> PUBLIC_SORT_FIELDS = Set.of("title", "releaseDate", "duration");
 
+    /** Fields the admin movie list can be sorted by: any other value falls back to the title */
+    private static final Set<String> ADMIN_SORT_FIELDS = Set.of("title", "releaseDate");
+
     /** Number of images displayed in the gallery of a movie page */
     private static final int GALLERY_LIMIT = 5;
 
@@ -122,6 +125,11 @@ public class MovieController {
                               @RequestParam(defaultValue = "title")    String  sortField,
                               @RequestParam(defaultValue = "asc")      String  sortDir,
                               Model model) {
+        // un tri ou une page invalide (URL modifiée à la main) ferait échouer la requête : on revient aux valeurs par défaut
+        sortField = ADMIN_SORT_FIELDS.contains(sortField) ? sortField : "title";
+        sortDir = "desc".equalsIgnoreCase(sortDir) ? "desc" : "asc";
+        page = Math.max(page, 0);
+
         Page<Movie> moviePage = movieService.searchAdmin(keyword,showDeleted, sortField,sortDir,page);
 
         model.addAttribute("moviePage",moviePage);
@@ -198,11 +206,13 @@ public class MovieController {
      * as deleted and disables its upcoming scheduled seances.
      *
      * @param id      the unique identifier of the movie to soft-delete
+     * @param redirectAttributes flash messages for the admin page
      * @return a redirection URL to the admin movies page, or the default redirection if unauthorized
      */
     @PostMapping("/admin/deleteMovie")
-    public String deleteMovie(@RequestParam Long id){
+    public String deleteMovie(@RequestParam Long id, RedirectAttributes redirectAttributes){
         movieService.softDelete(id);
+        redirectAttributes.addFlashAttribute(MESSAGE, "Film supprimé avec succès");
         return REDIRECT_ADMIN_MOVIES;
     }
 

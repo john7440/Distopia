@@ -19,6 +19,7 @@ usecase "Consulter les films" as UC1
 usecase "Consulter les cinémas" as UC2
 usecase "Consulter les details d'un film" as UC3
 usecase "Consulter les séances d'un film" as UC4
+usecase "Rechercher un cinéma\n(département, ville, nom)" as UC8
 
 usecase "Réserver une ou plusieurs places" as UC6
 
@@ -27,10 +28,12 @@ usecase "Consulter son historique de réservations" as UC7
 note bottom of A1
     Inclut :
     - CRUD Villes
-    - CRUD Cinémas
-    - CRUD Films (soft delete)
-    - CRUD Séances
+    - CRUD Cinémas (soft delete, restauration)
+    - Importer les cinémas depuis un CSV
+    - CRUD Films (soft delete, restauration)
+    - CRUD Séances (archivage, suppression groupée)
     - Importer films depuis TMDB
+    - Générer les séances des films à l'affiche
 end note
 
 Visiteur -- UC1
@@ -38,6 +41,7 @@ Visiteur -- UC2
 Visiteur -- UC3
 Visiteur -- UC4
 Visiteur -- UC5
+Visiteur -- UC8
 
 Utilisateur -- UC6
 
@@ -47,5 +51,6 @@ UC6 ..> AUTH : <<include>>
 A1 ..> AUTH : <<include>>
 
 UC7 .up.> UC6 : <<extend>>
+UC8 .up.> UC2 : <<extend>>
 }
 @enduml

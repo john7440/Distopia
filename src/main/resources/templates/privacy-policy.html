@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title>Distopia — Politique de confidentialité</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <div class="container py-4">
+
+        <header class="page-hero">
+            <p class="page-hero-eyebrow">Infos légales</p>
+            <h1 class="page-hero-title">Politique de confidentialité</h1>
+            <p class="page-hero-lead">Les données que Distopia enregistre, pourquoi, et ce que vous pouvez en faire</p>
+        </header>
+
+        <div class="reading-width">
+
+            <section class="mb-5" aria-labelledby="collectedTitle">
+                <h2 id="collectedTitle" class="h4 fw-bold">Données collectées</h2>
+                <p>Distopia n’enregistre que les données nécessaires à la création d’un compte et aux réservations :</p>
+                <ul>
+                    <li>le nom d’utilisateur et l’adresse email saisis à l’inscription ;</li>
+                    <li>le mot de passe, stocké uniquement sous forme hachée (BCrypt), jamais en clair ;</li>
+                    <li>les réservations : séance, nombre de places, prix unitaire et date de réservation.</li>
+                </ul>
+                <p>Ces données ne sont ni revendues, ni transmises à des tiers, ni utilisées à des fins publicitaires.</p>
+            </section>
+
+            <section class="mb-5" aria-labelledby="cookiesTitle">
+                <h2 id="cookiesTitle" class="h4 fw-bold">Cookies et stockage local</h2>
+                <ul>
+                    <li>
+                        <strong>Cookie de session</strong> (<code>JSESSIONID</code>) : il garde la connexion ouverte
+                        et protège les formulaires (jeton CSRF). Il est strictement nécessaire et supprimé à la déconnexion.
+                    </li>
+                    <li>
+                        <strong>Thème clair ou sombre</strong> : votre choix est enregistré dans le stockage local
+                        du navigateur (<code>distopia-theme</code>). Il ne quitte pas votre appareil.
+                    </li>
+                </ul>
+                <p>Le site n’utilise aucun cookie publicitaire ni outil de mesure d’audience.</p>
+            </section>
+
+            <section class="mb-5" aria-labelledby="thirdPartyTitle">
+                <h2 id="thirdPartyTitle" class="h4 fw-bold">Services tiers</h2>
+                <ul>
+                    <li>
+                        <strong>Bandes-annonces YouTube</strong> : le lecteur n’est chargé qu’après un clic sur le bouton
+                        de lecture, depuis le domaine youtube-nocookie.com. Tant que vous ne cliquez pas, aucune
+                        connexion n’est faite vers YouTube.
+                    </li>
+                    <li>
+                        <strong>Images TMDB</strong> : les affiches et images des films sont chargées depuis les serveurs
+                        de The Movie Database, qui reçoivent votre adresse IP comme pour toute image en ligne.
+                    </li>
+                    <li>
+                        <strong>jsDelivr</strong> : les icônes et le script Bootstrap sont servis par ce CDN.
+                    </li>
+                </ul>
+            </section>
+
+            <section class="mb-5" aria-labelledby="rightsTitle">
+                <h2 id="rightsTitle" class="h4 fw-bold">Durée de conservation et droits</h2>
+                <p>
+                    Les données sont conservées tant que le compte existe. Conformément au RGPD, vous pouvez
+                    demander l’accès, la rectification ou la suppression de vos données en contactant l’éditeur
+                    (voir les <a th:href="@{/mentions-legales}">mentions légales</a>).
+                </p>
+            </section>
+
+        </div>
+    </div>
+</section>
+</body>
+</html>

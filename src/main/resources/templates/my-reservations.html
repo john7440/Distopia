@@ -5,74 +5,120 @@
       layout:decorate="~{layout}">
 <head>
     <title>Distopia — Mes réservations</title>
+    <link rel="stylesheet" th:href="@{/css/reservations.css}">
 </head>
 <body>
 <section layout:fragment="content">
-    <div class="container py-5">
+    <div class="container py-4">
 
-        <h1 class="h2 fw-bold mb-4">
-            <i class="bi bi-ticket-perforated text-body"></i> Mes réservations
-        </h1>
+        <!-- header -->
+        <header class="page-hero">
+            <p class="page-hero-eyebrow">Mon espace</p>
+            <h1 class="page-hero-title">Mes réservations</h1>
+            <p class="page-hero-lead">Retrouvez vos places pour les prochaines séances et l’historique de vos sorties</p>
+            <ul class="page-hero-stats" th:if="${history.total() > 0}">
+                <li class="page-hero-stat">
+                    <strong th:text="${#lists.size(history.upcoming)}">2</strong>
+                    <span th:text="${#lists.size(history.upcoming) > 1 ? 'séances à venir' : 'séance à venir'}">séances à venir</span>
+                </li>
+                <li class="page-hero-stat">
+                    <strong th:text="${#lists.size(history.past)}">5</strong>
+                    <span th:text="${#lists.size(history.past) > 1 ? 'séances passées' : 'séance passée'}">séances passées</span>
+                </li>
+            </ul>
+        </header>
 
-        <div th:if="${message}"
-             class="alert alert-success alert-dismissible fade show">
+        <!-- messages flash -->
+        <div th:if="${message}" class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2" role="status">
+            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
             <span th:text="${message}"></span>
-
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert">
-            </button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
         </div>
 
-        <div th:if="${error}"
-             class="alert alert-danger alert-dismissible fade show">
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+            <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
             <span th:text="${error}"></span>
-
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert">
-            </button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
         </div>
 
-        <div th:if="${reservations != null and !reservations.isEmpty()}">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead class="table-dark">
-                    <tr>
-                        <th>Film</th>
-                        <th>Date de séance</th>
-                        <th>Heure</th>
-                        <th>Places</th>
-                        <th>Prix unitaire</th>
-                        <th>Réservé le</th>
-                        <th>Cinéma</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="resa : ${reservations}">
-                        <td th:text="${resa.seance.movie.title}"></td>
-                        <td th:text="${#temporals.format(resa.seance.dateTime, 'dd/MM/yyyy')}"></td>
-                        <td th:text="${#temporals.format(resa.seance.dateTime, 'HH:mm')}"></td>
-                        <td th:text="${resa.quantity}"></td>
-                        <td th:text="${resa.unitPriceAtBooking} + ' €'"></td>
-                        <td th:text="${#temporals.format(resa.reservedAt, 'dd/MM/yyyy HH:mm')}"></td>
-                        <td th:text="${resa.seance.cinema.name}"></td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        <!-- séances à venir -->
+        <section th:if="${!#lists.isEmpty(history.upcoming)}" class="reservation-section" aria-labelledby="upcomingTitle">
+            <h2 id="upcomingTitle" class="reservation-section-title">À venir</h2>
+            <ul class="reservation-list">
+                <li th:each="resa : ${history.upcoming}"
+                    th:insert="~{:: reservationCard(${resa}, false)}"></li>
+            </ul>
+        </section>
 
-        <div th:if="${reservations == null or reservations.isEmpty()}"
-             class="text-center py-5 text-muted">
-            <i class="bi bi-ticket fs-1 d-block mb-3"></i>
-            <p class="fs-5">Vous n'avez pas encore de réservation</p>
-            <a th:href="@{/cinemas}" class="btn btn-primary">
-                <i class="bi bi-camera-reels"></i> Trouver un cinéma
+        <!-- séances passées -->
+        <section th:if="${!#lists.isEmpty(history.past)}" class="reservation-section" aria-labelledby="pastTitle">
+            <h2 id="pastTitle" class="reservation-section-title">Passées</h2>
+            <ul class="reservation-list reservation-list--past">
+                <li th:each="resa : ${history.past}"
+                    th:insert="~{:: reservationCard(${resa}, true)}"></li>
+            </ul>
+        </section>
+
+        <!-- aucune réservation -->
+        <div th:if="${history.total() == 0}" class="reservation-empty">
+            <i class="bi bi-ticket-perforated" aria-hidden="true"></i>
+            <p class="fs-5 mb-3">Vous n’avez pas encore de réservation</p>
+            <a th:href="@{/movies}" class="btn btn-primary">
+                <i class="bi bi-film" aria-hidden="true"></i> Voir les films
             </a>
         </div>
 
     </div>
+
+    <!-- carte d'une réservation (fragment utilisé par les deux listes) -->
+    <th:block th:if="${false}">
+        <article th:fragment="reservationCard(resa, past)" class="reservation-card">
+            <div class="reservation-poster">
+                <img th:if="${resa.seance.movie.imageUrl != null and !resa.seance.movie.imageUrl.isBlank()}"
+                     th:src="${resa.seance.movie.imageUrl}" alt="" loading="lazy">
+                <i th:unless="${resa.seance.movie.imageUrl != null and !resa.seance.movie.imageUrl.isBlank()}"
+                   class="bi bi-film" aria-hidden="true"></i>
+            </div>
+
+            <div class="reservation-body">
+                <h3 class="reservation-title">
+                    <a th:href="@{/movie(id=${resa.seance.movie.id})}" th:text="${resa.seance.movie.title}">Titre</a>
+                    <span th:if="${past}" class="badge text-bg-secondary">Passée</span>
+                </h3>
+                <p class="reservation-when">
+                    <i class="bi bi-calendar-event" aria-hidden="true"></i>
+                    <span th:text="${#temporals.format(resa.seance.dateTime, 'EEEE d MMMM yyyy', #locale.FRENCH)}">lundi 7 décembre 2026</span>
+                    <span aria-hidden="true">·</span>
+                    <strong th:text="${#temporals.format(resa.seance.dateTime, 'HH:mm')}">14:00</strong>
+                </p>
+                <p class="reservation-where">
+                    <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                    <span th:text="${resa.seance.cinema.name}">Cinéma</span><span th:if="${resa.seance.cinema.town != null}"
+                          th:text="' – ' + ${resa.seance.cinema.town.name}"> – Paris</span>
+                </p>
+            </div>
+
+            <dl class="reservation-figures">
+                <div>
+                    <dt>Places</dt>
+                    <dd th:text="${resa.quantity}">2</dd>
+                </div>
+                <div>
+                    <dt>Prix unitaire</dt>
+                    <dd th:text="${#numbers.formatDecimal(resa.unitPriceAtBooking, 1, 2)} + ' €'">9.50 €</dd>
+                </div>
+                <div>
+                    <dt>Total</dt>
+                    <dd class="reservation-total"
+                        th:text="${#numbers.formatDecimal(resa.unitPriceAtBooking * resa.quantity, 1, 2)} + ' €'">19.00 €</dd>
+                </div>
+            </dl>
+
+            <p class="reservation-booked-at">
+                Réservé le <span th:text="${#temporals.format(resa.reservedAt, 'dd/MM/yyyy à HH:mm')}">06/12/2026 à 19:28</span>
+            </p>
+        </article>
+    </th:block>
 </section>
 </body>
 </html>

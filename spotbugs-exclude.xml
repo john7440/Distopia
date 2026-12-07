@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- alertes SpotBugs écartées volontairement, chacune avec sa justification -->
+<FindBugsFilter>
+
+    <!-- EI_EXPOSE_REP2 : les services et repositories injectés par constructeur sont des beans Spring
+         partagés, les garder par référence est le fonctionnement normal de l'injection de dépendances -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="~fr\.fms\.Distopia\.(service|web|tmdb\.web)\.[A-Za-z]+(Service|Controller)"/>
+        <Method name="&lt;init&gt;"/>
+    </Match>
+
+    <!-- CRLF_INJECTION_LOGS : seuls des identifiants numériques (Long, int) sont journalisés ici,
+         ils ne peuvent pas contenir de retour à la ligne ; le titre TMDB est nettoyé avant d'être journalisé -->
+    <Match>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+        <Or>
+            <And>
+                <Class name="fr.fms.Distopia.service.ReservationService"/>
+                <Method name="createReservation"/>
+            </And>
+            <And>
+                <Class name="fr.fms.Distopia.tmdb.web.TmdbController"/>
+                <Method name="importMovie"/>
+            </And>
+        </Or>
+    </Match>
+
+    <!-- ENTITY_MASS_ASSIGNMENT : l'utilisateur vient de @AuthenticationPrincipal, c'est-à-dire du contexte
+         Spring Security, et non des paramètres de la requête : aucun champ ne peut être affecté par le client -->
+    <Match>
+        <Bug pattern="ENTITY_MASS_ASSIGNMENT"/>
+        <Class name="fr.fms.Distopia.web.ReservationController"/>
+    </Match>
+
+</FindBugsFilter>

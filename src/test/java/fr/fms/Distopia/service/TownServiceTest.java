@@ -74,6 +74,30 @@ class TownServiceTest {
     }
 
     @Test
+    @DisplayName("save() - rejects a new town when the name already exists, case ignored")
+    void save_ShouldRejectNewTownWhenNameAlreadyExists() {
+        when(townRepository.findByNameIgnoreCase("paris")).thenReturn(Optional.of(town));
+
+        assertThatThrownBy(() -> townService.save(null, "paris"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Cette ville existe déjà");
+
+        verify(townRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("save() - keeps the name of the town being updated")
+    void save_ShouldAcceptSameNameWhenUpdatingSameTown() {
+        when(townRepository.findByNameIgnoreCase("Paris")).thenReturn(Optional.of(town));
+        when(townRepository.findById(1L)).thenReturn(Optional.of(town));
+        when(townRepository.save(any(Town.class))).thenAnswer(i -> i.getArgument(0));
+
+        Town result = townService.save(1L, "Paris");
+
+        assertThat(result.getName()).isEqualTo("Paris");
+    }
+
+    @Test
     @DisplayName("save() - rejects update when town does not exist")
     void save_ShouldRejectUpdateWhenTownDoesNotExist() {
         when(townRepository.findById(99L)).thenReturn(Optional.empty());

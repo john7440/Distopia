@@ -41,7 +41,57 @@ class ReservationServiceTest {
         verify(reservationRepository).findByUserIdOrderByReservedAtDesc(1L);
     }
 
+    //------------test getHistoryByUser()----------------
+    @Test
+    @DisplayName("getHistoryByUser() - splits upcoming and past reservations, each one sorted")
+    void getHistoryByUser_ShouldSplitUpcomingAndPastReservations() {
+        Reservation nextWeek = reservationAt(LocalDateTime.now().plusDays(7));
+        Reservation tomorrow = reservationAt(LocalDateTime.now().plusDays(1));
+        Reservation lastMonth = reservationAt(LocalDateTime.now().minusDays(30));
+        Reservation yesterday = reservationAt(LocalDateTime.now().minusDays(1));
+        when(reservationRepository.findByUserIdOrderByReservedAtDesc(1L))
+                .thenReturn(List.of(nextWeek, lastMonth, tomorrow, yesterday));
+
+        ReservationService.ReservationHistory history = reservationService.getHistoryByUser(1L);
+
+        assertThat(history.upcoming()).containsExactly(tomorrow, nextWeek);
+        assertThat(history.past()).containsExactly(yesterday, lastMonth);
+        assertThat(history.total()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("getHistoryByUser() - returns empty lists when the user has no reservation")
+    void getHistoryByUser_ShouldReturnEmptyListsWhenNoReservation() {
+        when(reservationRepository.findByUserIdOrderByReservedAtDesc(1L)).thenReturn(List.of());
+
+        ReservationService.ReservationHistory history = reservationService.getHistoryByUser(1L);
+
+        assertThat(history.upcoming()).isEmpty();
+        assertThat(history.past()).isEmpty();
+        assertThat(history.total()).isZero();
+    }
+
+    @Test
+    @DisplayName("getHistoryByUser() - returns lists that cannot be modified")
+    void getHistoryByUser_ShouldReturnUnmodifiableLists() {
+        Reservation tomorrow = reservationAt(LocalDateTime.now().plusDays(1));
+        when(reservationRepository.findByUserIdOrderByReservedAtDesc(1L)).thenReturn(List.of(tomorrow));
+
+        ReservationService.ReservationHistory history = reservationService.getHistoryByUser(1L);
+
+        assertThatThrownBy(() -> history.upcoming().clear()).isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> history.past().add(tomorrow)).isInstanceOf(UnsupportedOperationException.class);
+    }
+
     //--------------------helpers avec données réutilisables----------------
+    private Reservation reservationAt(LocalDateTime seanceDateTime) {
+        Seance seance = new Seance();
+        seance.setDateTime(seanceDateTime);
+        Reservation reservation = new Reservation();
+        reservation.setSeance(seance);
+        return reservation;
+    }
+
     private Seance buildSeance(int availableSeats) {
         Movie movie = new Movie();
         movie.setId(10L);
@@ -281,8 +331,7 @@ class ReservationServiceTest {
     @Test
     @DisplayName("existsByUserAndSeance() - return true if the booking exist")
     void existsByUserAndSeance_ShouldReturnTrueIfBookingExist() {
-        when(reservationRepository.findByUserIdAndSeanceId(1L,1L))
-                .thenReturn(Optional.of(new Reservation()));
+        when(reservationRepository.existsByUserIdAndSeanceId(1L,1L)).thenReturn(true);
 
         assertThat(reservationService.existsByUserAndSeance(1L,1L)).isTrue();
     }
@@ -290,56 +339,27 @@ class ReservationServiceTest {
     @Test
     @DisplayName("existsByUserAndSeance() - return false if the booking not exist")
     void existsByUserAndSeance_ShouldReturnFalseIfBookingNotExist() {
-        when(reservationRepository.findByUserIdAndSeanceId(1L,1L))
-                .thenReturn(Optional.empty());
+        when(reservationRepository.existsByUserIdAndSeanceId(1L,1L)).thenReturn(false);
 
         assertThat(reservationService.existsByUserAndSeance(1L,1L)).isFalse();
     }
 
-    //--------------test getMovieIdBySeance()-------------------------------
+    //--------------tests findSeance()-------------------------------
     @Test
-    @DisplayName("getMovieIdBySeance() - returns the correct movieId of the seance")
-    void getMovieIdBySeance_ShouldReturnMovieIdBySeance() {
-        Movie movie = new Movie();
-        movie.setId(10L);
-
+    @DisplayName("findSeance() - returns the seance when it exists")
+    void findSeance_ShouldReturnSeanceWhenItExists() {
         Seance seance = new Seance();
-        seance.setMovie(movie);
-
         when(seanceRepository.findById(1L)).thenReturn(Optional.of(seance));
 
-        assertThat(reservationService.getMovieIdBySeance(1L)).isEqualTo(10L);
+        assertThat(reservationService.findSeance(1L)).containsSame(seance);
     }
 
     @Test
-    @DisplayName("getMovieIdBySeance() - returns null if empty")
-    void getMovieIdBySeance_ShouldReturnNullIfEmpty() {
+    @DisplayName("findSeance() - returns empty when the seance does not exist")
+    void findSeance_ShouldReturnEmptyWhenSeanceDoesNotExist() {
         when(seanceRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThat(reservationService.getMovieIdBySeance(1L)).isNull();
-    }
-
-    //---------------------tests getCinemaIdBySeance()------------------
-    @Test
-    @DisplayName("getCinemaBySeance() - returns the correct cinemaId of the seance")
-    void getCinemaIdBySeance_ShouldReturnCinemaIdBySeance() {
-        Cinema cinema = new Cinema();
-        cinema.setId(10L);
-
-        Seance seance = new Seance();
-        seance.setCinema(cinema);
-
-        when(seanceRepository.findById(1L)).thenReturn(Optional.of(seance));
-
-        assertThat(reservationService.getCinemaIdBySeance(1L)).isEqualTo(10L);
-    }
-
-    @Test
-    @DisplayName("getCinemaBySeance() - returns ull if empty")
-    void getCinemaIdBySeance_ShouldReturnNullIfEmpty() {
-        when(seanceRepository.findById(1L)).thenReturn(Optional.empty());
-
-        assertThat(reservationService.getCinemaIdBySeance(1L)).isNull();
+        assertThat(reservationService.findSeance(1L)).isEmpty();
     }
 
 

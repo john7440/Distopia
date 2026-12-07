@@ -538,12 +538,6 @@
     font-weight: 800;
 }
 
-.seance-date {
-    margin-left: .35rem;
-    color: var(--bs-secondary-color);
-    font-size: .9rem;
-}
-
 .seance-price {
     font-weight: 700;
     white-space: nowrap;

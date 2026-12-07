@@ -92,49 +92,16 @@ class SeanceControllerTest {
         return form;
     }
 
-    //----------------------------tests for seancesByMovie()-------------------------
-    @Test
-    @DisplayName("seancesByMovie() - return 'seances' view")
-    void seancesByMovie_ShouldReturnsSeancesView() {
-        when(seanceService.getByMovieAndCinema(1L,1L)).thenReturn(List.of(seance));
-
-        String view = seanceController.seancesByMovie(1L,model, 1L);
-
-        assertThat(view).isEqualTo("seances");
-    }
-
-    @Test
-    @DisplayName("seancesByMovie() - adds seances, movieId and cinemaId to model")
-    void seancesByMovie_ShouldAddSeancesAndCinemaIdToModel() {
-        when(seanceService.getByMovieAndCinema(1L,1L)).thenReturn(List.of(seance));
-
-        seanceController.seancesByMovie(1L,model,1L);
-
-        verify(model).addAttribute("seances", List.of(seance));
-        verify(model).addAttribute("movieId", 1L);
-        verify(model).addAttribute("cinemaId", 1L);
-    }
-
-    @Test
-    @DisplayName("seancesByMovie() - calls seanceService.getByMovieAndCinema with correct ids")
-    void seancesByMovie_ShouldReturnsSeancesAndCinemaIdWithCorrectIds() {
-        when(seanceService.getByMovieAndCinema(2L,3L)).thenReturn(List.of());
-
-        seanceController.seancesByMovie(2L,model,3L);
-
-        verify(seanceService).getByMovieAndCinema(2L,3L);
-    }
-
     //--------------------------test for adminSeances() -----------------------------
     @Test
     @DisplayName("adminSeances() - return 'admin-seances' view for admin user")
     void adminSeances_ShouldReturnAdminSeancesViewForAdminUser() {
         Page<Seance> seancePage = new PageImpl<>(List.of(seance));
-        when(seanceService.searchAdmin(null, null,true,"sortField","sortDir", 0)).thenReturn(seancePage);
+        when(seanceService.searchAdmin(null, null,true,"dateTime","asc", 0)).thenReturn(seancePage);
         when(movieService.getAll()).thenReturn(List.of(movie));
         when(cinemaService.getAll()).thenReturn(List.of(cinema));
 
-        String view = seanceController.adminSeances(null, null, true,0,"sortField","sortDir", model);
+        String view = seanceController.adminSeances(null, null, true,0,"dateTime","asc", model);
 
         assertThat(view).isEqualTo("admin-seances");
     }
@@ -145,11 +112,11 @@ class SeanceControllerTest {
     void adminSeances_ShouldAddSeancesMoviesAndCinemasToModel() {
         Page<Seance> seancePage = new PageImpl<>(List.of(seance),
                 PageRequest.of(0, 12), 1);
-        when(seanceService.searchAdmin(null, null,true,"sortField","sortDir", 0)).thenReturn(seancePage);
+        when(seanceService.searchAdmin(null, null,true,"dateTime","asc", 0)).thenReturn(seancePage);
         when(movieService.getAll()).thenReturn(List.of(movie));
         when(cinemaService.getAll()).thenReturn(List.of(cinema));
 
-        seanceController.adminSeances(null, null, true,0,"sortField","sortDir", model);
+        seanceController.adminSeances(null, null, true,0,"dateTime","asc", model);
 
         verify(model).addAttribute("seancePage", seancePage);
         verify(model).addAttribute("seances", List.of(seance));
@@ -161,13 +128,13 @@ class SeanceControllerTest {
     @DisplayName("adminSeances() - forwards keyword and cinemaId to service")
     void adminSeances_ShouldForwardKeywordAndCinemaIdToService() {
         Page<Seance> seancePage = new PageImpl<>(List.of(seance));
-        when(seanceService.searchAdmin("14h", 1L,true,"sortField","sortDir",0)).thenReturn(seancePage);
+        when(seanceService.searchAdmin("14h", 1L,true,"dateTime","asc",0)).thenReturn(seancePage);
         when(movieService.getAll()).thenReturn(List.of(movie));
         when(cinemaService.getAll()).thenReturn(List.of(cinema));
 
-        seanceController.adminSeances("14h", 1L, true,0,"sortField","sortDir", model);
+        seanceController.adminSeances("14h", 1L, true,0,"dateTime","asc", model);
 
-        verify(seanceService).searchAdmin("14h", 1L,true,"sortField", "sortDir", 0);
+        verify(seanceService).searchAdmin("14h", 1L,true,"dateTime", "asc", 0);
         verify(model).addAttribute("keyword", "14h");
         verify(model).addAttribute("cinemaId", 1L);
     }
@@ -177,15 +144,30 @@ class SeanceControllerTest {
     void adminSeances_ShouldHandlePageGreaterThanZero() {
         Page<Seance> seancePage = new PageImpl<>(List.of(seance),
                 PageRequest.of(2, 12), 30);
-        when(seanceService.searchAdmin(null, null,true,"sortField","sortDir",2)).thenReturn(seancePage);
+        when(seanceService.searchAdmin(null, null,true,"dateTime","asc",2)).thenReturn(seancePage);
         when(movieService.getAll()).thenReturn(List.of());
         when(cinemaService.getAll()).thenReturn(List.of());
 
 
-        seanceController.adminSeances(null, null, true,2,"sortField","sortDir", model);
+        seanceController.adminSeances(null, null, true,2,"dateTime","asc", model);
 
-        verify(seanceService).searchAdmin(null, null,true,"sortField","sortDir", 2);
+        verify(seanceService).searchAdmin(null, null,true,"dateTime","asc", 2);
         verify(model).addAttribute("currentPage", 2);
+    }
+
+    @Test
+    @DisplayName("adminSeances() - falls back to the default sort and first page when the URL values are invalid")
+    void adminSeances_ShouldFallBackToDefaultsWhenSortOrPageIsInvalid() {
+        Page<Seance> seancePage = new PageImpl<>(List.of(seance));
+        when(seanceService.searchAdmin(null, null, false, "dateTime", "asc", 0)).thenReturn(seancePage);
+        when(movieService.getAll()).thenReturn(List.of(movie));
+        when(cinemaService.getAll()).thenReturn(List.of(cinema));
+
+        seanceController.adminSeances(null, null, false, -3, "password", "sideways", model);
+
+        verify(seanceService).searchAdmin(null, null, false, "dateTime", "asc", 0);
+        verify(model).addAttribute("sortField", "dateTime");
+        verify(model).addAttribute("currentPage", 0);
     }
 
     //----------------------tests for saveSeance()--------------------
@@ -470,6 +452,17 @@ class SeanceControllerTest {
         verify(redirectAttributes).addFlashAttribute("error", "Une ou plusieurs séances n'existent plus. Actualisez la liste");
         verify(redirectAttributes, never()).addFlashAttribute(eq("message"), any());
         verify(redirectAttributes, never()).addFlashAttribute(eq("warning"), any());
+    }
+
+    @Test
+    @DisplayName("deleteFilteredSeances() - encodes the keyword in the redirect URL")
+    void deleteFilteredSeances_ShouldEncodeKeywordInRedirectUrl() {
+        when(seanceService.deleteByAdminFilters("star & wars", null, false)).thenReturn(0);
+
+        String view = seanceController.deleteFilteredSeances("star & wars", null, false, null, null,
+                redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/seances?keyword=star%20%26%20wars");
     }
 
     //---------------------------tests for deleteSelectedSeances()-----------------------------------

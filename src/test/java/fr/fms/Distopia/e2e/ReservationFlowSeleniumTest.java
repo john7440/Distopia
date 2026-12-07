@@ -100,7 +100,10 @@ class ReservationFlowSeleniumTest {
         WebElement reserveButton = wait.until(ExpectedConditions.elementToBeClickable(
                         By.cssSelector("form[action='/reserve'] button[type='submit']")));
 
-        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block: 'center'});", reserveButton);
+        // défilement instantané : Bootstrap active scroll-behavior: smooth, et un clic pendant l'animation
+        // tombe à côté du bouton (le formulaire n'est alors jamais envoyé)
+        ((JavascriptExecutor) driver).executeScript(
+                "arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", reserveButton);
         reserveButton.click();
 
         wait.until(ExpectedConditions.urlContains("/my-reservations"));

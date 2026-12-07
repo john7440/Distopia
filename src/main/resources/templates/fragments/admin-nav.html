@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- navigation commune des pages d'administration ; active : section affichée -->
+<nav th:fragment="adminNav(active)" class="admin-nav" aria-label="Sections de l’administration">
+    <a th:href="@{/admin/cinemas}" th:classappend="${active == 'cinemas'} ? 'active'"
+       th:attrappend="aria-current=${active == 'cinemas'} ? 'page'">
+        <i class="bi bi-camera-reels" aria-hidden="true"></i> Cinémas
+    </a>
+    <a th:href="@{/admin/movies}" th:classappend="${active == 'movies'} ? 'active'"
+       th:attrappend="aria-current=${active == 'movies'} ? 'page'">
+        <i class="bi bi-film" aria-hidden="true"></i> Films
+    </a>
+    <a th:href="@{/admin/import-movies}" th:classappend="${active == 'import'} ? 'active'"
+       th:attrappend="aria-current=${active == 'import'} ? 'page'">
+        <i class="bi bi-cloud-download" aria-hidden="true"></i> Import TMDB
+    </a>
+    <a th:href="@{/admin/seances}" th:classappend="${active == 'seances'} ? 'active'"
+       th:attrappend="aria-current=${active == 'seances'} ? 'page'">
+        <i class="bi bi-calendar3" aria-hidden="true"></i> Séances
+    </a>
+    <a th:href="@{/admin/towns}" th:classappend="${active == 'towns'} ? 'active'"
+       th:attrappend="aria-current=${active == 'towns'} ? 'page'">
+        <i class="bi bi-building" aria-hidden="true"></i> Villes
+    </a>
+</nav>
+
+</body>
+</html>

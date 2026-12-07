@@ -49,6 +49,12 @@ public class SeanceGeneratorService {
     private static final Logger logger = LoggerFactory.getLogger(SeanceGeneratorService.class);
 
     private static final int[]    HOURS  = {14, 17, 20};
+
+    /** Number of days covered by the generated seances, starting tomorrow */
+    public static final int GENERATION_DAYS = 7;
+
+    /** Number of seances generated per day in each cinema */
+    public static final int SLOTS_PER_DAY = HOURS.length;
     private static final int[]    MINS   = {0,  30, 45};
     private static final BigDecimal[] PRICES = {
             new BigDecimal("9.00"), new BigDecimal("10.50"), new BigDecimal("12.00")
@@ -256,7 +262,7 @@ public class SeanceGeneratorService {
      */
     public int generateSeancesForMovieAndCinema(Movie movie, Cinema cinema, LocalDateTime startDate) {
 
-        LocalDateTime endExclusive = startDate.plusDays(7);
+        LocalDateTime endExclusive = startDate.plusDays(GENERATION_DAYS);
 
         Set<LocalDateTime> existing = seanceService
                 .getExistingForGeneration(movie.getId(), cinema.getId(), startDate, endExclusive)
@@ -265,7 +271,7 @@ public class SeanceGeneratorService {
                 .collect(Collectors.toSet());
 
         int count = 0;
-        for (int day = 0; day < 7; day++) {
+        for (int day = 0; day < GENERATION_DAYS; day++) {
             for (int slot = 0; slot < HOURS.length; slot++) {
 
                 LocalDateTime dateTime = startDate.plusDays(day).withHour(HOURS[slot]).withMinute(MINS[slot]);
@@ -417,6 +423,13 @@ public class SeanceGeneratorService {
      * @param errors the list of generation errors
      */
     public record GeneratorResult(int moviesImported, int seancesCreated, int trailersUpdated,List<String> errors) {
+        /**
+         * Copies the error list so the result cannot be modified from outside
+         */
+        public GeneratorResult {
+            errors = List.copyOf(errors);
+        }
+
         /**
          * Builds a result without any trailer update
          *

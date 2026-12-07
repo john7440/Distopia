@@ -46,13 +46,15 @@ class Movie {
     - String imageUrl
     - String trailerUrl
     - LocalDate releaseDate
+    + getFormattedDuration()
+    + getShortReleaseDate()
 }
 
 class Seance {
     - Long id
     - LocalDateTime dateTime
     - int availableSeats
-    - double price
+    - BigDecimal price
     - boolean active
 }
 
@@ -60,6 +62,7 @@ class Reservation {
     - Long id
     - LocalDateTime reservedAt
     - int quantity
+    - BigDecimal unitPriceAtBooking
 }
 
 User --> Role

@@ -20,4 +20,11 @@ public interface TownRepository extends JpaRepository<Town,Long> {
      * @return an optional containing the matching town if found
      */
     Optional<Town> findByName(String name);
+
+    /**
+     * Searches a town using its name, ignoring the case
+     * @param name the town name
+     * @return an optional containing the matching town if found
+     */
+    Optional<Town> findByNameIgnoreCase(String name);
 }

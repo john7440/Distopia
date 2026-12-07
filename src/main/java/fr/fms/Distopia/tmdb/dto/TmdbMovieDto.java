@@ -52,29 +52,6 @@ public class TmdbMovieDto {
     }
 
     /**
-     * Returns a readable release date for display
-     *
-     * @return the formatted release date, or "A venir" when unavailable
-     */
-    public String getFormattedReleaseDate() {
-        if (releaseDate == null || releaseDate.isBlank()) {
-            return "A venir";
-        }
-
-        try {
-            java.time.LocalDate date = java.time.LocalDate.parse(releaseDate);
-
-            return "Sortie le " + date.format(
-                    java.time.format.DateTimeFormatter.ofPattern(
-                            "dd MMMM yyyy",
-                            java.util.Locale.FRENCH));
-        } catch (java.time.format.DateTimeParseException e) {
-            return "A venir";
-        }
-    }
-
-
-    /**
      * Returns a short release date for compact cards, for example "4 déc. 2026"
      *
      * @return the short release date, or "À venir" when unavailable
