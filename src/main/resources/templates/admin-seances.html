@@ -3,32 +3,50 @@
       xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout}">
-<title>Distopia - admin-seances</title>
+<head>
+    <title>Distopia - Gestion des séances</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
 
 <div layout:fragment="content">
 
-    <div class="container py-4">
+    <div class="container py-4 admin-page">
 
         <!-- header -->
-        <header class="admin-header">
+        <header class="page-hero page-hero--admin page-hero--with-panel">
+            <div class="page-hero-row">
+                <div>
+                    <p class="page-hero-eyebrow">Administration</p>
+                    <h1 class="page-hero-title">
+                        <i class="bi bi-calendar3" aria-hidden="true"></i> Gestion des séances
+                    </h1>
+                    <p class="page-hero-lead">Programmez les films dans les salles, modifiez ou archivez les séances</p>
+                    <ul class="page-hero-stats">
+                        <li class="page-hero-stat">
+                            <strong th:text="${seancePage.totalElements}">108</strong>
+                            <span th:text="${seancePage.totalElements > 1 ? 'séances' : 'séance'}">séances</span>
+                        </li>
+                        <li class="page-hero-stat">
+                            <strong th:text="${#lists.size(cinemas)}">8</strong>
+                            <span th:text="${#lists.size(cinemas) > 1 ? 'cinémas' : 'cinéma'}">cinémas</span>
+                        </li>
+                    </ul>
+                </div>
 
-            <div>
-                <p class="admin-header-eyebrow">Administration</p>
-                <h1 class="admin-header-title">
-                    <i class="bi bi-calendar3" aria-hidden="true"></i> Gestion des séances
-                </h1>
+                <div class="page-hero-actions">
+                    <button type="button"
+                            class="btn btn-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#addSeanceModal">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i> Ajouter une séance
+                    </button>
+                </div>
             </div>
-
-            <button type="button"
-                    class="btn btn-success"
-                    data-bs-toggle="modal"
-                    data-bs-target="#addSeanceModal">
-                <i class="bi bi-plus"></i> Ajouter une séance
-            </button>
-
         </header>
 
-        <nav th:replace="~{fragments/admin-nav :: adminNav('seances')}"></nav>
+        <div class="page-hero-panel admin-panel">
+            <nav th:replace="~{fragments/admin-nav :: adminNav('seances')}"></nav>
+        </div>
 
         <div th:if="${message}"
              class="alert alert-success alert-dismissible fade show">
@@ -63,10 +81,10 @@
         <!-- search-->
         <form method="get"
               th:action="@{/admin/seances}"
-              class="row g-3 mb-4">
+              class="admin-toolbar row g-3 mx-0 align-items-center">
 
             <div class="col-md-4">
-                <label for="movieSearch" class="visually-hidden">Rechercher un cinéma</label>
+                <label for="movieSearch" class="visually-hidden">Rechercher un film</label>
                 <input id="movieSearch" type="text"
                        name="keyword"
                        class="form-control"
@@ -113,8 +131,8 @@
 
             <!-- search btn -->
             <div class="col-md-2 d-grid">
-                <button class="btn btn-dark">
-                    <i class="bi bi-search"></i>
+                <button class="btn btn-primary">
+                    <i class="bi bi-search" aria-hidden="true"></i>
                     Rechercher
                 </button>
             </div>
@@ -122,7 +140,7 @@
 
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
 
-            <div class="text-muted small">
+            <div class="admin-count mb-0">
 
                 <span th:text="${seancePage.totalElements}"></span>
                 séance(s) - page
@@ -153,7 +171,7 @@
                     <button type="submit"
                             class="btn btn-danger btn-sm"
                             onclick="return confirm('Supprimer les séances sélectionnées ?')">
-                        <i class="bi bi-trash"></i> Supprimer la sélection
+                        <i class="bi bi-trash" aria-hidden="true"></i> Supprimer la sélection
                     </button>
                 </form>
 
@@ -174,7 +192,7 @@
                     <button type="submit"
                             class="btn btn-outline-danger btn-sm"
                             onclick="return confirm('Supprimer toutes les séances correspondant aux filtres actuels ? Cette action est irréversible.')">
-                        <i class="bi bi-exclamation-triangle"></i> Supprimer les résultats filtrés
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Supprimer les résultats filtrés
                     </button>
                 </form>
 
@@ -182,17 +200,17 @@
         </div>
 
         <!-- table-->
-        <div class="card border-0 shadow-sm">
+        <div class="admin-table-card">
 
-            <div class="card-body p-0">
+            <div class="table-responsive">
 
                 <table class="table table-hover align-middle mb-0">
 
-                    <thead class="table-dark">
+                    <thead class="admin-thead">
 
                     <tr>
                         <th>
-                            <input type="checkbox" id="selectAllSeances">
+                            <input type="checkbox" id="selectAllSeances" class="form-check-input">
                             <label for="selectAllSeances" class="visually-hidden">Sélectionner toutes les séances</label>
                         </th>
                         <th>ID</th>
@@ -206,7 +224,7 @@
                                 page=0,
                                 sortField='dateTime',
                                 sortDir=${sortField == 'dateTime' ? reverseSortDir : 'asc'})}"
-                               class="text-white text-decoration-none d-flex align-items-center gap-1">
+                               class="admin-sort d-flex align-items-center gap-1">
                                 Date
                                 <i th:if="${sortField == 'dateTime'}"
                                    class="bi ms-1"
@@ -220,7 +238,7 @@
                         <th>Places</th>
                         <th>Prix</th>
                         <th>Statut</th>
-                        <th class="text-center" style="width:180px">Actions</th>
+                        <th class="text-end">Actions</th>
                     </tr>
 
                     </thead>
@@ -241,15 +259,16 @@
                     <!-- seances----->
                     <tr th:each="s : ${seances}">
                         <td>
-                            <input id="selectIds" type="checkbox"
+                            <input th:id="'selectSeance' + ${s.id}" type="checkbox"
                                    name="selectedIds"
                                    th:value="${s.id}"
                                    form="deleteSelectedSeancesForm"
-                                   class="seance-checkbox">
-                            <label for="selectIds" class="visually-hidden">Sélectionner séances</label>
+                                   class="form-check-input seance-checkbox">
+                            <label th:for="'selectSeance' + ${s.id}" class="visually-hidden"
+                                   th:text="'Sélectionner la séance ' + ${s.id}">Sélectionner la séance</label>
                         </td>
 
-                        <td th:text="${s.id}"></td>
+                        <td class="text-body-secondary" th:text="${s.id}"></td>
                         <!-- movie -->
                         <td>
                             <div class="fw-semibold"
@@ -262,7 +281,7 @@
                         </td>
 
                         <!-- cinema -->
-                        <td th:text="${s.cinema.name}"></td>
+                        <td><span class="admin-chip" th:text="${s.cinema.name}"></span></td>
 
                         <!-- date -->
                         <td>
@@ -272,7 +291,7 @@
                             </span>
                         </td>
                         <!-- Seats -->
-                        <td th:text="${s.availableSeats}"></td>
+                        <td class="fw-semibold" th:text="${s.availableSeats}"></td>
 
                         <!--price -->
                         <td>
@@ -281,33 +300,35 @@
 
                         <!-- status -->
                         <td>
-                            <span th:if="${s.active}" class="badge bg-success">
+                            <span th:if="${s.active}" class="admin-status admin-status--on">
                                 Active
                             </span>
-                            <span th:if="${!s.active}" class="badge bg-secondary">
+                            <span th:if="${!s.active}" class="admin-status admin-status--off">
                                 Archivée
                             </span>
                         </td>
 
                         <!-- actions -->
-                        <td>
+                        <td class="text-end">
+                            <div class="admin-actions">
                             <!--edit button -->
-                            <button class="btn btn-warning btn-sm"
+                            <button class="btn btn-outline-primary btn-sm"
                                     data-bs-toggle="modal"
                                     th:data-bs-target="'#editSeanceModal' + ${s.id}">
-                                Modifier
+                                <i class="bi bi-pencil" aria-hidden="true"></i> Modifier
                             </button>
 
                             <!-- delete -->
-                            <form th:action="@{/admin/deleteSeance}" method="post" class="d-inline">
+                            <form th:action="@{/admin/deleteSeance}" method="post">
                                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                 <input type="hidden" name="id" th:value="${s.id}" />
                                 <button type="submit"
-                                        class="btn btn-danger btn-sm"
+                                        class="btn btn-outline-danger btn-sm"
                                         onclick="return confirm('Supprimer cette séance ?')">
-                                    Supprimer
+                                    <i class="bi bi-trash" aria-hidden="true"></i> Supprimer
                                 </button>
                             </form>
+                            </div>
 
                             <!-----------------------------MODAL EDIT--------------------------->
                             <div class="modal fade"
@@ -418,11 +439,11 @@
                                             <div class="modal-footer">
 
                                                 <button type="button"
-                                                        class="btn btn-danger"
+                                                        class="btn btn-outline-secondary"
                                                         data-bs-dismiss="modal">Annuler
                                                 </button>
 
-                                                <button class="btn btn-success">Sauvegarder</button>
+                                                <button class="btn btn-primary">Sauvegarder</button>
 
                                             </div>
                                         </form>
@@ -673,12 +694,12 @@
                     <div class="modal-footer">
 
                         <button type="button"
-                                class="btn btn-danger"
+                                class="btn btn-outline-secondary"
                                 data-bs-dismiss="modal">Annuler
                         </button>
 
-                        <button class="btn btn-success">
-                            <i class="bi bi-save"></i>
+                        <button class="btn btn-primary">
+                            <i class="bi bi-save" aria-hidden="true"></i>
                             Sauvegarder
                         </button>
 
