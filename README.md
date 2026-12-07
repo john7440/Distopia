@@ -48,6 +48,7 @@ imports depuis TMDB (API) et CSV.
   - **séances par cinéma et par jour**, avec un choix du cinéma par recherche (département, code postal, ville ou nom)
 - Choisir le thème clair ou sombre
 - S'inscrire / Se connecter
+- Consulter les pages **Mentions légales** et **Politique de confidentialité**
 
 ### Utilisateur connecté
 - **Réserver une ou plusieurs places** pour une séance (avec contrôle du nombre de places dispos)
@@ -119,6 +120,8 @@ Les formulaires utilisent aussi `BindingResult` pour rediriger l'utilisateur ave
 | **Build**           | Maven (wrapper `mvnw`)                     |
 | **Tests**           | JUnit 5, Mockito, AssertJ, MockMvc, Selenium |
 | **Couverture**      | JaCoCo                                     |
+| **Analyse statique** | SpotBugs + FindSecBugs                    |
+| **Conteneurs**      | Docker (image de l'application), Docker Compose |
 | **CI**              | GitHub Actions                             |
 | **IDE**             | IntelliJ IDEA                              |
 
@@ -515,7 +518,10 @@ Règles principales :
 
 Les mots de passe sont hachés avec BCrypt.  
 Les réservations verrouillent la séance (verrou pessimiste) pour ne jamais vendre plus de places que disponibles.  
-Les identifiants (base, TMDB, administrateur) sont lus depuis des variables d'environnement, jamais depuis le code.
+Les identifiants (base, TMDB, administrateur) sont lus depuis des variables d'environnement, jamais depuis le code.  
+Le tri et la pagination des listes d'administration n'acceptent que des valeurs autorisées, et les erreurs 403 et 500 ont leurs propres pages.  
+Dans l'image Docker, l'application ne tourne pas en root.  
+L'analyse SpotBugs + FindSecBugs (règles OWASP) est lancée à chaque build de la CI.
 
 ## Données personnelles
 
@@ -526,5 +532,6 @@ La bande-annonce YouTube n'est chargée qu'au clic de l'utilisateur : aucune req
 # Licence
 
 Ce projet est réalisé dans le cadre du titre professionnel Concepteur Développeur d'Applications et est destiné à des fins pédagogiques uniquement.  
-Les images des bandeaux des pages Films et Cinémas ont été générées par IA (Z-Image-Turbo et FLUX.1 Krea).
+Les images des bandeaux des pages Films et Cinémas ont été générées par IA (Z-Image-Turbo et FLUX.1 Krea).  
+Les photos d'illustration des cinémas proviennent de [pxhere.com](https://pxhere.com/) (licence CC0).
 © 2026 [Jonathan Maier](https://github.com/john7440)
