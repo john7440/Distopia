@@ -228,6 +228,9 @@
     font-size: clamp(1.5rem, 3vw, 2.4rem);
     font-weight: 800;
     line-height: 1.15;
+    /* un mot long (« Projectionniste ») ne doit pas déborder sur petit écran (WCAG 1.4.10) */
+    overflow-wrap: anywhere;
+    hyphens: auto;
 }
 
 .movie-facts {
