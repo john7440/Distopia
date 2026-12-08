@@ -91,114 +91,78 @@
                                 L'identifiant TMDB peut rester vide pour un film ajouté manuellement
                             </p>
 
-                            <div class="row g-3">
-
-                                <!-- title -->
-                                <div class="col-md-6">
-                                    <label for="addMovieTitle" class="form-label">Titre <span aria-hidden="true">*</span></label>
-                                    <input id="addMovieTitle"
-                                           type="text"
-                                           name="title"
-                                           class="form-control"
-                                           maxlength="150"
-                                           required>
+                            <div class="modal-layout">
+                                <!-- aperçu de l'affiche -->
+                                <div class="poster-preview" id="addMoviePosterPreview">
+                                    <img alt="">
+                                    <span class="poster-preview-empty"><i class="bi bi-film" aria-hidden="true"></i>Affiche</span>
                                 </div>
 
-                                <!-- genre -->
-                                <div class="col-md-6">
-                                    <label for="addMovieGenre" class="form-label">Genre</label>
-                                    <input id="addMovieGenre"
-                                           type="text"
-                                           name="genre"
-                                           class="form-control"
-                                           maxlength="80"
-                                           placeholder="Science-fiction, Action, Drame...">
-                                </div>
+                                <div class="modal-layout-main">
+                                    <fieldset class="modal-section">
+                                        <legend class="modal-section-title">Informations</legend>
+                                        <div class="row g-3">
+                                            <div class="col-md-7">
+                                                <label for="addMovieTitle" class="form-label">Titre <span aria-hidden="true">*</span></label>
+                                                <input id="addMovieTitle" type="text" name="title" class="form-control"
+                                                       maxlength="150" required>
+                                            </div>
+                                            <div class="col-md-5">
+                                                <label for="addMovieGenre" class="form-label">Genre</label>
+                                                <input id="addMovieGenre" type="text" name="genre" class="form-control"
+                                                       maxlength="80" placeholder="Action, Drame...">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label for="addMovieDuration" class="form-label">Durée</label>
+                                                <div class="input-group">
+                                                    <input id="addMovieDuration" type="number" name="duration" class="form-control"
+                                                           min="0" max="600" value="0">
+                                                    <span class="input-group-text">min</span>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label for="addMovieReleaseDate" class="form-label">Date de sortie</label>
+                                                <input id="addMovieReleaseDate" type="date" name="releaseDate" class="form-control">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label for="addMovieTmdbId" class="form-label">ID TMDB</label>
+                                                <input id="addMovieTmdbId" type="number" name="tmdbId" class="form-control"
+                                                       min="1" placeholder="Optionnel">
+                                            </div>
+                                        </div>
+                                    </fieldset>
 
-                                <!-- duration -->
-                                <div class="col-md-4">
-                                    <label for="addMovieDuration" class="form-label">Durée (min)</label>
-                                    <input id="addMovieDuration"
-                                           type="number"
-                                           name="duration"
-                                           class="form-control"
-                                           min="0"
-                                           max="600"
-                                           value="0">
+                                    <fieldset class="modal-section">
+                                        <legend class="modal-section-title">Médias</legend>
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label for="addMovieImage" class="form-label">Affiche (URL)</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text"><i class="bi bi-image" aria-hidden="true"></i></span>
+                                                    <input id="addMovieImage" type="text" name="imageUrl" class="form-control"
+                                                           maxlength="500" placeholder="https://..."
+                                                           data-poster-input="addMoviePosterPreview">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label for="addMovieTrailer" class="form-label">Bande-annonce (URL)</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text"><i class="bi bi-youtube" aria-hidden="true"></i></span>
+                                                    <input id="addMovieTrailer" type="text" name="trailerUrl" class="form-control"
+                                                           maxlength="500" placeholder="https://youtube.com/...">
+                                                </div>
+                                            </div>
+                                            <div class="col-12">
+                                                <label for="addMovieDescription" class="form-label">Synopsis</label>
+                                                <textarea id="addMovieDescription" name="description" class="form-control"
+                                                          rows="3" maxlength="5000" placeholder="Synopsis du film..."></textarea>
+                                            </div>
+                                        </div>
+                                    </fieldset>
                                 </div>
-
-                                <!-- release date -->
-                                <div class="col-md-4">
-                                    <label for="addMovieReleaseDate" class="form-label">Date de sortie</label>
-                                    <input id="addMovieReleaseDate"
-                                           type="date"
-                                           name="releaseDate"
-                                           class="form-control">
-                                </div>
-
-                                <!-- tmdb id -->
-                                <div class="col-md-4">
-                                    <label for="addMovieTmdbId" class="form-label">ID TMDB</label>
-                                    <input id="addMovieTmdbId"
-                                           type="number"
-                                           name="tmdbId"
-                                           class="form-control"
-                                           min="1"
-                                           placeholder="Optionnel">
-                                </div>
-
-                                <!-- image -->
-                                <div class="col-md-6">
-                                    <label for="addMovieImage" class="form-label">Image URL</label>
-                                    <input id="addMovieImage"
-                                           type="text"
-                                           name="imageUrl"
-                                           class="form-control"
-                                           maxlength="500"
-                                           placeholder="https://...">
-                                </div>
-
-                                <!-- trailer -->
-                                <div class="col-md-6">
-                                    <label for="addMovieTrailer" class="form-label">Trailer URL</label>
-                                    <input id="addMovieTrailer"
-                                           type="text"
-                                           name="trailerUrl"
-                                           class="form-control"
-                                           maxlength="500"
-                                           placeholder="https://youtube.com/...">
-                                </div>
-
-                                <!-- description -->
-                                <div class="col-md-12">
-                                    <label for="addMovieDescription" class="form-label">Description</label>
-                                    <textarea id="addMovieDescription"
-                                              name="description"
-                                              class="form-control"
-                                              rows="4"
-                                              maxlength="5000"
-                                              placeholder="Synopsis du film..."></textarea>
-                                </div>
-
-                                <!-- cinemas -->
-                                <div class="col-md-12">
-                                    <label for="addMovieCinemas" class="form-label">Cinémas</label>
-                                    <select id="addMovieCinemas"
-                                            name="cinemaIds"
-                                            class="form-select"
-                                            multiple>
-                                        <option th:each="c : ${cinemas}"
-                                                th:value="${c.id}"
-                                                th:text="${c.name}">
-                                        </option>
-                                    </select>
-                                    <div class="form-text">
-                                        Maintenez Ctrl pour sélectionner plusieurs cinémas.
-                                        Si aucun cinéma n'est sélectionné, le film sera créé sans association.
-                                    </div>
-                                </div>
-
                             </div>
+
+                            <fieldset th:replace="~{fragments/cinema-checklist :: cinemaChecklist('addMovie', ${null})}"></fieldset>
                         </div>
 
                         <div class="modal-footer">
@@ -450,82 +414,84 @@
                                             <div class="modal-body">
                                                 <input type="hidden" name="id" th:value="${m.id}">
                                                 <input type="hidden" name="tmdbId" th:value="${m.tmdbId}">
-                                                <div class="row g-3">
+                                                <!-- marqueur Spring : si aucun cinéma n'est coché, la liste envoyée est vide -->
+                                                <input type="hidden" name="_cinemaIds" value="on">
 
-                                                    <!-- title-->
-                                                    <div class="col-md-6">
-                                                        <label th:for="'movieTitle' + ${m.id}" class="form-label">Titre</label>
-                                                        <input th:id="'movieTitle' + ${m.id}" type="text" name="title" class="form-control"
-                                                               th:value="${m.title}" maxlength="150" required>
-                                                    </div>
-
-                                                    <!-- genre -->
-                                                    <div class="col-md-6">
-                                                        <label th:for="'movieGenre' + ${m.id}" class="form-label">Genre</label>
-                                                        <input th:id="'movieGenre' + ${m.id}" type="text" name="genre" class="form-control"
-                                                               th:value="${m.genre}" maxlength="80">
+                                                <div class="modal-layout">
+                                                    <!-- aperçu de l'affiche -->
+                                                    <div class="poster-preview" th:id="'editMoviePosterPreview' + ${m.id}">
+                                                        <img alt="">
+                                                        <span class="poster-preview-empty"><i class="bi bi-film" aria-hidden="true"></i>Affiche</span>
                                                     </div>
 
-                                                    <!-- duration -->
-                                                    <div class="col-md-6">
-                                                        <label th:for="'movieRuntime' + ${m.id}" class="form-label">Durée (min)</label>
-                                                        <input th:id="'movieRuntime' + ${m.id}" type="number" name="duration" class="form-control"
-                                                               th:value="${m.duration}" min="0" max="600">
-                                                    </div>
+                                                    <div class="modal-layout-main">
+                                                        <fieldset class="modal-section">
+                                                            <legend class="modal-section-title">Informations</legend>
+                                                            <div class="row g-3">
+                                                                <div class="col-md-7">
+                                                                    <label th:for="'movieTitle' + ${m.id}" class="form-label">Titre <span aria-hidden="true">*</span></label>
+                                                                    <input th:id="'movieTitle' + ${m.id}" type="text" name="title" class="form-control"
+                                                                           th:value="${m.title}" maxlength="150" required>
+                                                                </div>
+                                                                <div class="col-md-5">
+                                                                    <label th:for="'movieGenre' + ${m.id}" class="form-label">Genre</label>
+                                                                    <input th:id="'movieGenre' + ${m.id}" type="text" name="genre" class="form-control"
+                                                                           th:value="${m.genre}" maxlength="80">
+                                                                </div>
+                                                                <div class="col-md-6">
+                                                                    <label th:for="'movieRuntime' + ${m.id}" class="form-label">Durée</label>
+                                                                    <div class="input-group">
+                                                                        <input th:id="'movieRuntime' + ${m.id}" type="number" name="duration" class="form-control"
+                                                                               th:value="${m.duration}" min="0" max="600">
+                                                                        <span class="input-group-text">min</span>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="col-md-6">
+                                                                    <label th:for="'movieReleaseDate' + ${m.id}" class="form-label">Date de sortie</label>
+                                                                    <input th:id="'movieReleaseDate' + ${m.id}" type="date" name="releaseDate" class="form-control"
+                                                                           th:value="${m.releaseDate != null ? #temporals.format(m.releaseDate, 'yyyy-MM-dd') : ''}">
+                                                                </div>
+                                                            </div>
+                                                        </fieldset>
 
-                                                    <!-- release date-->
-                                                    <div class="col-md-6">
-                                                        <label th:for="'movieReleaseDate' + ${m.id}" class="form-label">Date de sortie</label>
-                                                        <input th:id="'movieReleaseDate' + ${m.id}" type="date" name="releaseDate" class="form-control"
-                                                               th:value="${m.releaseDate != null ?
-                                                               #temporals.format(m.releaseDate, 'yyyy-MM-dd') : ''}">
+                                                        <fieldset class="modal-section">
+                                                            <legend class="modal-section-title">Médias</legend>
+                                                            <div class="row g-3">
+                                                                <div class="col-md-6">
+                                                                    <label th:for="'movieImage' + ${m.id}" class="form-label">Affiche (URL)</label>
+                                                                    <div class="input-group">
+                                                                        <span class="input-group-text"><i class="bi bi-image" aria-hidden="true"></i></span>
+                                                                        <input th:id="'movieImage' + ${m.id}" type="text" name="imageUrl" class="form-control"
+                                                                               th:value="${m.imageUrl}" maxlength="500"
+                                                                               th:attr="data-poster-input='editMoviePosterPreview' + ${m.id}">
+                                                                    </div>
+                                                                </div>
+                                                                <div class="col-md-6">
+                                                                    <label th:for="'movieTrailer' + ${m.id}" class="form-label">Bande-annonce (URL)</label>
+                                                                    <div class="input-group">
+                                                                        <span class="input-group-text"><i class="bi bi-youtube" aria-hidden="true"></i></span>
+                                                                        <input th:id="'movieTrailer' + ${m.id}" type="text" name="trailerUrl" class="form-control"
+                                                                               th:value="${m.trailerUrl}" maxlength="500">
+                                                                    </div>
+                                                                </div>
+                                                                <div class="col-12">
+                                                                    <label th:for="'movieDescription' + ${m.id}" class="form-label">Synopsis</label>
+                                                                    <textarea th:id="'movieDescription' + ${m.id}" name="description" class="form-control"
+                                                                              rows="3" maxlength="5000" th:text="${m.description}"></textarea>
+                                                                </div>
+                                                            </div>
+                                                        </fieldset>
                                                     </div>
-
-                                                    <!-- image -->
-                                                    <div class="col-md-6">
-                                                        <label th:for="'movieImage' + ${m.id}" class="form-label">Image URL</label>
-                                                        <input th:id="'movieImage' + ${m.id}" type="text" name="imageUrl" class="form-control"
-                                                               th:value="${m.imageUrl}" maxlength="500">
-                                                    </div>
-
-                                                    <!-- Trailer -->
-                                                    <div class="col-md-6">
-                                                        <label th:for="'movieTrailer' + ${m.id}" class="form-label">Trailer URL</label>
-                                                        <input th:id="'movieTrailer' + ${m.id}" type="text" name="trailerUrl" class="form-control"
-                                                               th:value="${m.trailerUrl}" maxlength="500">
-                                                    </div>
-                                                    <!-- description -->
-                                                    <div class="col-md-12">
-                                                        <label th:for="'movieDescription' + ${m.id}" class="form-label">Description</label>
-                                                        <textarea th:id="'movieDescription' + ${m.id}" name="description" class="form-control"
-                                                                  rows="3" maxlength="5000" th:text="${m.description}">
-                                                        </textarea>
-                                                    </div>
-                                                    <!-- cinemas -->
-                                                    <div class="col-md-12">
-                                                        <label th:for="'movieCinemas' + ${m.id}" class="form-label">Cinémas</label>
-                                                        <select th:id="'movieCinemas' + ${m.id}" name="cinemaIds"
-                                                                class="form-select"
-                                                                multiple>
-                                                            <option th:each="c : ${cinemas}"
-                                                                    th:value="${c.id}"
-                                                                    th:text="${c.name}"
-                                                                    th:selected="${m.cinemas.contains(c)}">
-                                                            </option>
-                                                        </select>
-                                                        <div class="form-text">
-                                                            Maintenez Ctrl pour sélectionner plusieurs cinémas
-                                                        </div>
-                                                    </div>
-
                                                 </div>
+
+                                                <fieldset th:replace="~{fragments/cinema-checklist :: cinemaChecklist('editMovie' + ${m.id}, ${m.cinemas})}"></fieldset>
                                             </div>
 
                                             <div class="modal-footer">
                                                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                                                     Annuler
                                                 </button>
-                                                <button class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Enregistrer</button>
+                                                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Enregistrer</button>
                                             </div>
 
                                         </form>
@@ -592,5 +558,6 @@
             </ul>
         </nav>
     </div>
+    <script th:src="@{/js/admin-modals.js}"></script>
 </div>
 </html>

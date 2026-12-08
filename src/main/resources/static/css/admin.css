@@ -407,6 +407,13 @@
     justify-content: center;
 }
 
+/* thème clair : bouton Annuler plus foncé, le gris Bootstrap ne fait que 4:1 sur le pied de modale */
+[data-bs-theme="light"] .modal-footer .btn-outline-secondary,
+:root:not([data-bs-theme]) .modal-footer .btn-outline-secondary {
+    --bs-btn-color: #495057;
+    --bs-btn-border-color: #8c959f;
+}
+
 /* thème clair : rouge et vert un peu plus foncés, pour rester au-dessus de 4,5:1 sur les fonds gris */
 .btn-outline-danger {
     --bs-btn-color: #b02a37;
@@ -492,4 +499,227 @@
 
 .admin-card .admin-table-card {
     margin-top: .25rem;
+}
+
+/* ---------- modales : sections, aperçu de l'affiche, champs avec unité ---------- */
+.modal-section {
+    margin: 0 0 1.5rem;
+    padding: 0;
+    border: 0;
+}
+
+.modal-section:last-child {
+    margin-bottom: 0;
+}
+
+.modal-section-title {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    float: none;
+    width: 100%;
+    margin-bottom: .9rem;
+    padding: 0;
+    color: var(--dp-accent-text);
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+/* trait fin après le titre de section */
+.modal-section-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--dp-line);
+}
+
+/* aperçu à gauche, champs à droite */
+.modal-layout {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.modal-layout:last-child {
+    margin-bottom: 0;
+}
+
+.poster-preview {
+    position: relative;
+    align-self: start;
+    overflow: hidden;
+    aspect-ratio: 2 / 3;
+    border: 1px dashed var(--dp-line);
+    border-radius: .9rem;
+    background: var(--dp-surface-2);
+}
+
+.poster-preview--wide {
+    aspect-ratio: 3 / 4;
+}
+
+.poster-preview img {
+    display: none;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.poster-preview-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    color: var(--bs-secondary-color);
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.poster-preview-empty .bi {
+    font-size: 1.75rem;
+}
+
+.poster-preview.has-image {
+    border-style: solid;
+}
+
+.poster-preview.has-image img {
+    display: block;
+}
+
+.poster-preview.has-image .poster-preview-empty {
+    display: none;
+}
+
+.modal .input-group-text {
+    min-width: 2.6rem;
+    justify-content: center;
+    background: var(--dp-surface-2);
+    color: var(--bs-secondary-color);
+}
+
+@media (max-width: 767.98px) {
+    .modal-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .poster-preview {
+        width: 7rem;
+    }
+}
+
+/* ---------- choix des cinémas d'un film ---------- */
+.cinema-checklist {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.cinema-checklist-count {
+    order: 2;
+    color: var(--bs-secondary-color);
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.cinema-checklist-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+    margin-bottom: .75rem;
+}
+
+.cinema-checklist-search {
+    flex: 1 1 16rem;
+}
+
+.cinema-checklist-actions {
+    display: flex;
+    gap: .4rem;
+}
+
+.cinema-checklist-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+}
+
+.cinema-checklist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: .5rem;
+    max-height: 15rem;
+    overflow-y: auto;
+    padding: .25rem;
+}
+
+.cinema-option {
+    display: flex;
+    align-items: flex-start;
+    gap: .65rem;
+    margin: 0;
+    padding: .65rem .8rem;
+    border: 1px solid var(--dp-line);
+    border-radius: .8rem;
+    background: var(--dp-surface);
+    cursor: pointer;
+    transition: border-color .15s, background-color .15s;
+}
+
+.cinema-option[hidden] {
+    display: none;
+}
+
+.cinema-option:hover {
+    border-color: rgba(var(--dp-accent-rgb), .5);
+}
+
+.cinema-option .form-check-input {
+    flex: 0 0 auto;
+    margin-top: .15rem;
+}
+
+/* carte cochée : fond et bordure à la couleur de la marque */
+.cinema-option:has(.form-check-input:checked) {
+    border-color: var(--dp-accent);
+    background: rgba(var(--dp-accent-rgb), .08);
+}
+
+.cinema-option:has(.form-check-input:focus-visible) {
+    outline: 3px solid var(--dp-accent);
+    outline-offset: 2px;
+}
+
+.cinema-option-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.cinema-option-name {
+    overflow: hidden;
+    font-size: .9rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cinema-option-meta {
+    color: var(--bs-secondary-color);
+    font-size: .78rem;
+}
+
+.cinema-checklist-empty {
+    margin: .5rem 0 0;
+    color: var(--bs-secondary-color);
+    text-align: center;
 }
