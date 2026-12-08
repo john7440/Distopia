@@ -9,6 +9,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -18,7 +21,9 @@ import java.util.Map;
  * Service recording and reading the import log stored in MongoDB
  * <p>
  * The log is a side feature: a MongoDB failure never stops an import.
- * The error is written to the application logs and the import goes on
+ * The error is written to the application logs and the import goes on.
+ * After a failed read, the log is not read again for {@link #RETRY_DELAY}, so the import page
+ * does not wait for the MongoDB timeout on every visit
  */
 @Service
 public class ImportLogService {
@@ -26,8 +31,12 @@ public class ImportLogService {
     private static final Logger logger = LoggerFactory.getLogger(ImportLogService.class);
 
     static final String UNKNOWN_USER = "inconnu";
+    static final Duration RETRY_DELAY = Duration.ofMinutes(1);
 
     private final ImportLogRepository importLogRepository;
+    private Clock clock = Clock.systemDefaultZone();
+    // instant avant lequel on ne relit pas MongoDB après un échec
+    private volatile Instant unavailableUntil = Instant.MIN;
 
     public ImportLogService(ImportLogRepository importLogRepository) {
         this.importLogRepository = importLogRepository;
@@ -79,16 +88,36 @@ public class ImportLogService {
     //---------------lire les derniers imports----------------
     /**
      * Reads the latest entries of the import log
+     * <p>
+     * When the previous read failed less than {@link #RETRY_DELAY} ago, MongoDB is not queried
+     * and the history is reported unavailable right away
      *
      * @return the latest entries, or an empty unavailable history when MongoDB cannot be read
      */
     public ImportHistory getLatest() {
-        try {
-            return new ImportHistory(importLogRepository.findTop10ByOrderByImportedAtDesc(), true);
-        } catch (RuntimeException e) {
-            logger.warn("Import log not available: {}", e.getMessage());
+        Instant now = clock.instant();
+        if (now.isBefore(unavailableUntil)) {
             return new ImportHistory(List.of(), false);
         }
+        try {
+            ImportHistory history = new ImportHistory(importLogRepository.findTop10ByOrderByImportedAtDesc(), true);
+            unavailableUntil = Instant.MIN;
+            return history;
+        } catch (RuntimeException e) {
+            // MongoDB arrêté : on évite d'attendre le délai du driver à chaque visite pendant une minute
+            unavailableUntil = now.plus(RETRY_DELAY);
+            logger.warn("Import log not available, next try in {} s: {}", RETRY_DELAY.toSeconds(), e.getMessage());
+            return new ImportHistory(List.of(), false);
+        }
+    }
+
+    /**
+     * Replaces the clock used to delay the next read after a failure
+     *
+     * @param clock the clock to use, a fixed one in tests
+     */
+    void setClock(Clock clock) {
+        this.clock = clock;
     }
 
     /**

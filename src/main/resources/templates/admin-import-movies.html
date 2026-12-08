@@ -6,21 +6,23 @@
 <head>
     <title>Distopia — Import TMDB</title>
     <link rel="stylesheet" th:href="@{/css/movies.css}" />
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
 </head>
 <body>
 <section layout:fragment="content">
-    <div class="container py-4">
+    <div class="container py-4 admin-page">
 
-        <header class="admin-header">
-            <div>
-                <p class="admin-header-eyebrow">Administration</p>
-                <h1 class="admin-header-title">
-                    <i class="bi bi-cloud-download" aria-hidden="true"></i> Importer depuis TMDB
-                </h1>
-            </div>
+        <header class="page-hero page-hero--admin page-hero--with-panel page-hero--image page-hero--admin-import">
+            <p class="page-hero-eyebrow">Administration</p>
+            <h1 class="page-hero-title">
+                <i class="bi bi-cloud-download" aria-hidden="true"></i> Importer depuis TMDB
+            </h1>
+            <p class="page-hero-lead">Ajoutez des films au catalogue à partir de la base de données TMDB</p>
         </header>
 
-        <nav th:replace="~{fragments/admin-nav :: adminNav('import')}"></nav>
+        <div class="page-hero-panel admin-panel">
+            <nav th:replace="~{fragments/admin-nav :: adminNav('import')}"></nav>
+        </div>
 
         <!-- feedback messages -->
         <div th:if="${message}" class="alert alert-success alert-dismissible fade show" role="alert">
@@ -39,14 +41,13 @@
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
 
-        <div class="card border-0 shadow-sm mb-4 bg-dark text-white">
-            <div class="card-body d-flex align-items-center justify-content-between
-                    flex-wrap gap-3 py-4 px-4">
+        <div class="admin-feature">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
                 <div>
-                    <h5 class="fw-bold mb-1">
-                        Films à l'affiche en France (TMDB)
-                    </h5>
-                    <p class="text-secondary mb-0 small">
+                    <h2 class="h5 fw-bold mb-1">
+                        <i class="bi bi-stars" aria-hidden="true"></i> Films à l'affiche en France (TMDB)
+                    </h2>
+                    <p class="mb-0 small">
                         Importe automatiquement les films actuellement en salle
                         et génère les séances sur <strong>Sept jours</strong>
                         (3 créneaux/jour : 14h · 17h30 · 20h30) dans tous les cinémas !
@@ -54,26 +55,26 @@
                 </div>
                 <form th:action="@{/admin/generate-now-playing}" method="post">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                    <button type="submit" class="btn btn-warning fw-bold px-4"
+                    <button type="submit" class="btn btn-light fw-bold px-4"
                             onclick="return confirm('Importer les films à l\'affiche et générer les séances sur 7 jours ?')">
-                        Importer + Générer les séances
+                        <i class="bi bi-lightning-charge" aria-hidden="true"></i> Importer + Générer les séances
                     </button>
                 </form>
             </div>
         </div>
 
         <!-- formulaire recherche -->
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body">
+        <div class="admin-toolbar mb-4">
+            <div>
                 <form th:action="@{/admin/import-movies}" method="get"
                       class="d-flex gap-2">
                     <label for="movieSearch" class="visually-hidden">Rechercher un Film</label>
                     <input id="movieSearch" type="text" name="query" th:value="${query}"
-                           class="form-control form-control-lg"
+                           class="form-control"
                            placeholder="Titre du film (ex: Inception, Dune...)"
                            autofocus required>
-                    <button type="submit" class="btn btn-primary btn-lg px-4">
-                        <i class="bi bi-search"></i> Rechercher
+                    <button type="submit" class="btn btn-primary admin-search-btn text-nowrap">
+                        <i class="bi bi-search" aria-hidden="true"></i> Rechercher
                     </button>
                 </form>
             </div>
@@ -131,8 +132,8 @@
                                 <input type="hidden" name="tmdbId" th:value="${film.id}">
                                 <input type="hidden" name="query"  th:value="${query}">
                                 <button type="submit"
-                                        class="btn btn-success btn-sm w-100">
-                                    <i class="bi bi-plus-circle"></i> Importer
+                                        class="btn btn-primary btn-sm w-100">
+                                    <i class="bi bi-plus-circle" aria-hidden="true"></i> Importer
                                 </button>
                             </form>
                         </div>
@@ -144,7 +145,7 @@
 
         <!-- état initial -->
         <div th:if="${results == null}"
-             class="text-center text-muted py-5">
+             class="admin-empty">
             <i class="bi bi-cloud-download fs-1 d-block mb-3 text-primary opacity-50"></i>
             <p class="fs-5">Recherchez un film par titre pour l'importer dans Distopia</p>
             <p class="small">Les données (synopsis, affiche, bande-annonce) sont récupérées
@@ -152,22 +153,24 @@
         </div>
 
         <!-- journal des imports, lu dans MongoDB -->
-        <section class="mt-5" aria-labelledby="importHistoryTitle" th:if="${importHistory != null}">
-            <h2 id="importHistoryTitle" class="h5 fw-bold mb-3">
-                <i class="bi bi-journal-text" aria-hidden="true"></i> Derniers imports
+        <section class="admin-card" aria-labelledby="importHistoryTitle" th:if="${importHistory != null}">
+            <h2 id="importHistoryTitle" class="admin-card-title">
+                <span class="modal-title-icon"><i class="bi bi-journal-text" aria-hidden="true"></i></span>
+                Derniers imports
             </h2>
 
-            <p th:unless="${importHistory.available}" class="text-muted small">
-                Le journal des imports est momentanément indisponible.
+            <p th:unless="${importHistory.available}" class="admin-card-note">
+                <i class="bi bi-database-x" aria-hidden="true"></i>
+                Le journal des imports est momentanément indisponible : la base MongoDB ne répond pas.
             </p>
-            <p th:if="${importHistory.available and importHistory.entries.isEmpty()}" class="text-muted small">
+            <p th:if="${importHistory.available and importHistory.entries.isEmpty()}" class="admin-card-note">
                 Aucun import enregistré pour le moment.
             </p>
 
-            <div class="table-responsive" th:if="${!importHistory.entries.isEmpty()}">
-                <table class="table table-sm align-middle">
+            <div class="admin-table-card table-responsive" th:if="${!importHistory.entries.isEmpty()}">
+                <table class="table align-middle">
                     <caption class="visually-hidden">Les 10 derniers imports, du plus récent au plus ancien</caption>
-                    <thead>
+                    <thead class="admin-thead">
                     <tr>
                         <th scope="col">Date</th>
                         <th scope="col">Type</th>
@@ -178,7 +181,7 @@
                     <tbody>
                     <tr th:each="entry : ${importHistory.entries}">
                         <td class="text-nowrap" th:text="${#temporals.format(entry.importedAt, 'dd/MM/yyyy HH:mm')}">06/12/2026 20:45</td>
-                        <td><span class="badge text-bg-secondary" th:text="${entry.type.label}">Film TMDB</span></td>
+                        <td><span class="admin-chip" th:text="${entry.type.label}">Film TMDB</span></td>
                         <td>
                             <span th:text="${entry.summary}">"Inception" importé</span>
                             <ul th:if="${!entry.warnings.isEmpty()}" class="small text-warning-emphasis mb-0 mt-1">

@@ -5,34 +5,48 @@
       layout:decorate="~{layout}">
 
 <head>
-    <title>Distopia - Gestion des villes</title>
+    <title>Distopia — Gestion des villes</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
 </head>
 
 <body>
 
 <section layout:fragment="content">
 
-    <div class="container py-4">
+    <div class="container py-4 admin-page">
 
         <!-- header -->
-        <header class="admin-header">
-            <div>
-                <p class="admin-header-eyebrow">Administration</p>
-                <h1 class="admin-header-title">
-                    <i class="bi bi-building" aria-hidden="true"></i> Gestion des villes
-                </h1>
-            </div>
+        <header class="page-hero page-hero--admin page-hero--with-panel page-hero--image page-hero--admin-towns">
+            <div class="page-hero-row">
+                <div>
+                    <p class="page-hero-eyebrow">Administration</p>
+                    <h1 class="page-hero-title">
+                        <i class="bi bi-building" aria-hidden="true"></i> Gestion des villes
+                    </h1>
+                    <p class="page-hero-lead">Les villes servent à classer et rechercher les cinémas</p>
+                    <ul class="page-hero-stats">
+                        <li class="page-hero-stat">
+                            <strong th:text="${#lists.size(towns)}">12</strong>
+                            <span th:text="${#lists.size(towns) > 1 ? 'villes' : 'ville'}">villes</span>
+                        </li>
+                    </ul>
+                </div>
 
-            <!--add btn -->
-            <button class="btn btn-success"
-                    data-bs-toggle="modal"
-                    data-bs-target="#addTownModal">
-                <i class="bi bi-plus-lg me-1"></i>
-                Ajouter une ville
-            </button>
+                <!--add btn -->
+                <div class="page-hero-actions">
+                    <button class="btn btn-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#addTownModal">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                        Ajouter une ville
+                    </button>
+                </div>
+            </div>
         </header>
 
-        <nav th:replace="~{fragments/admin-nav :: adminNav('towns')}"></nav>
+        <div class="page-hero-panel admin-panel">
+            <nav th:replace="~{fragments/admin-nav :: adminNav('towns')}"></nav>
+        </div>
 
         <div th:if="${message}"
              class="alert alert-success alert-dismissible fade show">
@@ -55,16 +69,16 @@
         </div>
 
         <!-- table-->
-        <div class="table-container">
-
+        <div class="admin-table-card">
+            <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
 
-                <thead class="table-dark">
+                <thead class="admin-thead">
                 <tr>
-                    <th style="width:90px">#</th>
+                    <th>#</th>
                     <th>Ville</th>
                     <th>Cinémas</th>
-                    <th class="text-center" style="width:180px">Actions</th>
+                    <th class="text-end">Actions</th>
                 </tr>
                 </thead>
 
@@ -90,35 +104,37 @@
                         </span>
                     </td>
                     <td>
-                        <span class="badge bg-secondary"
+                        <span class="admin-chip"
                               th:text="${town.cinemas.size()} + ' cinéma(s)'">
                         </span>
                     </td>
 
                     <td class="text-end">
-
+                        <div class="admin-actions">
                         <!-- edit -->
                         <a th:href="@{/admin/towns(editId=${town.id})}"
-                           class="btn btn-sm btn-warning me-1">
-                            Modifier
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil" aria-hidden="true"></i> Modifier
                         </a>
 
                         <!-- delete -->
-                        <form th:action="@{/admin/deleteTown}" method="post" class="d-inline">
+                        <form th:action="@{/admin/deleteTown}" method="post">
                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                             <input type="hidden" name="id" th:value="${town.id}" />
                             <button type="submit"
-                                    class="btn btn-sm btn-danger"
+                                    class="btn btn-sm btn-outline-danger"
                                     onclick="return confirm('Supprimer cette ville ? Les cinémas associés perdront leur ville')">
-                                Supprimer
+                                <i class="bi bi-trash" aria-hidden="true"></i> Supprimer
                             </button>
                         </form>
+                        </div>
 
                     </td>
 
                 </tr>
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 
@@ -126,6 +142,7 @@
 
     <div class="modal fade"
          id="addTownModal"
+         aria-labelledby="addTownTitle"
          tabindex="-1">
 
         <div class="modal-dialog modal-dialog-centered">
@@ -135,42 +152,46 @@
                 <form th:action="@{/admin/saveTown}" method="post">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
-                    <div class="modal-header">
-                        <h5 class="modal-title fw-bold">
-                            <i class="bi bi-plus-circle me-2"></i>
-                            Ajouter une ville
-                        </h5>
-
-                        <button type="button"
-                                class="btn-close"
-                                data-bs-dismiss="modal">
-                        </button>
+                    <div class="modal-header modal-hero modal-hero--towns">
+                        <span class="modal-hero-icon" aria-hidden="true">
+                            <i class="bi bi-building"></i>
+                            <span class="modal-hero-badge"><i class="bi bi-plus-lg"></i></span>
+                        </span>
+                        <div class="modal-hero-text">
+                            <p class="modal-eyebrow">Villes · Nouvelle ville</p>
+                            <h2 class="modal-title" id="addTownTitle">Ajouter une ville</h2>
+                            <p class="modal-subtitle">Elle servira à classer et rechercher les cinémas.</p>
+                        </div>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
                     </div>
 
                     <div class="modal-body">
 
                         <div class="mb-3">
-                            <label for="townName" class="form-label fw-semibold">Nom de la ville</label>
-                            <input id="townName" type="text"
+                            <label for="townName" class="form-label">Nom de la ville</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-building" aria-hidden="true"></i></span>
+                                <input id="townName" type="text"
                                    name="name"
                                    class="form-control"
                                    placeholder="Ex : Lyon"
                                    minlength="2"
                                    maxlength="100"
                                    required>
+                            </div>
                         </div>
                     </div>
 
                     <div class="modal-footer">
 
                         <button type="button"
-                                class="btn btn-danger"
+                                class="btn btn-outline-secondary"
                                 data-bs-dismiss="modal">Annuler
                         </button>
 
                         <button type="submit"
-                                class="btn btn-success">
-                            <i class="bi bi-save me-1"></i>Ajouter
+                                class="btn btn-primary">
+                            <i class="bi bi-plus-lg" aria-hidden="true"></i> Ajouter
                         </button>
                     </div>
                 </form>
@@ -182,6 +203,7 @@
 
     <div class="modal fade"
          id="editTownModal"
+         aria-labelledby="editTownTitle"
          tabindex="-1"
          th:classappend="${editTown != null} ? 'show d-block' : ''"
          th:style="${editTown != null} ? 'background:rgba(0,0,0,.5)' : ''">
@@ -196,29 +218,32 @@
                            name="id"
                            th:value="${editTown != null ? editTown.id : ''}">
 
-                    <div class="modal-header">
-                        <h5 class="modal-title fw-bold">
-                            <i class="bi bi-pencil-square me-2"></i> Modifier la ville
-                        </h5>
-
-                        <button type="button"
-                                class="btn-close"
-                                aria-label="Fermer"
-                                th:onclick="|window.location.href='@{/admin/towns}'|">
-                        </button>
-
+                    <div class="modal-header modal-hero modal-hero--towns">
+                        <span class="modal-hero-icon" aria-hidden="true">
+                            <i class="bi bi-building"></i>
+                            <span class="modal-hero-badge"><i class="bi bi-pencil"></i></span>
+                        </span>
+                        <div class="modal-hero-text">
+                            <p class="modal-eyebrow">Villes · Modification</p>
+                            <h2 class="modal-title" id="editTownTitle">Modifier la ville</h2>
+                            <p class="modal-subtitle" th:text="${editTown != null ? editTown.name : ''}">Nom de la ville</p>
+                        </div>
+                        <button type="button" class="btn-close btn-close-white" aria-label="Fermer" th:onclick="|window.location.href='@{/admin/towns}'|"></button>
                     </div>
 
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label for="editTownName" class="form-label fw-semibold">Nom de la ville</label>
-                            <input id="editTownName" type="text"
+                            <label for="editTownName" class="form-label">Nom de la ville</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-building" aria-hidden="true"></i></span>
+                                <input id="editTownName" type="text"
                                    name="name"
                                    class="form-control"
                                    th:value="${editTown != null ? editTown.name : ''}"
                                    minlength="2"
                                    maxlength="100"
                                    required>
+                            </div>
                         </div>
 
                     </div>
@@ -226,12 +251,12 @@
                     <div class="modal-footer">
 
                         <a th:href="@{/admin/towns}"
-                           class="btn btn-danger">Annuler
+                           class="btn btn-outline-secondary">Annuler
                         </a>
 
                         <button type="submit"
-                                class="btn btn-success">
-                                <i class="bi bi-save me-1"></i> Modifier
+                                class="btn btn-primary">
+                                <i class="bi bi-check-lg" aria-hidden="true"></i> Enregistrer
                         </button>
 
                     </div>
