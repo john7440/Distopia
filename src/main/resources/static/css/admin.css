@@ -342,6 +342,120 @@
     border-bottom: 1px solid var(--dp-line);
 }
 
+/* en-tête de modale façon bandeau : image de la page assombrie, icône du domaine et sous-titre */
+.modal-hero {
+    --modal-hero-image: none;
+    position: relative;
+    align-items: center;
+    gap: 1rem;
+    min-height: 6.5rem;
+    padding: 1.5rem;
+    border-bottom: 0;
+    background:
+        linear-gradient(100deg, rgba(12, 13, 28, .94) 0%, rgba(12, 13, 28, .82) 45%, rgba(var(--dp-accent-rgb), .55) 100%),
+        var(--modal-hero-image) center / cover no-repeat,
+        #14152a;
+    color: #fff;
+}
+
+/* fin liseré d'accent sous le bandeau */
+.modal-hero::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--dp-accent), rgba(var(--dp-accent-rgb), 0));
+}
+
+.modal-hero--cinemas {
+    --modal-hero-image: url("../images/heroes/admin-cinemas.jpg");
+}
+
+.modal-hero--movies {
+    --modal-hero-image: url("../images/heroes/admin-movies.jpg");
+}
+
+.modal-hero--seances {
+    --modal-hero-image: url("../images/heroes/admin-seances.jpg");
+}
+
+.modal-hero--towns {
+    --modal-hero-image: url("../images/heroes/admin-towns.jpg");
+}
+
+.modal-hero-icon {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, .1);
+    backdrop-filter: blur(6px);
+    font-size: 1.5rem;
+}
+
+/* petite pastille : + pour un ajout, crayon pour une modification */
+.modal-hero-badge {
+    position: absolute;
+    right: -.4rem;
+    bottom: -.4rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 2px solid #14152a;
+    border-radius: 50%;
+    background: var(--dp-accent);
+    color: #fff;
+    font-size: .75rem;
+}
+
+.modal-hero-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.modal-eyebrow {
+    margin: 0 0 .15rem;
+    color: rgba(255, 255, 255, .78);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.modal-hero .modal-title {
+    color: #fff;
+    font-size: 1.4rem;
+}
+
+.modal-subtitle {
+    margin: .2rem 0 0;
+    overflow: hidden;
+    color: rgba(255, 255, 255, .85);
+    font-size: .9rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.modal-hero .btn-close {
+    align-self: flex-start;
+    margin: 0;
+    opacity: .8;
+}
+
+.modal-hero .btn-close:hover,
+.modal-hero .btn-close:focus-visible {
+    opacity: 1;
+}
+
 .modal-title {
     display: flex;
     align-items: center;

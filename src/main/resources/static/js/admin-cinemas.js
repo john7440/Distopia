@@ -7,6 +7,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const submitLabel = document.getElementById('cinemaSubmitLabel');
     const submitIcon = document.getElementById('cinemaSubmitIcon');
     const previewWrapper = document.getElementById('imgPreviewWrapper');
+    const eyebrow = document.getElementById('cinemaModalEyebrow');
+    const subtitle = document.getElementById('cinemaModalSubtitle');
 
     // affiche la photo dans l'aperçu, ou l'icône quand il n'y en a pas
     function showPreview(visible) {
@@ -50,6 +52,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (title) {
             title.textContent = 'Ajouter un cinéma';
+        }
+
+        if (eyebrow) {
+            eyebrow.textContent = 'Nouveau cinéma';
+        }
+
+        if (subtitle) {
+            subtitle.textContent = 'Nouvelle salle du réseau Distopia.';
         }
 
         if (submitLabel) {

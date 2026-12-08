@@ -343,18 +343,17 @@
                                         <form method="post" th:action="@{/admin/saveSeance}">
                                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                             <!-- header -->
-                                            <div class="modal-header">
-
-                                                <h2 class="modal-title" th:id="'editSeanceTitle' + ${s.id}">
-                                                    <span class="modal-title-icon"><i class="bi bi-pencil" aria-hidden="true"></i></span>
-                                                    Modifier la séance
-                                                </h2>
-
-                                                <button type="button"
-                                                        class="btn-close"
-                                                        aria-label="Fermer"
-                                                        data-bs-dismiss="modal">
-                                                </button>
+                                            <div class="modal-header modal-hero modal-hero--seances">
+                                                <span class="modal-hero-icon" aria-hidden="true">
+                                                    <i class="bi bi-calendar-event"></i>
+                                                    <span class="modal-hero-badge"><i class="bi bi-pencil"></i></span>
+                                                </span>
+                                                <div class="modal-hero-text">
+                                                    <p class="modal-eyebrow">Programmation · Modification</p>
+                                                    <h2 class="modal-title" th:id="'editSeanceTitle' + ${s.id}">Modifier la séance</h2>
+                                                    <p class="modal-subtitle" th:text="|${s.movie.title} · ${s.cinema.name} · ${#temporals.format(s.dateTime, 'dd/MM/yyyy HH:mm')}|">Film · cinéma · date</p>
+                                                </div>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
                                             </div>
 
                                             <!-- body -->
@@ -582,17 +581,17 @@
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
                     <!-- header -->
-                    <div class="modal-header">
-                        <h2 class="modal-title" id="addSeanceTitle">
-                            <span class="modal-title-icon"><i class="bi bi-plus-lg" aria-hidden="true"></i></span>
-                            Ajouter une séance
-                        </h2>
-
-                        <button type="button"
-                                class="btn-close"
-                                aria-label="Fermer"
-                                data-bs-dismiss="modal">
-                        </button>
+                    <div class="modal-header modal-hero modal-hero--seances">
+                        <span class="modal-hero-icon" aria-hidden="true">
+                            <i class="bi bi-calendar-event"></i>
+                            <span class="modal-hero-badge"><i class="bi bi-plus-lg"></i></span>
+                        </span>
+                        <div class="modal-hero-text">
+                            <p class="modal-eyebrow">Programmation · Nouvelle séance</p>
+                            <h2 class="modal-title" id="addSeanceTitle">Ajouter une séance</h2>
+                            <p class="modal-subtitle">Choisissez le film, le cinéma et l'horaire.</p>
+                        </div>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
                     </div>
 
                     <!-- body -->

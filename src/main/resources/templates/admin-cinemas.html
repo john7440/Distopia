@@ -436,16 +436,17 @@
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
             <div class="modal-content">
 
-                <div class="modal-header">
-                    <h2 class="modal-title">
-                        <span class="modal-title-icon"><i id="cinemaModalIcon"
-                           class="bi"
-                           th:classappend="${cinemaToEdit.id != null} ? 'bi-pencil' : 'bi-plus-lg'"
-                           aria-hidden="true"></i></span>
-                        <span id="cinemaModalTitle"
-                              th:text="${cinemaToEdit.id != null} ? 'Modifier le cinéma' : 'Ajouter un cinéma'">Ajouter un cinéma</span>
-                    </h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                <div class="modal-header modal-hero modal-hero--cinemas">
+                    <span class="modal-hero-icon" aria-hidden="true">
+                        <i class="bi bi-camera-reels"></i>
+                        <span class="modal-hero-badge"><i id="cinemaModalIcon" class="bi" th:classappend="${cinemaToEdit.id != null} ? 'bi-pencil' : 'bi-plus-lg'"></i></span>
+                    </span>
+                    <div class="modal-hero-text">
+                        <p class="modal-eyebrow">Réseau · <span id="cinemaModalEyebrow" th:text="${cinemaToEdit.id != null} ? 'Modification' : 'Nouveau cinéma'">Nouveau cinéma</span></p>
+                        <h2 class="modal-title" id="cinemaModalTitle" th:text="${cinemaToEdit.id != null} ? 'Modifier le cinéma' : 'Ajouter un cinéma'">Ajouter un cinéma</h2>
+                        <p class="modal-subtitle" id="cinemaModalSubtitle" th:text="${cinemaToEdit.id != null} ? ${cinemaToEdit.name} : 'Nouvelle salle du réseau Distopia.'">Nouvelle salle du réseau Distopia.</p>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
 
                 <form th:action="@{/admin/saveCinema}" method="post">
