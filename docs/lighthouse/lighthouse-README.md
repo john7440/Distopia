@@ -20,8 +20,8 @@ corrections d'accessibilité, de SEO et de responsive.
 Choix de périmètre :
 - La catégorie **Performance** n'est pas mesurée : le serveur de développement n'utilise ni cache ni
   compression, les scores ne seraient pas représentatifs d'une mise en production.
-- Les pages connectées (`/my-reservations`, `/admin/*`) ne sont pas couvertes, car la ligne de commande
-  ne gère pas l'authentification. Elles peuvent être auditées à la main via l'onglet Lighthouse de Chrome.
+- Les pages connectées (`/my-reservations`, `/admin/*`) ne sont pas couvertes par Lighthouse, car la ligne de
+  commande ne gère pas l'authentification. Elles sont couvertes par l'audit axe-core ci-dessous.
 
 ## Résultats (mobile / desktop)
 
@@ -74,5 +74,28 @@ contenus qu'aux audits précédents :
 npx lighthouse http://localhost:8080/ --only-categories=accessibility,best-practices,seo --output=html --output=json --output-path=docs/lighthouse/apres/home-mobile
 npx lighthouse http://localhost:8080/ --preset=desktop --only-categories=accessibility,best-practices,seo --output=html --output=json --output-path=docs/lighthouse/apres/home-desktop
 ```
-Même commande pour `/cinemas`, `/movies` et `/movie?id=1`.  
-Les pages connectées (`/my-reservations`, `/admin/*`) peuvent être auditées à la main dans l'onglet Lighthouse de Chrome.
+Même commande pour `/cinemas`, `/movies` et `/movie?id=1`.
+
+## Audit global axe-core (décembre 2026)
+
+Lighthouse ne voit pas les pages connectées. Un second audit a donc été mené avec **axe-core** (le moteur
+d'accessibilité utilisé par Lighthouse), piloté par Playwright pour se connecter et ouvrir les modales.
+
+| Paramètre | Valeur |
+|---|---|
+| Règles | WCAG 2.0, 2.1 et 2.2, niveaux A et AA, plus les « bonnes pratiques » axe |
+| Écrans | 35 : accueil, cinémas, films, fiche film (avec et sans cinéma choisi), mentions légales, confidentialité, 404, modales connexion et inscription, menu mobile, mes réservations, 403, les 5 pages admin et toutes leurs modales (ajout et modification) |
+| Variantes | thème clair et sombre, ordinateur (1440 px) et mobile (390 px) |
+| Contrôles complémentaires | largeur 320 px sans défilement horizontal, un seul `h1`, `lang="fr"`, lien d'évitement, focus visible au clavier, titre de page |
+
+**Résultat : 0 erreur WCAG**, après les corrections suivantes :
+
+| Problème détecté | Critère | Correction |
+|---|---|---|
+| Bouton « Annuler » des modales admin trop pâle en thème clair (4,0:1) | 1.4.3 | Gris plus foncé dans le pied de modale (`admin.css`) |
+| Texte `<code>` de la politique de confidentialité trop clair (4,1:1) | 1.4.3 | `--bs-code-color` plus foncé en thème clair (`layout.css`) |
+| Titre de film long qui débordait de l'écran à 320 px | 1.4.10 | `overflow-wrap: anywhere` et césure sur `.movie-title` |
+| Titres d'onglet de formats différents | 2.4.2 | Format unique « Distopia — Page » |
+
+Limites : la fiche d'un film TMDB non importé (`/movie/tmdb/{id}`) dépend de l'API TMDB et n'a pas été
+auditée dans cet environnement ; aucun test n'a été fait avec un lecteur d'écran réel (NVDA, VoiceOver).

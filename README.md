@@ -56,7 +56,8 @@ imports depuis TMDB (API) et CSV.
 - Consulter **ses réservations**, séparées entre séances à venir et séances passées (places, prix unitaire, total)
 
 ### Administrateur
-- Une navigation commune entre toutes les pages d'administration
+- Une interface d'administration au même style que le site public : bandeau illustré avec chiffres clés, onglets entre les 5 pages, barre de recherche, tableaux en cartes avec pastilles de statut
+- Des formulaires en modales découpées en sections (icônes, unités, aide en infobulle) ; le choix des cinémas d'un film se fait par cases à cocher filtrables (recherche par nom, ville ou département, tout cocher / tout décocher, compteur)
 - Gérer les **Villes** : ajouter, modifier, supprimer (les cinémas associés conservent leur existence, leur ville passe à `null`), les doublons sont refusés
 - Gérer les **Cinémas** : ajouter, modifier, suppression logique (soft delete) et restauration, associer à une ville, importer depuis un fichier CSV
 - Gérer les **Films** : ajouter, importer depuis TMDB, modifier, suppression logique (*soft delete* -le film reste en bdd) et restauration
@@ -515,6 +516,8 @@ Le workflow GitHub Actions `.github/workflows/ci.yml` se lance à chaque push su
 - Contrastes ≥ 4,5:1, focus visibles, lien d'évitement, `prefers-reduced-motion`, thème clair / sombre
 - Un `<h1>` par page, hiérarchie des titres respectée, icônes décoratives en `aria-hidden`
 - Pages d'erreur 403, 404 et générique dans le style du site
+- Audit axe-core (WCAG 2.0 à 2.2, niveaux A et AA) de **toutes** les pages, y compris les pages connectées et l'administration avec ses modales ouvertes : 35 écrans, thème clair et sombre, ordinateur et mobile, **0 erreur** (détail dans `docs/lighthouse/lighthouse-README.md`)
+- Affichage sans défilement horizontal jusqu'à 320 px de large (WCAG 1.4.10), titres d'onglet au format « Distopia — Page »
 
 ## Screenshots
 

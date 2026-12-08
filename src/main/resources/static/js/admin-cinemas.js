@@ -1,10 +1,11 @@
 document.addEventListener('DOMContentLoaded', function () {
     const modal = document.getElementById('modalAddCinema');
-    const preview = document.getElementById('imgPreview');
-    const imageInput = document.querySelector('input[name="imageUrl"]');
     const title = document.getElementById('cinemaModalTitle');
     const icon = document.getElementById('cinemaModalIcon');
     const submitLabel = document.getElementById('cinemaSubmitLabel');
+    const submitIcon = document.getElementById('cinemaSubmitIcon');
+    const eyebrow = document.getElementById('cinemaModalEyebrow');
+    const subtitle = document.getElementById('cinemaModalSubtitle');
 
     if (!modal) {
         return;
@@ -31,43 +32,29 @@ document.addEventListener('DOMContentLoaded', function () {
             hiddenId.remove();
         }
 
-        if (preview) {
-            preview.classList.add('d-none');
-            preview.src = '';
-        }
-
         if (title) {
             title.textContent = 'Ajouter un cinéma';
         }
 
+        if (eyebrow) {
+            eyebrow.textContent = 'Nouveau cinéma';
+        }
+
+        if (subtitle) {
+            subtitle.textContent = 'Nouvelle salle du réseau Distopia.';
+        }
+
         if (submitLabel) {
-            submitLabel.textContent = 'Enregistrer';
+            submitLabel.textContent = 'Ajouter';
         }
 
         if (icon) {
-            icon.className = 'bi bi-plus-circle me-1';
+            icon.className = 'bi bi-plus-lg';
         }
-    }
 
-    if (preview) {
-        preview.addEventListener('error', function () {
-            this.classList.add('d-none');
-        });
-    }
-
-    if (imageInput && preview) {
-        imageInput.addEventListener('input', function () {
-            const value = this.value.trim();
-
-            if (!value) {
-                preview.classList.add('d-none');
-                preview.src = '';
-                return;
-            }
-
-            preview.src = value.startsWith('http') ? value : '/' + value;
-            preview.classList.remove('d-none');
-        });
+        if (submitIcon) {
+            submitIcon.className = 'bi bi-plus-lg';
+        }
     }
 
     modal.addEventListener('show.bs.modal', function (event) {

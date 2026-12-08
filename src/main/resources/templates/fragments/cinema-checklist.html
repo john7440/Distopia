@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- choix des cinémas d'un film : cases à cocher filtrables (remplace la liste à sélection multiple)
+     idPrefix : préfixe unique des id ; selected : cinémas déjà associés (null pour un nouveau film) -->
+<fieldset th:fragment="cinemaChecklist(idPrefix, selected)" class="cinema-checklist" data-cinema-checklist>
+    <legend class="modal-section-title">
+        Diffusion
+        <button type="button" class="field-help" data-bs-toggle="tooltip" data-bs-title="Si aucun cinéma n'est coché, le film n'est diffusé nulle part." aria-label="Aide : Si aucun cinéma n'est coché, le film n'est diffusé nulle part."><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+        <span class="cinema-checklist-count" aria-live="polite">
+            <strong data-checklist-count>0</strong> / <span th:text="${#lists.size(cinemas)}">8</span> cinémas
+        </span>
+    </legend>
+
+    <div class="cinema-checklist-toolbar">
+        <div class="input-group input-group-sm cinema-checklist-search">
+            <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+            <input type="search" class="form-control"
+                   th:id="${idPrefix} + 'Filter'"
+                   placeholder="Filtrer par nom, ville ou département"
+                   aria-label="Filtrer les cinémas"
+                   data-checklist-filter>
+        </div>
+        <div class="cinema-checklist-actions">
+            <button type="button" class="btn btn-sm btn-outline-primary" data-checklist-all>
+                <i class="bi bi-check2-all" aria-hidden="true"></i> Tout cocher
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-checklist-none>
+                <i class="bi bi-x-lg" aria-hidden="true"></i> Tout décocher
+            </button>
+        </div>
+    </div>
+
+    <div class="cinema-checklist-grid">
+        <label class="cinema-option" th:each="c : ${cinemas}"
+               th:for="${idPrefix} + 'Cinema' + ${c.id}"
+               th:attr="data-search=${c.name + ' ' + (c.town != null ? c.town.name : '') + ' ' + (c.department != null ? c.department : '')}">
+            <input type="checkbox" class="form-check-input"
+                   name="cinemaIds"
+                   th:id="${idPrefix} + 'Cinema' + ${c.id}"
+                   th:value="${c.id}"
+                   th:checked="${selected != null and selected.contains(c)}">
+            <span class="cinema-option-body">
+                <span class="cinema-option-name" th:text="${c.name}">UGC Ciné Cité</span>
+                <span class="cinema-option-meta">
+                    <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                    <span th:text="${c.town != null ? c.town.name : 'Sans ville'}">Paris</span><span
+                        th:if="${c.department != null}" th:text="' · ' + ${c.department}"> · 75</span>
+                </span>
+            </span>
+        </label>
+    </div>
+
+    <p class="cinema-checklist-empty" data-checklist-empty hidden>Aucun cinéma ne correspond à ce filtre</p>
+</fieldset>
+
+</body>
+</html>
