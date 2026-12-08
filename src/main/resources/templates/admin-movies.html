@@ -91,24 +91,16 @@
                         </div>
 
                         <div class="modal-body">
-                            <p class="modal-note">
-                                Les champs <strong>Titre</strong> et <strong>Durée</strong> sont les plus importants pour créer un film exploitable.
-                                L'identifiant TMDB peut rester vide pour un film ajouté manuellement
-                            </p>
 
-                            <div class="modal-layout">
-                                <!-- aperçu de l'affiche -->
-                                <div class="poster-preview" id="addMoviePosterPreview">
-                                    <img alt="">
-                                    <span class="poster-preview-empty"><i class="bi bi-film" aria-hidden="true"></i>Affiche</span>
-                                </div>
 
-                                <div class="modal-layout-main">
                                     <fieldset class="modal-section">
                                         <legend class="modal-section-title">Informations</legend>
                                         <div class="row g-3">
                                             <div class="col-md-7">
-                                                <label for="addMovieTitle" class="form-label">Titre <span aria-hidden="true">*</span></label>
+                                                <div class="form-label-row">
+                                                    <label for="addMovieTitle" class="form-label">Titre <span aria-hidden="true">*</span></label>
+                                                    <button type="button" class="field-help" data-bs-toggle="tooltip" data-bs-title="Le titre et la durée suffisent pour créer un film exploitable." aria-label="Aide : Le titre et la durée suffisent pour créer un film exploitable."><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+                                                </div>
                                                 <input id="addMovieTitle" type="text" name="title" class="form-control"
                                                        maxlength="150" required>
                                             </div>
@@ -130,7 +122,10 @@
                                                 <input id="addMovieReleaseDate" type="date" name="releaseDate" class="form-control">
                                             </div>
                                             <div class="col-md-4">
-                                                <label for="addMovieTmdbId" class="form-label">ID TMDB</label>
+                                                <div class="form-label-row">
+                                                    <label for="addMovieTmdbId" class="form-label">ID TMDB</label>
+                                                    <button type="button" class="field-help" data-bs-toggle="tooltip" data-bs-title="Peut rester vide pour un film ajouté manuellement." aria-label="Aide : Peut rester vide pour un film ajouté manuellement."><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+                                                </div>
                                                 <input id="addMovieTmdbId" type="number" name="tmdbId" class="form-control"
                                                        min="1" placeholder="Optionnel">
                                             </div>
@@ -145,8 +140,7 @@
                                                 <div class="input-group">
                                                     <span class="input-group-text"><i class="bi bi-image" aria-hidden="true"></i></span>
                                                     <input id="addMovieImage" type="text" name="imageUrl" class="form-control"
-                                                           maxlength="500" placeholder="https://..."
-                                                           data-poster-input="addMoviePosterPreview">
+                                                           maxlength="500" placeholder="https://...">
                                                 </div>
                                             </div>
                                             <div class="col-md-6">
@@ -164,8 +158,6 @@
                                             </div>
                                         </div>
                                     </fieldset>
-                                </div>
-                            </div>
 
                             <fieldset th:replace="~{fragments/cinema-checklist :: cinemaChecklist('addMovie', ${null})}"></fieldset>
                         </div>
@@ -427,14 +419,7 @@
                                                 <!-- marqueur Spring : si aucun cinéma n'est coché, la liste envoyée est vide -->
                                                 <input type="hidden" name="_cinemaIds" value="on">
 
-                                                <div class="modal-layout">
-                                                    <!-- aperçu de l'affiche -->
-                                                    <div class="poster-preview" th:id="'editMoviePosterPreview' + ${m.id}">
-                                                        <img alt="">
-                                                        <span class="poster-preview-empty"><i class="bi bi-film" aria-hidden="true"></i>Affiche</span>
-                                                    </div>
 
-                                                    <div class="modal-layout-main">
                                                         <fieldset class="modal-section">
                                                             <legend class="modal-section-title">Informations</legend>
                                                             <div class="row g-3">
@@ -472,8 +457,7 @@
                                                                     <div class="input-group">
                                                                         <span class="input-group-text"><i class="bi bi-image" aria-hidden="true"></i></span>
                                                                         <input th:id="'movieImage' + ${m.id}" type="text" name="imageUrl" class="form-control"
-                                                                               th:value="${m.imageUrl}" maxlength="500"
-                                                                               th:attr="data-poster-input='editMoviePosterPreview' + ${m.id}">
+                                                                               th:value="${m.imageUrl}" maxlength="500">
                                                                     </div>
                                                                 </div>
                                                                 <div class="col-md-6">
@@ -491,8 +475,6 @@
                                                                 </div>
                                                             </div>
                                                         </fieldset>
-                                                    </div>
-                                                </div>
 
                                                 <fieldset th:replace="~{fragments/cinema-checklist :: cinemaChecklist('editMovie' + ${m.id}, ${m.cinemas})}"></fieldset>
                                             </div>

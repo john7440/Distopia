@@ -457,18 +457,7 @@
                            th:value="${cinemaToEdit.id}"/>
 
                     <div class="modal-body">
-                        <div class="modal-layout">
-                            <!-- aperçu de la photo du cinéma -->
-                            <div class="poster-preview poster-preview--wide" id="imgPreviewWrapper"
-                                 th:classappend="${cinemaToEdit.imageUrl != null and !cinemaToEdit.imageUrl.isBlank()} ? 'has-image'">
-                                <img id="imgPreview"
-                                     th:src="${cinemaToEdit.imageUrl != null and !cinemaToEdit.imageUrl.isBlank()} ? ${cinemaToEdit.imageUrl} : ''"
-                                     th:classappend="${cinemaToEdit.imageUrl != null and !cinemaToEdit.imageUrl.isBlank()} ? '' : 'd-none'"
-                                     alt=""/>
-                                <span class="poster-preview-empty"><i class="bi bi-image" aria-hidden="true"></i>Photo</span>
-                            </div>
 
-                            <div class="modal-layout-main">
                                 <fieldset class="modal-section">
                                     <legend class="modal-section-title">Identité</legend>
                                     <div class="row g-3">
@@ -520,7 +509,10 @@
                                             </div>
                                         </div>
                                         <div class="col-md-6">
-                                            <label for="cinemaImage" class="form-label">Photo</label>
+                                            <div class="form-label-row">
+                                                <label for="cinemaImage" class="form-label">Photo</label>
+                                                <button type="button" class="field-help" data-bs-toggle="tooltip" data-bs-title="Chemin local images/cinemas/… ou URL https://…" aria-label="Aide : Chemin local images/cinemas/… ou URL https://…"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+                                            </div>
                                             <div class="input-group">
                                                 <span class="input-group-text"><i class="bi bi-image" aria-hidden="true"></i></span>
                                                 <input id="cinemaImage" type="text" name="imageUrl" class="form-control"
@@ -530,9 +522,7 @@
                                                        title="Chemin relatif (images/cinemas/photo.jpg) ou URL complète (https://...)"
                                                        aria-describedby="cinemaImageHelp"/>
                                             </div>
-                                            <div id="cinemaImageHelp" class="form-text">
-                                                Chemin local <code>images/cinemas/…</code> ou URL <code>https://…</code>
-                                            </div>
+                                            <span id="cinemaImageHelp" class="visually-hidden">Chemin local images/cinemas/… ou URL https://…</span>
                                         </div>
                                     </div>
                                 </fieldset>
@@ -541,7 +531,10 @@
                                     <legend class="modal-section-title">Localisation</legend>
                                     <div class="row g-3">
                                         <div class="col-md-6">
-                                            <label for="cinemaLatitude" class="form-label">Latitude</label>
+                                            <div class="form-label-row">
+                                                <label for="cinemaLatitude" class="form-label">Latitude</label>
+                                                <button type="button" class="field-help" data-bs-toggle="tooltip" data-bs-title="Les coordonnées servent au lien Google Maps. Laissez vide pour utiliser l'adresse." aria-label="Aide : Les coordonnées servent au lien Google Maps. Laissez vide pour utiliser l'adresse."><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+                                            </div>
                                             <div class="input-group">
                                                 <span class="input-group-text"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
                                                 <input id="cinemaLatitude" type="number" name="latitude" class="form-control"
@@ -559,12 +552,8 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <div id="cinemaCoordsHelp" class="form-text">
-                                        Les coordonnées servent au lien Google Maps. Laissez vide pour utiliser l'adresse.
-                                    </div>
+                                    <span id="cinemaCoordsHelp" class="visually-hidden">Les coordonnées servent au lien Google Maps. Laissez vide pour utiliser l'adresse.</span>
                                 </fieldset>
-                            </div>
-                        </div>
                     </div>
 
                     <div class="modal-footer">
@@ -583,6 +572,7 @@
             </div>
         </div>
     </div>
+    <script th:src="@{/js/admin-modals.js}"></script>
     <script th:src="@{/js/admin-cinemas.js}"></script>
 
 </section>

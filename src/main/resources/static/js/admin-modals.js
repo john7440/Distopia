@@ -1,32 +1,13 @@
 /*
  * Modales de l'administration :
  * - choix des cinémas d'un film : filtre, compteur, tout cocher / tout décocher
- * - aperçu de l'affiche à partir de l'URL saisie
+ * - infobulles des textes d'aide
  */
 document.addEventListener('DOMContentLoaded', function () {
 
-    // ----- aperçu de l'affiche -----
-    document.querySelectorAll('[data-poster-input]').forEach(function (input) {
-        const preview = document.getElementById(input.dataset.posterInput);
-        if (!preview) return;
-        const img = preview.querySelector('img');
-
-        function refresh() {
-            const url = input.value.trim();
-            if (url) {
-                img.src = url;
-                preview.classList.add('has-image');
-            } else {
-                img.removeAttribute('src');
-                preview.classList.remove('has-image');
-            }
-        }
-
-        img.addEventListener('error', function () {
-            preview.classList.remove('has-image');
-        });
-        input.addEventListener('input', refresh);
-        refresh();
+    // ----- infobulles d'aide (survol ou focus clavier) -----
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+        bootstrap.Tooltip.getOrCreateInstance(el);
     });
 
     function normalize(text) {

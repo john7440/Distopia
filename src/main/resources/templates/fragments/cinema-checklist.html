@@ -7,6 +7,7 @@
 <fieldset th:fragment="cinemaChecklist(idPrefix, selected)" class="cinema-checklist" data-cinema-checklist>
     <legend class="modal-section-title">
         Diffusion
+        <button type="button" class="field-help" data-bs-toggle="tooltip" data-bs-title="Si aucun cinéma n'est coché, le film n'est diffusé nulle part." aria-label="Aide : Si aucun cinéma n'est coché, le film n'est diffusé nulle part."><i class="bi bi-info-circle" aria-hidden="true"></i></button>
         <span class="cinema-checklist-count" aria-live="polite">
             <strong data-checklist-count>0</strong> / <span th:text="${#lists.size(cinemas)}">8</span> cinémas
         </span>
@@ -52,7 +53,6 @@
     </div>
 
     <p class="cinema-checklist-empty" data-checklist-empty hidden>Aucun cinéma ne correspond à ce filtre</p>
-    <div class="form-text">Si aucun cinéma n'est coché, le film n'est diffusé nulle part.</div>
 </fieldset>
 
 </body>

@@ -1,24 +1,11 @@
 document.addEventListener('DOMContentLoaded', function () {
     const modal = document.getElementById('modalAddCinema');
-    const preview = document.getElementById('imgPreview');
-    const imageInput = document.querySelector('input[name="imageUrl"]');
     const title = document.getElementById('cinemaModalTitle');
     const icon = document.getElementById('cinemaModalIcon');
     const submitLabel = document.getElementById('cinemaSubmitLabel');
     const submitIcon = document.getElementById('cinemaSubmitIcon');
-    const previewWrapper = document.getElementById('imgPreviewWrapper');
     const eyebrow = document.getElementById('cinemaModalEyebrow');
     const subtitle = document.getElementById('cinemaModalSubtitle');
-
-    // affiche la photo dans l'aperçu, ou l'icône quand il n'y en a pas
-    function showPreview(visible) {
-        if (preview) {
-            preview.classList.toggle('d-none', !visible);
-        }
-        if (previewWrapper) {
-            previewWrapper.classList.toggle('has-image', visible);
-        }
-    }
 
     if (!modal) {
         return;
@@ -45,11 +32,6 @@ document.addEventListener('DOMContentLoaded', function () {
             hiddenId.remove();
         }
 
-        if (preview) {
-            showPreview(false);
-            preview.src = '';
-        }
-
         if (title) {
             title.textContent = 'Ajouter un cinéma';
         }
@@ -73,27 +55,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (submitIcon) {
             submitIcon.className = 'bi bi-plus-lg';
         }
-    }
-
-    if (preview) {
-        preview.addEventListener('error', function () {
-            showPreview(false);
-        });
-    }
-
-    if (imageInput && preview) {
-        imageInput.addEventListener('input', function () {
-            const value = this.value.trim();
-
-            if (!value) {
-                showPreview(false);
-                preview.src = '';
-                return;
-            }
-
-            preview.src = value.startsWith('http') || value.startsWith('/') ? value : '/' + value;
-            showPreview(true);
-        });
     }
 
     modal.addEventListener('show.bs.modal', function (event) {
