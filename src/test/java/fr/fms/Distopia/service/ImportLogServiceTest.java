@@ -15,6 +15,9 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 
@@ -22,11 +25,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ImportLogServiceTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-08T10:00:00Z");
 
     @Mock
     private ImportLogRepository importLogRepository;
@@ -104,5 +110,38 @@ class ImportLogServiceTest {
 
         assertThat(history.available()).isFalse();
         assertThat(history.entries()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("getLatest() - does not query MongoDB again during the retry delay after a failure")
+    void getLatest_ShouldSkipMongoDuringRetryDelay() {
+        importLogService.setClock(Clock.fixed(NOW, ZoneOffset.UTC));
+        when(importLogRepository.findTop10ByOrderByImportedAtDesc())
+                .thenThrow(new DataAccessResourceFailureException("timeout"));
+
+        importLogService.getLatest();
+        importLogService.setClock(Clock.fixed(NOW.plusSeconds(30), ZoneOffset.UTC));
+        ImportLogService.ImportHistory history = importLogService.getLatest();
+
+        assertThat(history.available()).isFalse();
+        verify(importLogRepository, times(1)).findTop10ByOrderByImportedAtDesc();
+    }
+
+    @Test
+    @DisplayName("getLatest() - queries MongoDB again once the retry delay is over")
+    void getLatest_ShouldQueryMongoAgainAfterRetryDelay() {
+        importLogService.setClock(Clock.fixed(NOW, ZoneOffset.UTC));
+        ImportLog log = new ImportLog();
+        when(importLogRepository.findTop10ByOrderByImportedAtDesc())
+                .thenThrow(new DataAccessResourceFailureException("timeout"))
+                .thenReturn(List.of(log));
+
+        importLogService.getLatest();
+        importLogService.setClock(Clock.fixed(NOW.plus(ImportLogService.RETRY_DELAY), ZoneOffset.UTC));
+        ImportLogService.ImportHistory history = importLogService.getLatest();
+
+        assertThat(history.available()).isTrue();
+        assertThat(history.entries()).containsExactly(log);
+        verify(importLogRepository, times(2)).findTop10ByOrderByImportedAtDesc();
     }
 }
