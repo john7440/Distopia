@@ -142,6 +142,7 @@
 
     <div class="modal fade"
          id="addTownModal"
+         aria-labelledby="addTownTitle"
          tabindex="-1">
 
         <div class="modal-dialog modal-dialog-centered">
@@ -152,13 +153,14 @@
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
                     <div class="modal-header">
-                        <h5 class="modal-title fw-bold">
-                            <i class="bi bi-plus-circle me-2"></i>
+                        <h2 class="modal-title" id="addTownTitle">
+                            <span class="modal-title-icon"><i class="bi bi-plus-lg" aria-hidden="true"></i></span>
                             Ajouter une ville
-                        </h5>
+                        </h2>
 
                         <button type="button"
                                 class="btn-close"
+                                aria-label="Fermer"
                                 data-bs-dismiss="modal">
                         </button>
                     </div>
@@ -166,7 +168,7 @@
                     <div class="modal-body">
 
                         <div class="mb-3">
-                            <label for="townName" class="form-label fw-semibold">Nom de la ville</label>
+                            <label for="townName" class="form-label">Nom de la ville</label>
                             <input id="townName" type="text"
                                    name="name"
                                    class="form-control"
@@ -186,7 +188,7 @@
 
                         <button type="submit"
                                 class="btn btn-primary">
-                            <i class="bi bi-save me-1"></i>Ajouter
+                            <i class="bi bi-plus-lg" aria-hidden="true"></i> Ajouter
                         </button>
                     </div>
                 </form>
@@ -198,6 +200,7 @@
 
     <div class="modal fade"
          id="editTownModal"
+         aria-labelledby="editTownTitle"
          tabindex="-1"
          th:classappend="${editTown != null} ? 'show d-block' : ''"
          th:style="${editTown != null} ? 'background:rgba(0,0,0,.5)' : ''">
@@ -213,9 +216,10 @@
                            th:value="${editTown != null ? editTown.id : ''}">
 
                     <div class="modal-header">
-                        <h5 class="modal-title fw-bold">
-                            <i class="bi bi-pencil-square me-2"></i> Modifier la ville
-                        </h5>
+                        <h2 class="modal-title" id="editTownTitle">
+                            <span class="modal-title-icon"><i class="bi bi-pencil" aria-hidden="true"></i></span>
+                            Modifier la ville
+                        </h2>
 
                         <button type="button"
                                 class="btn-close"
@@ -227,7 +231,7 @@
 
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label for="editTownName" class="form-label fw-semibold">Nom de la ville</label>
+                            <label for="editTownName" class="form-label">Nom de la ville</label>
                             <input id="editTownName" type="text"
                                    name="name"
                                    class="form-control"
@@ -247,7 +251,7 @@
 
                         <button type="submit"
                                 class="btn btn-primary">
-                                <i class="bi bi-save me-1"></i> Modifier
+                                <i class="bi bi-check-lg" aria-hidden="true"></i> Enregistrer
                         </button>
 
                     </div>

@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const title = document.getElementById('cinemaModalTitle');
     const icon = document.getElementById('cinemaModalIcon');
     const submitLabel = document.getElementById('cinemaSubmitLabel');
+    const submitIcon = document.getElementById('cinemaSubmitIcon');
 
     if (!modal) {
         return;
@@ -41,11 +42,15 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         if (submitLabel) {
-            submitLabel.textContent = 'Enregistrer';
+            submitLabel.textContent = 'Ajouter';
         }
 
         if (icon) {
-            icon.className = 'bi bi-plus-circle me-1';
+            icon.className = 'bi bi-plus-lg';
+        }
+
+        if (submitIcon) {
+            submitIcon.className = 'bi bi-plus-lg';
         }
     }
 

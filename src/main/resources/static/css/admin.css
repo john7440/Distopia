@@ -78,10 +78,19 @@
     padding: .6rem .75rem;
 }
 
+/* onglets : répartis sur toute la largeur du panneau */
 .admin-panel .admin-nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: .35rem;
     margin: 0;
     padding: 0;
     border: 0;
+}
+
+.admin-panel .admin-nav a {
+    justify-content: center;
+    padding-block: .6rem;
 }
 
 /* barre de recherche et de filtres */
@@ -93,8 +102,56 @@
     background: var(--dp-surface);
 }
 
-.admin-toolbar > .row {
-    margin-bottom: 0 !important;
+/* champs de la barre : la recherche prend la place libre, les filtres et le bouton gardent une largeur fixe */
+.admin-toolbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1.25rem;
+}
+
+.admin-field-grow {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+
+.admin-field {
+    flex: 0 1 18rem;
+    min-width: 12rem;
+}
+
+.admin-field-auto {
+    flex: 0 0 auto;
+}
+
+.admin-toolbar-row .form-check {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 2.5rem;
+    padding-left: 0;
+}
+
+.admin-toolbar-row .form-check .form-check-input {
+    float: none;
+    margin: 0;
+}
+
+.admin-search-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-width: 9.5rem;
+}
+
+@media (max-width: 575.98px) {
+    .admin-field,
+    .admin-field-auto,
+    .admin-search-btn {
+        flex-basis: 100%;
+        width: 100%;
+    }
 }
 
 .admin-count {
@@ -277,10 +334,87 @@
     font-weight: 700;
 }
 
-/* modales : coins arrondis comme les cartes */
+/* modales : même en-tête, mêmes champs et même pied pour toutes les modales de l'administration */
+/* les modales de modification sont dans une cellule alignée à droite : on remet le texte à gauche */
+.modal {
+    text-align: start;
+}
+
 .modal-content {
+    overflow: hidden;
     border: 1px solid var(--dp-line);
     border-radius: 1.25rem;
+    box-shadow: 0 1.5rem 3.5rem rgba(15, 17, 35, .25);
+}
+
+.modal-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--dp-line);
+}
+
+.modal-title {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -.01em;
+}
+
+.modal-title-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: .7rem;
+    background: rgba(var(--dp-accent-rgb), .12);
+    color: var(--dp-accent-text);
+    font-size: 1.05rem;
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.modal-body .form-label {
+    margin-bottom: .35rem;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.modal-body .mb-3:last-child {
+    margin-bottom: 0 !important;
+}
+
+.modal-note {
+    margin-bottom: 1.25rem;
+    padding: .75rem 1rem;
+    border-left: 3px solid var(--dp-accent);
+    border-radius: .5rem;
+    background: rgba(var(--dp-accent-rgb), .08);
+    font-size: .875rem;
+}
+
+.modal-footer {
+    gap: .5rem;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--dp-line);
+    background: var(--dp-surface-2);
+}
+
+.modal-footer > * {
+    margin: 0;
+}
+
+.modal-footer .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-width: 8rem;
+    justify-content: center;
 }
 
 /* thème clair : rouge et vert un peu plus foncés, pour rester au-dessus de 4,5:1 sur les fonds gris */

@@ -81,9 +81,9 @@
         <!-- search-->
         <form method="get"
               th:action="@{/admin/seances}"
-              class="admin-toolbar row g-3 mx-0 align-items-center">
+              class="admin-toolbar admin-toolbar-row">
 
-            <div class="col-md-4">
+            <div class="admin-field-grow">
                 <label for="movieSearch" class="visually-hidden">Rechercher un film</label>
                 <input id="movieSearch" type="text"
                        name="keyword"
@@ -93,7 +93,7 @@
             </div>
 
             <!-- cinemas -->
-            <div class="col-md-4">
+            <div class="admin-field">
                 <label for="selectCinema" class="visually-hidden">Sélectionner un cinéma</label>
                 <select id="selectCinema" name="cinemaId"
                         class="form-select">
@@ -109,9 +109,9 @@
             </div>
 
             <!-- archived -->
-            <div class="col-md-2 d-flex align-items-center">
+            <div class="admin-field-auto">
 
-                <div class="form-check">
+                <div class="form-check mb-0">
 
                     <input class="form-check-input"
                            type="checkbox"
@@ -122,7 +122,7 @@
 
                     <label class="form-check-label"
                            for="showArchived">
-                        Archivées
+                        Séances archivées
                     </label>
 
                 </div>
@@ -130,8 +130,8 @@
             </div>
 
             <!-- search btn -->
-            <div class="col-md-2 d-grid">
-                <button class="btn btn-primary">
+            <div class="admin-field-auto">
+                <button class="btn btn-primary admin-search-btn">
                     <i class="bi bi-search" aria-hidden="true"></i>
                     Rechercher
                 </button>
@@ -333,9 +333,10 @@
                             <!-----------------------------MODAL EDIT--------------------------->
                             <div class="modal fade"
                                  th:id="'editSeanceModal' + ${s.id}"
+                                 th:aria-labelledby="'editSeanceTitle' + ${s.id}"
                                  tabindex="-1">
 
-                                <div class="modal-dialog modal-lg">
+                                <div class="modal-dialog modal-dialog-centered modal-lg">
 
                                     <div class="modal-content">
 
@@ -344,10 +345,14 @@
                                             <!-- header -->
                                             <div class="modal-header">
 
-                                                <h5 class="modal-title">Modifier la séance</h5>
+                                                <h2 class="modal-title" th:id="'editSeanceTitle' + ${s.id}">
+                                                    <span class="modal-title-icon"><i class="bi bi-pencil" aria-hidden="true"></i></span>
+                                                    Modifier la séance
+                                                </h2>
 
                                                 <button type="button"
                                                         class="btn-close"
+                                                        aria-label="Fermer"
                                                         data-bs-dismiss="modal">
                                                 </button>
                                             </div>
@@ -363,8 +368,8 @@
                                                     <!-- movie-->
                                                     <div class="col-md-6">
 
-                                                        <label for="seanceMovie" class="form-label">Film</label>
-                                                        <select id="seanceMovie" name="movieId"
+                                                        <label th:for="'seanceMovie' + ${s.id}" class="form-label">Film</label>
+                                                        <select th:id="'seanceMovie' + ${s.id}" name="movieId"
                                                                 class="form-select"
                                                                 required>
 
@@ -380,8 +385,8 @@
 
                                                     <!-- cinemas -->
                                                     <div class="col-md-6">
-                                                        <label for="seanceCinema" class="form-label">Cinéma</label>
-                                                        <select id="seanceCinema" name="cinemaId"
+                                                        <label th:for="'seanceCinema' + ${s.id}" class="form-label">Cinéma</label>
+                                                        <select th:id="'seanceCinema' + ${s.id}" name="cinemaId"
                                                                 class="form-select"
                                                                 required>
 
@@ -397,8 +402,8 @@
 
                                                     <!-- Date -->
                                                     <div class="col-md-6">
-                                                        <label for="seanceDate" class="form-label">Date</label>
-                                                        <input id="seanceDate" type="datetime-local"
+                                                        <label th:for="'seanceDate' + ${s.id}" class="form-label">Date</label>
+                                                        <input th:id="'seanceDate' + ${s.id}" type="datetime-local"
                                                                name="dateTime"
                                                                class="form-control"
                                                                th:value="${#temporals.format(
@@ -410,8 +415,8 @@
 
                                                     <!-- seats-->
                                                     <div class="col-md-3">
-                                                        <label for="seanceSeats" class="form-label">Places</label>
-                                                        <input id="seanceSeats" type="number"
+                                                        <label th:for="'seanceSeats' + ${s.id}" class="form-label">Places</label>
+                                                        <input th:id="'seanceSeats' + ${s.id}" type="number"
                                                                name="availableSeats"
                                                                class="form-control"
                                                                th:value="${s.availableSeats}"
@@ -422,8 +427,8 @@
 
                                                     <!-- the price -->
                                                     <div class="col-md-3">
-                                                        <label for="seancePrice" class="form-label">Prix</label>
-                                                        <input id="seancePrice" type="number"
+                                                        <label th:for="'seancePrice' + ${s.id}" class="form-label">Prix</label>
+                                                        <input th:id="'seancePrice' + ${s.id}" type="number"
                                                                step="0.01"
                                                                name="price"
                                                                class="form-control"
@@ -443,7 +448,7 @@
                                                         data-bs-dismiss="modal">Annuler
                                                 </button>
 
-                                                <button class="btn btn-primary">Sauvegarder</button>
+                                                <button class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Enregistrer</button>
 
                                             </div>
                                         </form>
@@ -597,9 +602,10 @@
     <!---------------------------------------ADD MODAL-------->
     <div class="modal fade"
          id="addSeanceModal"
+         aria-labelledby="addSeanceTitle"
          tabindex="-1">
 
-        <div class="modal-dialog modal-lg">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
 
             <div class="modal-content">
 
@@ -608,13 +614,14 @@
 
                     <!-- header -->
                     <div class="modal-header">
-                        <h5 class="modal-title">
-                            <i class="bi bi-plus-circle"></i>
+                        <h2 class="modal-title" id="addSeanceTitle">
+                            <span class="modal-title-icon"><i class="bi bi-plus-lg" aria-hidden="true"></i></span>
                             Ajouter une séance
-                        </h5>
+                        </h2>
 
                         <button type="button"
                                 class="btn-close"
+                                aria-label="Fermer"
                                 data-bs-dismiss="modal">
                         </button>
                     </div>
@@ -699,8 +706,7 @@
                         </button>
 
                         <button class="btn btn-primary">
-                            <i class="bi bi-save" aria-hidden="true"></i>
-                            Sauvegarder
+                            <i class="bi bi-plus-lg" aria-hidden="true"></i> Ajouter
                         </button>
 
                     </div>

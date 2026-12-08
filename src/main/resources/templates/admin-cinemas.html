@@ -84,9 +84,9 @@
         <!-- Admin cinema search and deleted filter -->
         <form th:action="@{/admin/cinemas}"
               method="get"
-              class="admin-toolbar row g-3 mx-0">
+              class="admin-toolbar admin-toolbar-row">
 
-            <div class="col-md-9">
+            <div class="admin-field-grow">
                 <label for="cinemaSearch" class="visually-hidden">Rechercher un cinéma</label>
                 <input id="cinemaSearch" type="text"
                        name="keyword"
@@ -103,14 +103,9 @@
                    name="sortDir"
                    th:value="${sortDir}">
 
-            <div class="col-md-3 d-grid">
-                <button class="btn btn-primary">
-                    <i class="bi bi-search" aria-hidden="true"></i> Rechercher
-                </button>
-            </div>
             <!-- Include soft-deleted cinemas in the admin listing -->
-            <div class="col-12">
-                <div class="form-check">
+            <div class="admin-field-auto">
+                <div class="form-check mb-0">
                     <input class="form-check-input"
                            type="checkbox"
                            id="includeDeleted"
@@ -123,6 +118,12 @@
                         Inclure les cinémas supprimés
                     </label>
                 </div>
+            </div>
+
+            <div class="admin-field-auto">
+                <button class="btn btn-primary admin-search-btn">
+                    <i class="bi bi-search" aria-hidden="true"></i> Rechercher
+                </button>
             </div>
         </form>
 
@@ -428,23 +429,23 @@
     <!------------------------------------- ADD / EDIT MODAL ------------------------------------->
     <div class="modal fade"
          id="modalAddCinema"
+         aria-labelledby="cinemaModalTitle"
          tabindex="-1"
          th:data-edit-mode="${cinemaToEdit.id != null}">
 
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content border-0 shadow">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+            <div class="modal-content">
 
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold">
-                        <i id="cinemaModalIcon"
-                           class="bi me-1"
-                           th:classappend="${cinemaToEdit.id != null} ? 'bi-pencil-square' : 'bi-plus-circle'"></i>
-                        Formulaire:
+                    <h2 class="modal-title">
+                        <span class="modal-title-icon"><i id="cinemaModalIcon"
+                           class="bi"
+                           th:classappend="${cinemaToEdit.id != null} ? 'bi-pencil' : 'bi-plus-lg'"
+                           aria-hidden="true"></i></span>
                         <span id="cinemaModalTitle"
-                              th:text="${cinemaToEdit.id != null} ? 'Modifier le cinéma' : 'Ajouter un cinéma'">
-                        </span>
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                              th:text="${cinemaToEdit.id != null} ? 'Modifier le cinéma' : 'Ajouter un cinéma'">Ajouter un cinéma</span>
+                    </h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
 
                 <form th:action="@{/admin/saveCinema}" method="post">
@@ -458,7 +459,7 @@
 
                         <!-- Nom -->
                         <div class="mb-3">
-                            <label for="cinemaName" class="form-label fw-semibold">Nom</label>
+                            <label for="cinemaName" class="form-label">Nom</label>
                             <input id="cinemaName" type="text"
                                    name="name"
                                    placeholder="Nom du Cinéma"
@@ -471,7 +472,7 @@
 
                         <!-- Adresse -->
                         <div class="mb-3">
-                            <label for="cinemaAddress" class="form-label fw-semibold">Adresse</label>
+                            <label for="cinemaAddress" class="form-label">Adresse</label>
                             <input id="cinemaAddress" type="text"
                                    name="address"
                                    class="form-control"
@@ -485,7 +486,7 @@
 
                             <!-- Ville -->
                             <div class="col-md-8">
-                                <label for="cinemaTown" class="form-label fw-semibold">Ville</label>
+                                <label for="cinemaTown" class="form-label">Ville</label>
                                 <select id="cinemaTown" name="townId" class="form-select">
                                     <option value="">-- Aucune ville --</option>
                                     <option th:each="town : ${towns}"
@@ -499,10 +500,8 @@
 
                             <!-- Département -->
                             <div class="col-md-4">
-                                <label class="form-label fw-semibold">
-                                    <i class="bi bi-map me-1"></i>Département
-                                </label>
-                                <input type="text"
+                                <label for="cinemaDepartment" class="form-label">Département</label>
+                                <input id="cinemaDepartment" type="text"
                                        name="department"
                                        class="form-control"
                                        maxlength="3"
@@ -515,9 +514,7 @@
 
                         <!-- Site web -->
                         <div class="mb-3">
-                            <label for="cinemaWebsite" class="form-label fw-semibold">
-                                <i class="bi bi-globe me-1"></i>Site web
-                            </label>
+                            <label for="cinemaWebsite" class="form-label">Site web</label>
                             <input id="cinemaWebsite"
                                    type="url"
                                    name="website"
@@ -529,9 +526,7 @@
 
                         <!-- Image URL -->
                         <div class="mb-3">
-                            <label for="cinemaImage" class="form-label fw-semibold">
-                                <i class="bi bi-image me-1"></i>Image
-                            </label>
+                            <label for="cinemaImage" class="form-label">Image</label>
                             <input id="cinemaImage"
                                    type="text"
                                    name="imageUrl"
@@ -551,19 +546,16 @@
                                      class="img-thumbnail"
                                      style="max-height: 100px; object-fit: cover;"/>
                             </div>
-                            <small class="text-muted">
-                                <i class="bi bi-info-circle me-1"></i>
+                            <div class="form-text">
                                 Chemin local : <code>images/cinemas/monimage.jpg</code>
                                 &nbsp;|&nbsp; ou URL externe : <code>https://...</code>
-                            </small>
+                            </div>
                         </div>
 
                         <!-- Coordonnées -->
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label for="cinemaLatitude" class="form-label fw-semibold">
-                                    <i class="bi bi-geo-alt me-1"></i>Latitude
-                                </label>
+                                <label for="cinemaLatitude" class="form-label">Latitude</label>
                                 <input id="cinemaLatitude"
                                        type="number"
                                        name="latitude"
@@ -575,9 +567,7 @@
                                        th:value="${cinemaToEdit.latitude}"/>
                             </div>
                             <div class="col-md-6">
-                                <label for="cinemaLongitude" class="form-label fw-semibold">
-                                    <i class="bi bi-geo-alt me-1"></i>Longitude
-                                </label>
+                                <label for="cinemaLongitude" class="form-label">Longitude</label>
                                 <input id="cinemaLongitude"
                                        type="number"
                                        name="longitude"
@@ -589,11 +579,10 @@
                                        th:value="${cinemaToEdit.longitude}"/>
                             </div>
                         </div>
-                        <small class="text-muted mt-1 d-block">
-                            <i class="bi bi-info-circle"></i>
+                        <div class="form-text">
                             Les coordonnées permettent d'afficher le lien Google Maps.
                             Laissez vide pour utiliser l'adresse textuelle.
-                        </small>
+                        </div>
 
                     </div>
 
@@ -604,8 +593,9 @@
                             Annuler
                         </button>
                         <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-save me-1" aria-hidden="true"></i>
-                            <span id="cinemaSubmitLabel" th:text="${cinemaToEdit.id != null} ? 'Mettre à jour' : 'Enregistrer'"></span>
+                            <i id="cinemaSubmitIcon" class="bi" aria-hidden="true"
+                               th:classappend="${cinemaToEdit.id != null} ? 'bi-check-lg' : 'bi-plus-lg'"></i>
+                            <span id="cinemaSubmitLabel" th:text="${cinemaToEdit.id != null} ? 'Enregistrer' : 'Ajouter'">Ajouter</span>
                         </button>
                     </div>
                 </form>
