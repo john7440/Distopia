@@ -145,7 +145,7 @@
 
         <!-- état initial -->
         <div th:if="${results == null}"
-             class="text-center text-muted py-5">
+             class="admin-empty">
             <i class="bi bi-cloud-download fs-1 d-block mb-3 text-primary opacity-50"></i>
             <p class="fs-5">Recherchez un film par titre pour l'importer dans Distopia</p>
             <p class="small">Les données (synopsis, affiche, bande-annonce) sont récupérées
@@ -153,15 +153,17 @@
         </div>
 
         <!-- journal des imports, lu dans MongoDB -->
-        <section aria-labelledby="importHistoryTitle" th:if="${importHistory != null}">
-            <h2 id="importHistoryTitle" class="admin-section-title">
-                <i class="bi bi-journal-text" aria-hidden="true"></i> Derniers imports
+        <section class="admin-card" aria-labelledby="importHistoryTitle" th:if="${importHistory != null}">
+            <h2 id="importHistoryTitle" class="admin-card-title">
+                <span class="modal-title-icon"><i class="bi bi-journal-text" aria-hidden="true"></i></span>
+                Derniers imports
             </h2>
 
-            <p th:unless="${importHistory.available}" class="text-muted small">
-                Le journal des imports est momentanément indisponible.
+            <p th:unless="${importHistory.available}" class="admin-card-note">
+                <i class="bi bi-database-x" aria-hidden="true"></i>
+                Le journal des imports est momentanément indisponible : la base MongoDB ne répond pas.
             </p>
-            <p th:if="${importHistory.available and importHistory.entries.isEmpty()}" class="text-muted small">
+            <p th:if="${importHistory.available and importHistory.entries.isEmpty()}" class="admin-card-note">
                 Aucun import enregistré pour le moment.
             </p>
 
