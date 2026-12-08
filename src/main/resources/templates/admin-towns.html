@@ -169,13 +169,16 @@
 
                         <div class="mb-3">
                             <label for="townName" class="form-label">Nom de la ville</label>
-                            <input id="townName" type="text"
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-building" aria-hidden="true"></i></span>
+                                <input id="townName" type="text"
                                    name="name"
                                    class="form-control"
                                    placeholder="Ex : Lyon"
                                    minlength="2"
                                    maxlength="100"
                                    required>
+                            </div>
                         </div>
                     </div>
 
@@ -232,13 +235,16 @@
                     <div class="modal-body">
                         <div class="mb-3">
                             <label for="editTownName" class="form-label">Nom de la ville</label>
-                            <input id="editTownName" type="text"
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-building" aria-hidden="true"></i></span>
+                                <input id="editTownName" type="text"
                                    name="name"
                                    class="form-control"
                                    th:value="${editTown != null ? editTown.name : ''}"
                                    minlength="2"
                                    maxlength="100"
                                    required>
+                            </div>
                         </div>
 
                     </div>

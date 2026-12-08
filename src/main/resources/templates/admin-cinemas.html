@@ -456,134 +456,114 @@
                            th:value="${cinemaToEdit.id}"/>
 
                     <div class="modal-body">
-
-                        <!-- Nom -->
-                        <div class="mb-3">
-                            <label for="cinemaName" class="form-label">Nom</label>
-                            <input id="cinemaName" type="text"
-                                   name="name"
-                                   placeholder="Nom du Cinéma"
-                                   class="form-control"
-                                   th:value="${cinemaToEdit.name}"
-                                   minlength="2"
-                                   maxlength="120"
-                                   required/>
-                        </div>
-
-                        <!-- Adresse -->
-                        <div class="mb-3">
-                            <label for="cinemaAddress" class="form-label">Adresse</label>
-                            <input id="cinemaAddress" type="text"
-                                   name="address"
-                                   class="form-control"
-                                   placeholder="3 rue de la Pierre en Bois"
-                                   th:value="${cinemaToEdit.address}"
-                                   maxlength="255"
-                                   required/>
-                        </div>
-
-                        <div class="row g-3 mb-3">
-
-                            <!-- Ville -->
-                            <div class="col-md-8">
-                                <label for="cinemaTown" class="form-label">Ville</label>
-                                <select id="cinemaTown" name="townId" class="form-select">
-                                    <option value="">-- Aucune ville --</option>
-                                    <option th:each="town : ${towns}"
-                                            th:value="${town.id}"
-                                            th:text="${town.name}"
-                                            th:selected="${cinemaToEdit.town != null
-                                                       and cinemaToEdit.town.id == town.id}">
-                                    </option>
-                                </select>
-                            </div>
-
-                            <!-- Département -->
-                            <div class="col-md-4">
-                                <label for="cinemaDepartment" class="form-label">Département</label>
-                                <input id="cinemaDepartment" type="text"
-                                       name="department"
-                                       class="form-control"
-                                       maxlength="3"
-                                       pattern="^$|\d{2,3}$"
-                                       title="Le département doit contenir 2 ou 3 chiffres"
-                                       placeholder="ex: 75"
-                                       th:value="${cinemaToEdit.department}"/>
-                            </div>
-                        </div>
-
-                        <!-- Site web -->
-                        <div class="mb-3">
-                            <label for="cinemaWebsite" class="form-label">Site web</label>
-                            <input id="cinemaWebsite"
-                                   type="url"
-                                   name="website"
-                                   class="form-control"
-                                   placeholder="https://..."
-                                   maxlength="250"
-                                   th:value="${cinemaToEdit.website}"/>
-                        </div>
-
-                        <!-- Image URL -->
-                        <div class="mb-3">
-                            <label for="cinemaImage" class="form-label">Image</label>
-                            <input id="cinemaImage"
-                                   type="text"
-                                   name="imageUrl"
-                                   class="form-control"
-                                   placeholder="images/cinemas/monimage.jpg  ou  https://..."
-                                   th:value="${cinemaToEdit.imageUrl}"
-                                   maxlength="500"
-                                   pattern="^(https?://.+|[^/].+\.(jpg|jpeg|png|webp|gif))$"
-                                   title="Chemin relatif (images/cinemas/photo.jpg) ou URL complète (https://...)"/>
-
-                            <!-- Prévisualisation dynamique -->
-                            <div class="mt-2" id="imgPreviewWrapper">
+                        <div class="modal-layout">
+                            <!-- aperçu de la photo du cinéma -->
+                            <div class="poster-preview poster-preview--wide" id="imgPreviewWrapper"
+                                 th:classappend="${cinemaToEdit.imageUrl != null and !cinemaToEdit.imageUrl.isBlank()} ? 'has-image'">
                                 <img id="imgPreview"
-                                     th:src="${cinemaToEdit.imageUrl != null and !cinemaToEdit.imageUrl.isBlank()} ? ${cinemaToEdit.imageUrl.startsWith('http') ? cinemaToEdit.imageUrl : cinemaToEdit.imageUrl} : ''"
+                                     th:src="${cinemaToEdit.imageUrl != null and !cinemaToEdit.imageUrl.isBlank()} ? ${cinemaToEdit.imageUrl} : ''"
                                      th:classappend="${cinemaToEdit.imageUrl != null and !cinemaToEdit.imageUrl.isBlank()} ? '' : 'd-none'"
-                                     alt="Aperçu"
-                                     class="img-thumbnail"
-                                     style="max-height: 100px; object-fit: cover;"/>
+                                     alt=""/>
+                                <span class="poster-preview-empty"><i class="bi bi-image" aria-hidden="true"></i>Photo</span>
                             </div>
-                            <div class="form-text">
-                                Chemin local : <code>images/cinemas/monimage.jpg</code>
-                                &nbsp;|&nbsp; ou URL externe : <code>https://...</code>
-                            </div>
-                        </div>
 
-                        <!-- Coordonnées -->
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label for="cinemaLatitude" class="form-label">Latitude</label>
-                                <input id="cinemaLatitude"
-                                       type="number"
-                                       name="latitude"
-                                       class="form-control"
-                                       step="0.0000001"
-                                       min="-90"
-                                       max="90"
-                                       placeholder="ex: 48.8566"
-                                       th:value="${cinemaToEdit.latitude}"/>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="cinemaLongitude" class="form-label">Longitude</label>
-                                <input id="cinemaLongitude"
-                                       type="number"
-                                       name="longitude"
-                                       class="form-control"
-                                       step="0.0000001"
-                                       min="-180"
-                                       max="180"
-                                       placeholder="ex: 2.3522"
-                                       th:value="${cinemaToEdit.longitude}"/>
-                            </div>
-                        </div>
-                        <div class="form-text">
-                            Les coordonnées permettent d'afficher le lien Google Maps.
-                            Laissez vide pour utiliser l'adresse textuelle.
-                        </div>
+                            <div class="modal-layout-main">
+                                <fieldset class="modal-section">
+                                    <legend class="modal-section-title">Identité</legend>
+                                    <div class="row g-3">
+                                        <div class="col-12">
+                                            <label for="cinemaName" class="form-label">Nom <span aria-hidden="true">*</span></label>
+                                            <input id="cinemaName" type="text" name="name" class="form-control"
+                                                   placeholder="Nom du cinéma" th:value="${cinemaToEdit.name}"
+                                                   minlength="2" maxlength="120" required/>
+                                        </div>
+                                        <div class="col-12">
+                                            <label for="cinemaAddress" class="form-label">Adresse <span aria-hidden="true">*</span></label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="bi bi-signpost" aria-hidden="true"></i></span>
+                                                <input id="cinemaAddress" type="text" name="address" class="form-control"
+                                                       placeholder="3 rue de la Pierre en Bois" th:value="${cinemaToEdit.address}"
+                                                       maxlength="255" required/>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-8">
+                                            <label for="cinemaTown" class="form-label">Ville</label>
+                                            <select id="cinemaTown" name="townId" class="form-select">
+                                                <option value="">-- Aucune ville --</option>
+                                                <option th:each="town : ${towns}"
+                                                        th:value="${town.id}"
+                                                        th:text="${town.name}"
+                                                        th:selected="${cinemaToEdit.town != null and cinemaToEdit.town.id == town.id}">
+                                                </option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="cinemaDepartment" class="form-label">Département</label>
+                                            <input id="cinemaDepartment" type="text" name="department" class="form-control"
+                                                   maxlength="3" pattern="^$|\d{2,3}$"
+                                                   title="Le département doit contenir 2 ou 3 chiffres"
+                                                   placeholder="ex : 75" th:value="${cinemaToEdit.department}"/>
+                                        </div>
+                                    </div>
+                                </fieldset>
 
+                                <fieldset class="modal-section">
+                                    <legend class="modal-section-title">En ligne</legend>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="cinemaWebsite" class="form-label">Site web</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="bi bi-globe" aria-hidden="true"></i></span>
+                                                <input id="cinemaWebsite" type="url" name="website" class="form-control"
+                                                       placeholder="https://..." maxlength="250" th:value="${cinemaToEdit.website}"/>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="cinemaImage" class="form-label">Photo</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="bi bi-image" aria-hidden="true"></i></span>
+                                                <input id="cinemaImage" type="text" name="imageUrl" class="form-control"
+                                                       placeholder="images/cinemas/photo.jpg"
+                                                       th:value="${cinemaToEdit.imageUrl}" maxlength="500"
+                                                       pattern="^(https?://.+|[^/].+\.(jpg|jpeg|png|webp|gif))$"
+                                                       title="Chemin relatif (images/cinemas/photo.jpg) ou URL complète (https://...)"
+                                                       aria-describedby="cinemaImageHelp"/>
+                                            </div>
+                                            <div id="cinemaImageHelp" class="form-text">
+                                                Chemin local <code>images/cinemas/…</code> ou URL <code>https://…</code>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </fieldset>
+
+                                <fieldset class="modal-section">
+                                    <legend class="modal-section-title">Localisation</legend>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="cinemaLatitude" class="form-label">Latitude</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+                                                <input id="cinemaLatitude" type="number" name="latitude" class="form-control"
+                                                       step="0.0000001" min="-90" max="90" placeholder="ex : 48.8566"
+                                                       th:value="${cinemaToEdit.latitude}" aria-describedby="cinemaCoordsHelp"/>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="cinemaLongitude" class="form-label">Longitude</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+                                                <input id="cinemaLongitude" type="number" name="longitude" class="form-control"
+                                                       step="0.0000001" min="-180" max="180" placeholder="ex : 2.3522"
+                                                       th:value="${cinemaToEdit.longitude}" aria-describedby="cinemaCoordsHelp"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div id="cinemaCoordsHelp" class="form-text">
+                                        Les coordonnées servent au lien Google Maps. Laissez vide pour utiliser l'adresse.
+                                    </div>
+                                </fieldset>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="modal-footer">

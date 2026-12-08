@@ -6,6 +6,17 @@ document.addEventListener('DOMContentLoaded', function () {
     const icon = document.getElementById('cinemaModalIcon');
     const submitLabel = document.getElementById('cinemaSubmitLabel');
     const submitIcon = document.getElementById('cinemaSubmitIcon');
+    const previewWrapper = document.getElementById('imgPreviewWrapper');
+
+    // affiche la photo dans l'aperçu, ou l'icône quand il n'y en a pas
+    function showPreview(visible) {
+        if (preview) {
+            preview.classList.toggle('d-none', !visible);
+        }
+        if (previewWrapper) {
+            previewWrapper.classList.toggle('has-image', visible);
+        }
+    }
 
     if (!modal) {
         return;
@@ -33,7 +44,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         if (preview) {
-            preview.classList.add('d-none');
+            showPreview(false);
             preview.src = '';
         }
 
@@ -56,7 +67,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (preview) {
         preview.addEventListener('error', function () {
-            this.classList.add('d-none');
+            showPreview(false);
         });
     }
 
@@ -65,13 +76,13 @@ document.addEventListener('DOMContentLoaded', function () {
             const value = this.value.trim();
 
             if (!value) {
-                preview.classList.add('d-none');
+                showPreview(false);
                 preview.src = '';
                 return;
             }
 
-            preview.src = value.startsWith('http') ? value : '/' + value;
-            preview.classList.remove('d-none');
+            preview.src = value.startsWith('http') || value.startsWith('/') ? value : '/' + value;
+            showPreview(true);
         });
     }
 

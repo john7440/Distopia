@@ -359,88 +359,57 @@
 
                                             <!-- body -->
                                             <div class="modal-body">
+                                                <input type="hidden" name="id" th:value="${s.id}">
 
-                                                <input type="hidden"
-                                                       name="id"
-                                                       th:value="${s.id}">
-
-                                                <div class="row g-3">
-                                                    <!-- movie-->
-                                                    <div class="col-md-6">
-
-                                                        <label th:for="'seanceMovie' + ${s.id}" class="form-label">Film</label>
-                                                        <select th:id="'seanceMovie' + ${s.id}" name="movieId"
-                                                                class="form-select"
-                                                                required>
-
-                                                            <option th:each="m : ${movies}"
-                                                                    th:value="${m.id}"
-                                                                    th:text="${m.title}"
-                                                                    th:selected="${m.id == s.movie.id}">
-                                                            </option>
-
-                                                        </select>
-
+                                                <fieldset class="modal-section">
+                                                    <legend class="modal-section-title">Programmation</legend>
+                                                    <div class="row g-3">
+                                                        <div class="col-md-6">
+                                                            <label th:for="'seanceMovie' + ${s.id}" class="form-label">Film</label>
+                                                            <div class="input-group">
+                                                                <span class="input-group-text"><i class="bi bi-film" aria-hidden="true"></i></span>
+                                                                <select th:id="'seanceMovie' + ${s.id}" name="movieId" class="form-select" required>
+                                                                    <option th:each="m : ${movies}" th:value="${m.id}" th:text="${m.title}" th:selected="${m.id == s.movie.id}"></option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <label th:for="'seanceCinema' + ${s.id}" class="form-label">Cinéma</label>
+                                                            <div class="input-group">
+                                                                <span class="input-group-text"><i class="bi bi-camera-reels" aria-hidden="true"></i></span>
+                                                                <select th:id="'seanceCinema' + ${s.id}" name="cinemaId" class="form-select" required>
+                                                                    <option th:each="c : ${cinemas}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == s.cinema.id}"></option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
                                                     </div>
+                                                </fieldset>
 
-                                                    <!-- cinemas -->
-                                                    <div class="col-md-6">
-                                                        <label th:for="'seanceCinema' + ${s.id}" class="form-label">Cinéma</label>
-                                                        <select th:id="'seanceCinema' + ${s.id}" name="cinemaId"
-                                                                class="form-select"
-                                                                required>
-
-                                                            <option th:each="c : ${cinemas}"
-                                                                    th:value="${c.id}"
-                                                                    th:text="${c.name}"
-                                                                    th:selected="${c.id == s.cinema.id}">
-                                                            </option>
-
-                                                        </select>
-
+                                                <fieldset class="modal-section">
+                                                    <legend class="modal-section-title">Horaire et tarif</legend>
+                                                    <div class="row g-3">
+                                                        <div class="col-md-6">
+                                                            <label th:for="'seanceDate' + ${s.id}" class="form-label">Date et heure</label>
+                                                            <input th:id="'seanceDate' + ${s.id}" type="datetime-local" name="dateTime" class="form-control" th:value="${#temporals.format(s.dateTime, 'yyyy-MM-dd''T''HH:mm')}" required>
+                                                        </div>
+                                                        <div class="col-md-3">
+                                                            <label th:for="'seanceSeats' + ${s.id}" class="form-label">Places</label>
+                                                            <div class="input-group">
+                                                                <input th:id="'seanceSeats' + ${s.id}" type="number" name="availableSeats" class="form-control" th:value="${s.availableSeats}" min="1" max="500" required>
+                                                                <span class="input-group-text"><i class="bi bi-person" aria-hidden="true"></i></span>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-3">
+                                                            <label th:for="'seancePrice' + ${s.id}" class="form-label">Prix</label>
+                                                            <div class="input-group">
+                                                                <input th:id="'seancePrice' + ${s.id}" type="number" step="0.01" name="price" class="form-control" th:value="${s.price}" min="0.01" required>
+                                                                <span class="input-group-text">€</span>
+                                                            </div>
+                                                        </div>
                                                     </div>
-
-                                                    <!-- Date -->
-                                                    <div class="col-md-6">
-                                                        <label th:for="'seanceDate' + ${s.id}" class="form-label">Date</label>
-                                                        <input th:id="'seanceDate' + ${s.id}" type="datetime-local"
-                                                               name="dateTime"
-                                                               class="form-control"
-                                                               th:value="${#temporals.format(
-                                                               s.dateTime,
-                                                               'yyyy-MM-dd''T''HH:mm')}"
-                                                               required>
-
-                                                    </div>
-
-                                                    <!-- seats-->
-                                                    <div class="col-md-3">
-                                                        <label th:for="'seanceSeats' + ${s.id}" class="form-label">Places</label>
-                                                        <input th:id="'seanceSeats' + ${s.id}" type="number"
-                                                               name="availableSeats"
-                                                               class="form-control"
-                                                               th:value="${s.availableSeats}"
-                                                               min="1"
-                                                               max="500"
-                                                               required>
-                                                    </div>
-
-                                                    <!-- the price -->
-                                                    <div class="col-md-3">
-                                                        <label th:for="'seancePrice' + ${s.id}" class="form-label">Prix</label>
-                                                        <input th:id="'seancePrice' + ${s.id}" type="number"
-                                                               step="0.01"
-                                                               name="price"
-                                                               class="form-control"
-                                                               th:value="${s.price}"
-                                                               min="0.01"
-                                                               required>
-                                                    </div>
-                                                </div>
-
+                                                </fieldset>
                                             </div>
 
-                                            <!-- modal footer -->
                                             <div class="modal-footer">
 
                                                 <button type="button"
@@ -628,76 +597,57 @@
 
                     <!-- body -->
                     <div class="modal-body">
-                        <div class="row g-3">
-
-                            <!-- movie -->
-                            <div class="col-md-6">
-
-                                <label for="selectMovies" class="form-label">Film</label>
-                                <select id="selectMovies" name="movieId"
-                                        class="form-select"
-                                        required>
-
-                                    <option value="">-- Choisir un film --</option>
-                                    <option th:each="m : ${movies}"
-                                            th:value="${m.id}"
-                                            th:text="${m.title}">
-                                    </option>
-
-                                </select>
+                        <fieldset class="modal-section">
+                            <legend class="modal-section-title">Programmation</legend>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="selectMovies" class="form-label">Film</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-film" aria-hidden="true"></i></span>
+                                        <select id="selectMovies" name="movieId" class="form-select" required>
+                                            <option value="">-- Choisir un film --</option>
+                                            <option th:each="m : ${movies}" th:value="${m.id}" th:text="${m.title}"></option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="selectCinemasIds" class="form-label">Cinéma</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-camera-reels" aria-hidden="true"></i></span>
+                                        <select id="selectCinemasIds" name="cinemaId" class="form-select" required>
+                                            <option value="">-- Choisir un cinéma --</option>
+                                            <option th:each="c : ${cinemas}" th:value="${c.id}" th:text="${c.name}"></option>
+                                        </select>
+                                    </div>
+                                </div>
                             </div>
+                        </fieldset>
 
-                            <!-- Cinema -->
-                            <div class="col-md-6">
-                                <label for="selectCinemasIds" class="form-label">Cinéma</label>
-                                <select id="selectCinemasIds" name="cinemaId"
-                                        class="form-select"
-                                        required>
-
-                                    <option value="">-- Choisir un cinéma --</option>
-
-                                    <option th:each="c : ${cinemas}"
-                                            th:value="${c.id}"
-                                            th:text="${c.name}">
-                                    </option>
-                                </select>
+                        <fieldset class="modal-section">
+                            <legend class="modal-section-title">Horaire et tarif</legend>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="selectDate" class="form-label">Date et heure</label>
+                                    <input id="selectDate" type="datetime-local" name="dateTime" class="form-control" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="selectSeats" class="form-label">Places</label>
+                                    <div class="input-group">
+                                        <input id="selectSeats" type="number" name="availableSeats" class="form-control" min="1" max="500" required>
+                                        <span class="input-group-text"><i class="bi bi-person" aria-hidden="true"></i></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="selectPrice" class="form-label">Prix</label>
+                                    <div class="input-group">
+                                        <input id="selectPrice" type="number" step="0.01" name="price" class="form-control" min="0.01" required>
+                                        <span class="input-group-text">€</span>
+                                    </div>
+                                </div>
                             </div>
-
-                            <!-- date -->
-                            <div class="col-md-6">
-
-                                <label for="selectDate" class="form-label">Date</label>
-                                <input id="selectDate" type="datetime-local"
-                                       name="dateTime"
-                                       class="form-control"
-                                       required>
-                            </div>
-
-                            <!-- Seats -->
-                            <div class="col-md-3">
-                                <label for="selectSeats" class="form-label">Places</label>
-                                <input id="selectSeats" type="number"
-                                       name="availableSeats"
-                                       class="form-control"
-                                       min="1"
-                                       max="500"
-                                       required>
-                            </div>
-
-                            <!-- price-->
-                            <div class="col-md-3">
-                                <label for="selectPrice" class="form-label">Prix</label>
-                                <input id="selectPrice" type="number"
-                                       step="0.01"
-                                       name="price"
-                                       class="form-control"
-                                       min="0.01"
-                                       required>
-                            </div>
-                        </div>
+                        </fieldset>
                     </div>
 
-                    <!-- modal footer-->
                     <div class="modal-footer">
 
                         <button type="button"
