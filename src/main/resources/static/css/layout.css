@@ -4,6 +4,8 @@
 :root,
 [data-bs-theme="light"] {
     --dp-bg: #f4f5f9;
+    /* rose Bootstrap des <code> trop clair sur le fond gris (4,1:1) */
+    --bs-code-color: #a3205f;
     --dp-surface: #ffffff;
     --dp-surface-2: #eceef4;
     --dp-line: rgba(15, 17, 23, .12);
@@ -37,6 +39,7 @@
 
 [data-bs-theme="dark"] {
     --dp-bg: #0f1117;
+    --bs-code-color: #e685b5;
     --dp-surface: #171a22;
     --dp-surface-2: #1f2430;
     --dp-line: rgba(255, 255, 255, .10);
