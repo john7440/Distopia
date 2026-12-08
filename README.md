@@ -521,29 +521,49 @@ Le workflow GitHub Actions `.github/workflows/ci.yml` se lance à chaque push su
 
 ## Screenshots
 
+Captures en thème clair (décembre 2026).
+
 ### Page d'accueil
 
 ![Home page](docs/Screenshots/home.png)
+
+![Home page - films](docs/Screenshots/home2.png)
+
+### Films à l'affiche
+
+![Movies](docs/Screenshots/movies.png)
 
 ### Détails d'un film
 
 ![Movie detail](docs/Screenshots/details.png)
 
-### Cinemas
+### Choix d'une séance
+
+![Seances](docs/Screenshots/seances.png)
+
+### Cinémas
 
 ![Cinemas](docs/Screenshots/cinemas.png)
 
-### Admin movies
-
-![Admin movies](docs/Screenshots/admin-movies.png)
-
-### Admin cinemas
+### Admin cinémas
 
 ![Admin cinemas](docs/Screenshots/admin-cinemas.png)
 
-### Admin seances
+### Admin films
+
+![Admin movies](docs/Screenshots/admin-movies.png)
+
+### Admin import TMDB
+
+![Admin import](docs/Screenshots/admin-import.png)
+
+### Admin séances
 
 ![Admin seances](docs/Screenshots/admin-seances.png)
+
+### Admin villes
+
+![Admin towns](docs/Screenshots/admin-towns.png)
 
 ## Sécurité
 
