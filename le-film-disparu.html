@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le film disparu | Les coulisses de Distopia</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #070712; color: #f7f5ff; font: 16px system-ui, sans-serif;
+    min-height: 100svh; display: grid; place-items: center }
+  main { width: min(100%, calc((100svh - 68px) * 16 / 9)); margin: auto }
+  canvas { width: 100%; display: block; cursor: pointer; aspect-ratio: 16 / 9 }
+  nav { display:flex; align-items:center; gap: clamp(2px,1vw,14px); height:64px; padding: 0 2% }
+  button { background: transparent; color:inherit; border: 0; border-radius: 50%; width:42px; height:42px;
+    flex-shrink:0; cursor:pointer; padding:10px }
+  button:hover { background:#272442 }
+  :focus-visible { outline:2px solid #ffc96a }
+  svg { width: 100%; fill:currentColor }
+  #play { color:#141128; background:#c1b6ff }
+  input { flex: 1; width:0; min-width:35px; cursor:pointer; accent-color:#b4a4ff }
+  output { font-variant-numeric:tabular-nums; color:#d5d3eb; font-size:14px }
+  #caption { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  @media (max-width:540px) { output { display:none } }
+  @media (max-height:510px) and (orientation:landscape) {
+    main { width:min(100%,177.7778svh) }
+    nav { position:fixed; bottom:0; left:0; right:0; background:#070712ef; opacity:0 }
+    nav:is(:focus-within,:hover), main.paused nav { opacity:1 }
+  }
+</style>
+<main>
+  <canvas width="1920" height="1080" role="img" aria-label="Distopia — Le film disparu, la suppression logique et la restauration d’un film"></canvas>
+  <div id="caption" aria-live="polite"></div>
+  <nav aria-label="Lecture de l’infographie">
+    <button id="restart" title="Rejouer" aria-label="Rejouer"><svg viewBox="0 0 24 24"><path d="M5 6a9 9 0 1 1-2 8h2.5a6.6 6.6 0 1 0 1.3-6.4L10 11H2V3Z"/></svg></button>
+    <button id="prev" title="Étape précédente" aria-label="Étape précédente"><svg viewBox="0 0 24 24"><path d="M4 5h3v14H4zm16 0L8 12l12 7z"/></svg></button>
+    <button id="play"><svg viewBox="0 0 24 24"><path/></svg></button>
+    <button id="next" title="Étape suivante" aria-label="Étape suivante"><svg viewBox="0 0 24 24"><path d="M17 5h3v14h-3zM4 5l12 7-12 7z"/></svg></button>
+    <input type="range" min="0" step="0.01" value="0" aria-label="Position de lecture">
+    <output></output>
+    <button id="full" title="Plein écran" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zm11 0h7v7h-2V5h-5zM3 14h2v5h5v2H3zm16 0h2v7h-7v-2h5z"/></svg></button>
+  </nav>
+</main>
+<script>
+'use strict'
+// MovieService.softDelete masque le film et désactive les séances dans la même transaction
+// MovieService.restore ne modifie que le champ deleted du film
+const scenes = [
+  [0, '« Orbite 7 » est à l’affiche', 'Trois séances sont ouvertes à la réservation'],
+  [4, 'Sami supprime « Orbite 7 »', 'Le film disparaît du catalogue et ses séances sont désactivées'],
+  [8, 'La suppression logique', 'Distopia conserve la fiche du film et l’historique des réservations'],
+  [12, 'Sami restaure le film', 'Distopia change le statut du film sans recréer sa fiche'],
+  [16, 'Peut-on à nouveau réserver ?', 'Non, restaurer le film ne réactive pas ses séances']
+]
+const duration = 20
+const canvas = document.querySelector('canvas')
+let ctx = canvas.getContext('2d', {alpha:false})
+const scale = canvas.width / 1600
+const white='#fff9f1', lilac='#c2abff', mint='#68edce', gold='#ffd177', coral='#ff8c90'
+const clamp = x => Math.max(0,Math.min(x,1))
+function ease(t,a,b) { const u=clamp((t-a)/(b-a)); return u*u*(3-2*u) }
+function group(x,y,paint,s=1,angle=0,opacity=1) {
+  if(opacity<=0 || s<=0) return
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate(angle)
+  ctx.scale(s,s)
+  ctx.globalAlpha*=opacity
+  paint()
+  ctx.restore()
+}
+function stops(g,colors) {
+  colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c))
+  return g
+}
+const grad=(x,y,u,v,...colors)=>stops(ctx.createLinearGradient(x,y,u,v),colors)
+const radial=(x,y,r,...colors)=>stops(ctx.createRadialGradient(x,y,0,x,y,r),colors)
+function ink(p,fill,border,w) {
+  if(fill) {ctx.fillStyle=fill;ctx.fill(p)}
+  if(border) {ctx.lineWidth=w;ctx.strokeStyle=border;ctx.stroke(p)}
+}
+const path=(d,...style)=>ink(new Path2D(d),...style)
+function box(x,y,w,h,r,...style) {
+  const p=new Path2D()
+  p.roundRect(x,y,w,h,r)
+  ink(p,...style)
+}
+function oval(x,y,rx,ry,...style) {
+  const p=new Path2D()
+  p.ellipse(x,y,rx,ry,0,0,2*Math.PI)
+  ink(p,...style)
+}
+function label(str,x,y,size,weight=600,color=white,tracking=0,align='center') {
+  ctx.font=weight+' '+size+'px "Segoe UI",system-ui,sans-serif'
+  ctx.letterSpacing=tracking+'px'
+  ctx.textAlign=align
+  ctx.textBaseline='middle'
+  ctx.fillStyle=color
+  ctx.fillText(str,x,y)
+}
+function layer(w,h,paint) {
+  const img=document.createElement('canvas')
+  img.width=w*scale
+  img.height=h*scale
+  const screen=ctx
+  ctx=img.getContext('2d')
+  ctx.scale(scale,scale)
+  ctx.lineJoin=ctx.lineCap='round'
+  paint()
+  ctx=screen
+  return (x=0,y=0)=>ctx.drawImage(img,x,y,w,h)
+}
+function star(x,y,r,color) {
+  group(x,y,()=>path('M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12',color),r/12)
+}
+function theatre() {
+  box(0,0,1600,900,0,grad(0,0,0,900,'#0e0e22','#211941','#100e24','#0b0c1c'))
+  box(0,0,1600,740,0,radial(800,350,620,'#61457e','#302657aa','#14152b00'))
+  // Faisceaux de projection et rideaux de velours
+  for(const side of [1,-1]) group(800,0,()=>{
+    ctx.scale(side,1)
+    path('M-100 -30 L-338 600 H190 L32 -30Z',grad(0,0,0,600,'#f1d8ff09','#f1d8ff0d','#f1d8ff00'))
+    path('M-623 -20 L-290 610 H10 L-568 -20Z',grad(0,0,0,600,'#b8b2ff07','#bbb0ff11','#bab1ff00'))
+    for(let i=0;i<8;i++) {
+      const x=-800+29*i, q=11*i
+      path(`M${x} -5 H${x+48} Q${-772+q} 365 -801 460 H-920Z`,
+        grad(x,0,x+40,19,'#110e23','#341432','#671e40','#32112a','#120a1a'))
+      path(`M-815 390 Q${-775+q} 550 ${-785+q} 775 H-930Z`,
+        grad(-806+q,520,-777+q,517,'#1c1027','#581732','#2d0c20'))
+    }
+    path('M-547 -5 Q-695 365 -801 460',null,'#f5af7059',3)
+    path('M-554 -5 Q-704 365 -801 452',null,'#ffc98d4a',1)
+  })
+  // Fauteuils dans la pénombre au premier plan
+  for(let row=0;row<3;row++) {
+    for(let i=-1;i<=13;i++) {
+      const x=i*141+(row%2)*70, y=555+row*64+128*Math.sin(x/1600*Math.PI)
+      group(x,y,()=>{
+        box(-64,0,128,112,26,grad(0,0,0,106,'#391936','#1d1029','#0d0a19'),'#722947',2)
+        box(-54,8,108,97,21,grad(0,6,0,70,'#481c3d','#130e21'))
+        box(-73,72,17,50,6,'#281328')
+      },1,0,.49)
+    }
+  }
+  box(0,485,1600,415,0,grad(0,485,0,900,'#0c0b1c00','#0c0b1c88','#0c0b1ce8','#0c0b1c'))
+  // Cartouche Distopia et numéro de l’épisode
+  group(270,66,()=>{
+    oval(-9,-12,6,6,null,lilac,3)
+    oval(7,-13,7,7,null,lilac,3)
+    box(-16,-3,31,20,4,null,lilac,3)
+    path('M16 4L26 -1V15L16 10Z',null,lilac,3)
+    label('Distopia',38,0,30,750,white,-.8,'left')
+  })
+  label('ÉPISODE',1210,67,18,700,'#d7ccef',2.2)
+  oval(1274,67,3,3,gold)
+  label('07',1310,66,25,750,gold,1)
+  label('LES COULISSES DE DISTOPIA',800,69,20,700,lilac,3.2)
+  for(const side of [-1,1]) group(800,69,()=>{
+    ctx.scale(side,1)
+    star(223,0,8,gold)
+    box(240,-1,66,2,1,grad(240,0,306,0,'#ffd583b5','#ffd58300'))
+  })
+  label('Le film disparu',800,151,82,800,white,-3)
+}
+
+
+
+// Affiches de l’épisode 02, dessinées dans un repère de 220 × 320
+function artwork(index) {
+  const titles=['MINUIT','AZUR','ORBITE 7']
+  const skies=[
+    ['#180f42','#ea407b','#ffbb77'],['#182776','#37acd2','#fff4ba'],
+    ['#090d38','#4738a3','#fe7585']
+  ]
+  const foreground=['#231034','#102863','#13143e'][index]
+  const clip=new Path2D()
+  clip.roundRect(-110,-160,220,320,8)
+  ctx.save()
+  ctx.clip(clip)
+  box(-110,-160,220,320,0,grad(0,-160,0,103,...skies[index]))
+  for(let i=0;i<76;i++) {
+    oval((91*i)%221-110,(i*31)%176-160,i%2+.26,i%2+.26,'#fffada88')
+  }
+  if(index===2) {
+    // Une planète annelée et un explorateur sur la crête
+    group(0,-55,()=>{
+      oval(0,0,131,19,null,'#ffb286',7)
+      oval(0,0,143,23,null,'#ffdea4',1.5)
+      oval(0,0,69,69,radial(-30,-45,116,'#fff5ad','#ffa66c','#ed526b','#8e396c','#421d5d'))
+      ctx.save()
+      const circle=new Path2D()
+      circle.arc(0,0,69,0,Math.PI*2)
+      ctx.clip(circle)
+      for(let j=0;j<13;j++) {
+        const y=j*9-71
+        path(`M-75 ${y}q70 32 150 0`,null,j%2?'#ffcd931e':'#c12a6633',j%3*3+1)
+      }
+      ctx.restore()
+      path('M-140 0C-134 27 134 27 140 0',null,'#fdb673',8)
+      path('M-140 0C-134 24 134 24 140 0',null,'#fffad7',3.3)
+      path('M-148 0C-145 36 144 36 148 0',null,'#ffc079',1.8)
+    },1,-.38)
+    star(66,-124,11,white)
+    star(-73,-87,6,white)
+    path('M-112 -14L-87 -2L-64 23L-41 15L-6 44L51 13L69 16L110 -16V172H-110Z','#753d88')
+    path('M-110 8L-84 16L-40 49L-11 53L40 41L91 6L115 3V162H-111Z','#36265e')
+    path('M-113 53L-74 64L-18 46L7 43L46 58L112 24V162H-112Z',foreground)
+    group(0,30,()=>{
+      oval(0,-18,6.6,7,'#131237','#ffca87',1)
+      path('M-6 -12L-11 -7L-10 5L-7 1L-8 16H-3L0 4L4 16H9L7 -1L11 4L10 -8L5 -12Z','#111237')
+      box(-5,-10,10,12,2,'#432357','#ffab74',1)
+      path('M-8 -8L-10 2M8 -8L10 2',null,gold,1)
+    })
+  } else {
+    oval(index===1?35:-16,-49,55,55,grad(0,-104,0,6,'#fffdea','#ffce79'))
+    if(index===0) {
+      for(let i=0;i<14;i++) {
+        const x=i*17-112,y=22-(i*137)%78
+        box(x,y,16,160,1,'#46174c')
+        for(let n=0;n<6;n++) box(x+3,y+n*8+5,9,3,0,n%3?gold:'#922a5b')
+      }
+      path('M-110 41L-76 25L-38 48L1 23L57 29L90 10L110 0V162H-110Z',foreground)
+    } else {
+      path('M-110 18L-73 -45L-59 -23L-28 -63L4 -17L29 -43L74 17L111 -23V100H-110Z','#367893')
+      path('M-53 -30L-28 -63L-3 -28L-20 -37L-30 -30L-34 -40Z','#ffedcf')
+      path('M-110 9L-49 32L-25 16L32 51L100 -8L113 4V161H-110Z',foreground)
+      for(let i=0;i<10;i++) {
+        const h=21+(i*29)%44,x=i*24-110
+        path(`M${x-16} 71L${x} ${60-h}L${x+16} 71Z`,foreground)
+      }
+    }
+  }
+  box(-110,55,220,105,0,grad(0,55,0,160,foreground+'00',foreground,'#090d20'))
+  label(titles[index],0,102,index===2?33:34,800,white,3)
+  star(0,133,6,gold)
+  for(const x of [-53,13]) box(x,132,40,1.5,1,'#ffd177aa')
+  ctx.restore()
+  ink(clip,null,'#fff4d175',2)
+}
+const background=layer(1600,900,theatre)
+const posters=Array.from({length:3},(_,i)=>layer(240,340,()=>group(120,170,()=>artwork(i))))
+function poster(i,x,y,s,angle=0,alpha=1) {
+  group(x,y,()=>{
+    box(-112,-153,224,323,9,'#0c072798')
+    posters[i](-120,-170)
+  },s,angle,alpha)
+}
+function portrait() {
+  const edge=mint
+  const hair='#21172b'
+  const skin=['#e39768','#ae5436','#653039']
+  const bg=['#40b8b2','#1b455c']
+  oval(0,0,124,124,radial(0,0,124,edge+'55',edge+'00'))
+  oval(0,0,108,108,'#13152e',edge,3)
+  const mask=new Path2D()
+  mask.arc(0,0,100,0,Math.PI*2)
+  ctx.clip(mask)
+  oval(0,0,100,100,grad(40,-90,-40,95,...bg))
+  ctx.scale(-1,1)
+  path('M-60 12Q-77 -58 -16 -62Q51 -79 49 15L20 46H-28Z',hair)
+  box(-75,42,124,70,30,grad(0,40,0,86,'#5ed5ca','#106473'))
+  path('M-83 110Q-81 70 -50 61L-20 50H22L45 60Q77 68 84 110Z',
+    grad(-46,90,54,60,'#147080','#23afaa','#74e5cb'))
+  path('M-62 51Q-49 61 -28 64L1 83L40 61L29 90L-16 108Z','#157182')
+  path('M-26 77L-28 103 M33 74L36 99',null,'#ebdfce',3)
+  path('M-20 23V49L-28 56Q-4 86 24 56L17 51V24Z',grad(0,40,0,70,skin[2],skin[1]))
+  path('M-43 -15C-44 -67 42 -66 47 -26L49 4C51 32 30 49 13 49Q-9 49 -35 24Z',
+    radial(32,-12,80,...skin))
+  oval(-37,10,12,15,skin[1])
+  path('M-42 9Q-41 0 -33 10',null,skin[2],2.7)
+  for(const [x,y,r] of [[-45,-16,17],[-47,-37,17],[-32,-48,20],[-11,-57,20],[9,-57,17],[25,-47,19],[38,-42,15],[14,-41,18],[-13,-37,17]]) {
+    oval(x,y,r,r,grad(x,y-r,x+4,y+r,'#503149',hair,'#201529'))
+  }
+  path('M-33 10Q-31 18 -15 30Q-3 36 4 28Q10 24 19 24L35 25L47 15Q45 50 16 53Q-24 47 -33 10Z','#361f2c')
+  path('M-30 -6L-32 13L-40 -5Z',hair)
+  path('M-14 -7Q-5 -13 5 -9 M29 -9Q36 -13 42 -8',null,hair,3.8)
+  for(const x of [-2,36]) {
+    oval(x,4,4,6.6,'#261626')
+    oval(x+1.4,1.3,1.5,1.7,'#fff')
+  }
+  path('M19 6L23 14Q22 17 16 16',null,skin[2],2.7)
+  box(-19,-5,31,23,9,'#ffeecc13','#28182a',3.3)
+  box(24,-5,25,23,9,'#ffeecc13','#28182a',3.3)
+  path('M12 2Q18 -2 24 2M-19 0L-34 2',null,'#28182a',3)
+  path('M-14 3L-9 -1 M29 3L34 -1',null,'#fff7',2)
+  path('M6 24Q16 30 30 23Q19 40 6 24Z','#431a2b')
+  path('M9 25Q18 28 27 24Q19 33 9 25Z',white)
+}
+
+
+const sami=layer(260,260,()=>group(130,130,portrait))
+const dark='#241832'
+const removal=5.43, restoration=13.43
+function journal() {
+  group(0,40,()=>{
+    box(-96,-58,194,118,10,'#251935','#e7ac65',3)
+    for(const sign of [-1,1]) group(0,0,()=>{
+      ctx.scale(sign,1)
+      for(let j=2;j>=0;j--) group(0,j*6,()=>{
+        path('M0 -47Q24 -67 89 -64V34Q24 31 0 51Z',
+          j?'#dca978':grad(0,0,89,0,'#e6be8a','#fff6da','#ffebbb'),'#bd845b',1.5)
+      })
+      for(let n=0;n<5;n++) {
+        const y=n*15-31
+        path(`M15 ${y}Q38 ${y-10} 73 ${y-9}`,null,n===0?'#ab583d':'#ac8964',n===0?5:3)
+      }
+    })
+    path('M34 -61H51V-12L42 -19L34 -10Z','#bf3251')
+    group(80,-7,()=>{
+      box(-6,-66,12,102,4,grad(-6,0,6,0,'#123c4e','#51b5a2','#103646'),gold,1.5)
+      box(-7,-57,14,6,1,gold)
+      path('M-6 36L0 55L6 36Z',gold)
+    },1,.55)
+  })
+}
+
+
+// La vitrine est une projection du catalogue public, distincte de la fiche en base
+const windowFrame=layer(460,340,()=>group(230,170,()=>{
+  const edge=grad(-214,0,214,0,'#ffb762','#ffeed7','#fda952','#fff3bf','#ffac67')
+  oval(0,141,220,15,'#0b081d77')
+  box(-192,-106,384,239,14,grad(0,-106,0,133,'#6d4181','#40284d','#572949'),edge,3)
+  box(-178,-92,356,211,6,grad(0,-92,0,119,'#110e23','#37284c','#160e26'),edge,2)
+  for(const side of [-1,1]) group(0,0,()=>{
+    ctx.scale(side,1)
+    for(let i=0;i<3;i++) {
+      box(117+i*21,-145+i*7,19,48,3,'#9b3b58',edge,2)
+    }
+    box(177,-77,14,192,3,grad(177,0,191,0,'#73264a','#f7a359','#8c3555'))
+  })
+  box(-121,-150,242,38,5,'#8e2751',edge,2)
+  box(-212,-125,424,56,9,grad(0,-125,0,-69,'#df4b5a','#821a3b','#56152d'),edge,3)
+  box(-142,-118,284,42,6,grad(0,-118,0,-76,'#ffc075','#fff2c2','#ffe0a2'))
+  label('CATALOGUE',0,-98,25,850,'#381633',2.4)
+  for(const x of [-114,114]) star(x,-97,10,'#85213d')
+  box(-201,114,402,19,4,grad(0,114,0,133,'#ffe7a4','#d78754','#8a3851'))
+  box(-210,132,420,9,4,edge)
+}))
+
+function catalogue(t,deleted) {
+  const hide=ease(t,removal,removal+.64)-ease(t,restoration+.44,restoration+1.12)
+  const move=ease(t,removal+.37,removal+1.03)-ease(t,restoration,restoration+.65)
+  const focus=ease(t,.28,1.42)
+  group(347,393,()=>{
+    windowFrame(-230,-170)
+    for(let j=0;j<3;j++) for(const side of [-1,1]) {
+      const lit=(Math.floor(t*4)+j)%3!==0
+      oval(side*(158+19*j),-97,5,5,lit?'#fff5b4':'#e37e46')
+    }
+    for(const side of [-1,1]) {
+      poster(side<0?1:0,side*(113-46*move),22,.443+.066*move)
+    }
+    group(0,22+26*hide,()=>{
+      box(-116,-166,232,332,12,null,gold,4)
+      poster(2,0,0,1)
+    },(.447+.073*focus)*(1-.43*hide),0,1-hide)
+    const color=deleted?coral:mint
+    group(-113,206,()=>{
+      path('M-19 0Q0 -24 19 0Q0 24 -19 0Z',null,color,3)
+      oval(0,0,5.5,5.5,color)
+      if(deleted) {
+        path('M-16 -16L16 16',null,'#17122b',8)
+        path('M-16 -16L16 16',null,color,3)
+      }
+    })
+    label(deleted?'Film masqué':'Film visible',21,204,32,700,color,-.5)
+  })
+}
+
+// Une fiche fixe permet de suivre le même enregistrement pendant toute la démonstration
+function drawer(t,deleted) {
+  const labelMetal=grad(-107,0,107,0,'#ea9644','#ffde90','#ffebb9','#daa056')
+  group(1253,393,()=>{
+    oval(0,142,220,16,'#0b081d77')
+    box(-177,-81,354,189,12,grad(0,-81,0,120,'#ae5848','#53283a'),'#ffb367',3)
+    path('M-176 -72L-202 13H202L176 -72Z','#421d31','#b87959',2)
+    for(const [offset,c] of [[-21,'#ad7157'],[-10,'#d0996a']]) {
+      group(0,offset,()=>box(-168,-100,336,155,12,c,'#6d393d',2))
+    }
+    const lift=ease(t,7.86,8.85)-ease(t,11.52,12.37)
+    const flip=ease(t,removal,removal+.38)-ease(t,restoration,restoration+.38)
+    group(0,-17*lift,()=>{
+      box(-156,-152,125,55,9,'#f6c880')
+      label('FILM',-93,-137,17,800,dark,2.4)
+      box(-156,-123,312,237,[0,10,9,9],grad(0,-123,0,115,'#fff6dc','#f9d895','#d99668'))
+      poster(2,-96,-39,.407)
+      label('Orbite 7',50,-84,32,800,dark,-.5)
+      label('1 h 52',50,-49,21,600,'#65344c')
+      const pulse=Math.sin(Math.PI*flip)
+      group(50,-4,()=>{
+        box(-86,-21,172,42,9,deleted?'#742d43':'#15554d')
+        label(deleted?'deleted = true':'deleted = false',0,-1,20,700,white)
+      },1+.08*pulse)
+    })
+    path('M-176 -72L-201 28H-163Z M176 -72L201 28H163Z','#9b4b40','#d9884d',2.5)
+    box(-203,24,406,116,13,grad(0,24,0,140,'#e38d51','#9f503e','#6a2a36'),'#f7b063',3)
+    box(-190,36,380,92,9,null,'#6e2d36',2)
+    for(const side of [-1,1]) {
+      for(let j=0;j<3;j++) {
+        const y=70+j*12
+        box(side*148-16,y,32,4,2,'#76363a')
+      }
+    }
+    box(-106,48,212,69,9,labelMetal,'#723339',3)
+    box(-97,56,194,53,4,'#412238','#bb733a',2)
+    label('MariaDB',0,81,32,750,'#ffdf96',-.4)
+    for(const x of [-179,179]) for(const y of [47,117]) oval(x,y,3.8,3.8,gold)
+    group(-138,206,()=>{
+      oval(0,0,17,17,mint)
+      path('M-8 0L-3 6L9 -6',null,dark,3.8)
+    })
+    label('Fiche conservée',23,204,32,700,white,-.5)
+  })
+}
+
+
+// Chaque séance garde le même horaire avant et après la restauration
+function screenings(t,active) {
+  const shape='M-119 -36H119Q128 -36 128 -27V-11A11 11 0 0 0 128 11V27Q128 36 119 36H-119Q-128 36 -128 27V11A11 11 0 0 0 -128 -11V-27Q-128 -36 -119 -36Z'
+  const times=['14 h','17 h 30','20 h 45']
+  times.forEach((time,i)=>{
+    const on=active?ease(t,.18+.34*i,.65+.34*i):ease(t,16.3+.3*i,16.71+.3*i)
+    group(0,(i-1)*95,()=>{
+      const paper=active?grad(0,-36,0,36,'#fff2bf','#ffcd70','#f6a046'):
+        grad(0,-36,0,36,'#e1dded','#bcb7d2','#9890ad')
+      path(shape,paper,active?'#fff5b4':'#e4d9f0',2.2)
+      ctx.setLineDash([4,5])
+      path('M53 -33V33',null,'#62465b',2)
+      ctx.setLineDash([])
+      label(time,-29,-1,30,800,dark)
+      group(87,0,()=>{
+        oval(0,0,21,21,active?'#125347':'#702e48')
+        if(active) path('M-10 0L-3 7L11 -8',null,white,4.6)
+        else box(-12,-3,24,6,2,white)
+      },on)
+    },1+.047*Math.sin(Math.PI*on))
+  })
+  label(active?'Séances ouvertes':'Séances inactives',0,204,32,700,active?mint:coral,-.5)
+}
+function admin(t,restore) {
+  const color=restore?mint:coral
+  const at=restore?restoration:removal
+  const down=ease(t,at-.17,at)-ease(t,at,at+.24)
+  const done=t>=at+.2
+  group(0,-40,()=>sami(-130,-130),.98)
+  group(0,108,()=>{
+    box(-135,-31,270,65,33,dark)
+    box(-135,-33,270,62,31,color)
+    if(done) {
+      path('M-100 -2L-90 8L-73 -11',null,dark,4.5)
+    } else if(restore) {
+      path('M-100 -8A14 14 0 1 1 -99 7M-102 -18L-101 -6L-88 -7',null,dark,3.8)
+    } else {
+      path('M-99 -10L-96 12H-79L-76 -10M-103 -10H-72M-93 -15H-82M-91 -4V5M-85 -4V5',null,dark,3.3)
+    }
+    const action=restore?'Restaurer':'Supprimer'
+    const result=restore?'Restauré':'Supprimé'
+    label(done?result:action,18,-3,28,750,dark)
+  },1-.08*down)
+  group(96,117+25*(1-ease(t,at-1,at-.15)),()=>{
+    path('M0 0L4 34L14 25L22 40L30 35L21 21H34Z',white,'#18112d',2.5)
+  },.94,0,ease(t,at-1.11,at-.77)-ease(t,at+.17,at+.48))
+  label('Sami  ·  ADMIN',0,204,30,750,white)
+}
+function history(t) {
+  group(0,-24,journal,1.52)
+  const arrive=ease(t,8.35,9.52)
+  group(-10,14-arrive*100,()=>{
+    path('M-90 -42H90V-10C76 -8 76 8 90 10V42H-90V10C-76 8 -76 -8 -90 -10Z',
+      grad(0,-42,0,42,'#fff2bf','#ffcd70','#f6a046'),'#ffeab1',2)
+    ctx.setLineDash([4,5])
+    path('M44 -39V39',null,'#744753',2)
+    ctx.setLineDash([])
+    label('ORBITE 7',-19,-16,20,800,dark,1)
+    label('20 h 45',-19,13,24,750,dark)
+    path('M54 0L62 8L75 -9',null,dark,5)
+  },arrive,-.13)
+  label('Historique',0,204,32,700,white)
+}
+function feature(t) {
+  const parts=[()=>screenings(t,true),()=>admin(t,false),()=>history(t),()=>admin(t,true),()=>screenings(t,false)]
+  parts.forEach((paint,i)=>{
+    const start=scenes[i][0]
+    const end=scenes[i+1]?.[0]
+    const enter=i===0?1:ease(t,start-.08,start+.34)
+    const leave=end?ease(t,end-.34,end+.08):0
+    const a=enter-leave
+    if(a>0) group(800,393+12*(1-enter)-12*leave,paint,.95+.05*a,0,a)
+  })
+}
+
+function draw(t) {
+  ctx.setTransform(scale,0,0,scale,0,0)
+  ctx.lineJoin=ctx.lineCap='round'
+  background()
+  for(let i=1;i<=86;i++) {
+    const x=(i*293)%1400+100+8*Math.sin(i+0.6*t)
+    const y=219+((i*177+500-7*t)%455)
+    group(x,y,()=>oval(0,0,1.6,1.6,i%3?white:gold),.5+i%4*.19,0,.18+.14*Math.sin(i+t))
+  }
+  for(const [x,y,i] of [[600,251,1],[1000,251,2],[590,515,3],[1010,515,4]]) {
+    star(x,y,8+3*Math.sin(t*2+i),gold)
+  }
+  const deleted=t>=removal+.16 && t<restoration+.16
+  catalogue(t,deleted)
+  drawer(t,deleted)
+  feature(t)
+  const i=scenes.findLastIndex(([at])=>t>=at)
+  const [start,title,detail]=scenes[i]
+  const alpha=i===0?1:.6+.4*ease(t,start,start+.22)
+  group(800,717+9*(1-alpha),()=>{
+    label(title,0,0,48,750,white,-1.2)
+    label(detail,0,65,30,450,'#d7d4ed')
+  },1,0,alpha)
+  scenes.forEach(([at],i)=>{
+    const x=555+i*100, u=clamp((t-at)/((scenes[i+1]?.[0]??duration)-at))
+    box(x,850,90,6,3,'#39354f')
+    if(u>0) box(x,850,90*u,6,3,gold)
+  })
+  return i
+}
+
+const $=s=>document.querySelector(s)
+const range=$('input')
+range.max=duration
+let time=0, playing=false, previous=-1, last=0, frame
+function render() {
+  const index=draw(time)
+  if(previous!==index) {
+    $('#caption').textContent=scenes[index].slice(1).join('. ')
+    previous=index
+  }
+  range.value=time
+  $('output').textContent='0:'+String(Math.floor(time)).padStart(2,'0')+' / 0:'+duration
+}
+function tick(now) {
+  time=Math.min(duration,time+Math.max(0,now-last)/1000)
+  last=now
+  render()
+  if(time<duration) frame=requestAnimationFrame(tick)
+  else play(false)
+}
+function play(run) {
+  cancelAnimationFrame(frame)
+  playing=run
+  $('main').classList.toggle('paused',!run)
+  $('#play').title=run?'Pause':'Lecture'
+  $('#play').setAttribute('aria-label',$('#play').title)
+  $('#play path').setAttribute('d',run?'M5 4h5v16H5zm9 0h5v16h-5z':'M6 3l15 9-15 9z')
+  if(run) {
+    if(time>=duration) time=0
+    last=performance.now()
+    frame=requestAnimationFrame(tick)
+  }
+}
+function step(dir) {
+  const index=Math.max(0,Math.min(previous+dir,scenes.length-1))
+  time=scenes[index][0]+2.85
+  play(false)
+  render()
+}
+$('#play').onclick=canvas.onclick=()=>play(!playing)
+$('#restart').onclick=()=>{time=0;play(true)}
+$('#prev').onclick=()=>step(-1)
+$('#next').onclick=()=>step(1)
+range.oninput=()=>{time=range.valueAsNumber;play(false);render()}
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('button,input')) return
+  if(e.key===' ') { e.preventDefault();play(!playing) }
+  if(e.key==='ArrowRight') step(1)
+  if(e.key==='ArrowLeft') step(-1)
+})
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+document.addEventListener('visibilitychange',()=>{if(document.hidden) play(false)})
+render()
+play(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+</script>
+</html>
+
+
+
+
+
+

@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La bande-annonce se fait attendre | Les coulisses de Distopia</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #070712; color: #f7f5ff; font: 16px system-ui, sans-serif;
+    min-height: 100svh; display: grid; place-items: center }
+  main { width: min(100%, calc((100svh - 68px) * 16 / 9)); margin: auto }
+  canvas { width: 100%; display: block; cursor: pointer; aspect-ratio: 16 / 9 }
+  nav { display:flex; align-items:center; gap: clamp(2px,1vw,14px); height:64px; padding: 0 2% }
+  button { background: transparent; color:inherit; border: 0; border-radius: 50%; width:42px; height:42px;
+    flex-shrink:0; cursor:pointer; padding:10px }
+  button:hover { background:#272442 }
+  :focus-visible { outline:2px solid #ffc96a }
+  svg { width: 100%; fill:currentColor }
+  #play { color:#141128; background:#c1b6ff }
+  input { flex: 1; width:0; min-width:35px; cursor:pointer; accent-color:#b4a4ff }
+  output { font-variant-numeric:tabular-nums; color:#d5d3eb; font-size:14px }
+  #caption { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  @media (max-width:540px) { output { display:none } }
+  @media (max-height:510px) and (orientation:landscape) {
+    main { width:min(100%,177.7778svh) }
+    nav { position:fixed; bottom:0; left:0; right:0; background:#070712ef; opacity:0 }
+    nav:is(:focus-within,:hover), main.paused nav { opacity:1 }
+  }
+</style>
+<main>
+  <canvas width="1920" height="1080" role="img" aria-label="Distopia — La bande-annonce se fait attendre — Chargement à la demande et confidentialité"></canvas>
+  <div id="caption" aria-live="polite"></div>
+  <nav aria-label="Lecture de l’infographie">
+    <button id="restart" title="Rejouer" aria-label="Rejouer"><svg viewBox="0 0 24 24"><path d="M5 6a9 9 0 1 1-2 8h2.5a6.6 6.6 0 1 0 1.3-6.4L10 11H2V3Z"/></svg></button>
+    <button id="prev" title="Étape précédente" aria-label="Étape précédente"><svg viewBox="0 0 24 24"><path d="M4 5h3v14H4zm16 0L8 12l12 7z"/></svg></button>
+    <button id="play"><svg viewBox="0 0 24 24"><path/></svg></button>
+    <button id="next" title="Étape suivante" aria-label="Étape suivante"><svg viewBox="0 0 24 24"><path d="M17 5h3v14h-3zM4 5l12 7-12 7z"/></svg></button>
+    <input type="range" min="0" step="0.01" value="0" aria-label="Position de lecture">
+    <output></output>
+    <button id="full" title="Plein écran" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zm11 0h7v7h-2V5h-5zM3 14h2v5h5v2H3zm16 0h2v7h-7v-2h5z"/></svg></button>
+  </nav>
+</main>
+<script>
+'use strict'
+// Le paysage d’Orbite est dessiné localement, sans lecteur ni requête réseau
+const scenes = [
+  [0, 'Vous ouvrez la fiche du film', 'L’aperçu apparaît. La vidéo est-elle déjà chargée ?'],
+  [4, 'Pour l’instant, une image suffit', 'Distopia attend votre clic pour charger le lecteur YouTube'],
+  [8, 'Et si vous ne cliquez pas ?', 'Votre navigateur n’envoie rien à YouTube'],
+  [12, 'Vous cliquez sur « Lire la bande-annonce »', 'Votre navigateur se connecte alors à YouTube'],
+  [16, 'Le chargement à la demande', 'Le lecteur remplace l’image. La bande-annonce démarre']
+]
+const duration = 20
+const canvas = document.querySelector('canvas')
+let ctx = canvas.getContext('2d', {alpha:false})
+const scale = canvas.width / 1600
+const white='#fff9f1', lilac='#c2abff', mint='#68edce', gold='#ffd177', coral='#ff8c90'
+const clamp = x => Math.max(0,Math.min(x,1))
+function ease(t,a,b) { const u=clamp((t-a)/(b-a)); return u*u*(3-2*u) }
+function group(x,y,paint,s=1,angle=0,opacity=1) {
+  if(opacity<=0 || s<=0) return
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate(angle)
+  ctx.scale(s,s)
+  ctx.globalAlpha*=opacity
+  paint()
+  ctx.restore()
+}
+function stops(g,colors) {
+  colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c))
+  return g
+}
+const grad=(x,y,u,v,...colors)=>stops(ctx.createLinearGradient(x,y,u,v),colors)
+const radial=(x,y,r,...colors)=>stops(ctx.createRadialGradient(x,y,0,x,y,r),colors)
+function ink(p,fill,border,w) {
+  if(fill) {ctx.fillStyle=fill;ctx.fill(p)}
+  if(border) {ctx.lineWidth=w;ctx.strokeStyle=border;ctx.stroke(p)}
+}
+const path=(d,...style)=>ink(new Path2D(d),...style)
+function box(x,y,w,h,r,...style) {
+  const p=new Path2D()
+  p.roundRect(x,y,w,h,r)
+  ink(p,...style)
+}
+function oval(x,y,rx,ry,...style) {
+  const p=new Path2D()
+  p.ellipse(x,y,rx,ry,0,0,2*Math.PI)
+  ink(p,...style)
+}
+function label(str,x,y,size,weight=600,color=white,tracking=0,align='center') {
+  ctx.font=weight+' '+size+'px "Segoe UI",system-ui,sans-serif'
+  ctx.letterSpacing=tracking+'px'
+  ctx.textAlign=align
+  ctx.textBaseline='middle'
+  ctx.fillStyle=color
+  ctx.fillText(str,x,y)
+}
+function layer(w,h,paint) {
+  const img=document.createElement('canvas')
+  img.width=w*scale
+  img.height=h*scale
+  const screen=ctx
+  ctx=img.getContext('2d')
+  ctx.scale(scale,scale)
+  ctx.lineJoin=ctx.lineCap='round'
+  paint()
+  ctx=screen
+  return (x=0,y=0)=>ctx.drawImage(img,x,y,w,h)
+}
+function star(x,y,r,color) {
+  group(x,y,()=>path('M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12',color),r/12)
+}
+function theatre() {
+  box(0,0,1600,900,0,grad(0,0,0,900,'#0e0e22','#211941','#100e24','#0b0c1c'))
+  box(0,0,1600,740,0,radial(800,350,620,'#61457e','#302657aa','#14152b00'))
+  // Faisceaux de projection et rideaux de velours
+  for(const side of [1,-1]) group(800,0,()=>{
+    ctx.scale(side,1)
+    path('M-100 -30 L-338 600 H190 L32 -30Z',grad(0,0,0,600,'#f1d8ff09','#f1d8ff0d','#f1d8ff00'))
+    path('M-623 -20 L-290 610 H10 L-568 -20Z',grad(0,0,0,600,'#b8b2ff07','#bbb0ff11','#bab1ff00'))
+    for(let i=0;i<8;i++) {
+      const x=-800+29*i, q=11*i
+      path(`M${x} -5 H${x+48} Q${-772+q} 365 -801 460 H-920Z`,
+        grad(x,0,x+40,19,'#110e23','#341432','#671e40','#32112a','#120a1a'))
+      path(`M-815 390 Q${-775+q} 550 ${-785+q} 775 H-930Z`,
+        grad(-806+q,520,-777+q,517,'#1c1027','#581732','#2d0c20'))
+    }
+    path('M-547 -5 Q-695 365 -801 460',null,'#f5af7059',3)
+    path('M-554 -5 Q-704 365 -801 452',null,'#ffc98d4a',1)
+  })
+  // Fauteuils dans la pénombre au premier plan
+  for(let row=0;row<3;row++) {
+    for(let i=-1;i<=13;i++) {
+      const x=i*141+(row%2)*70, y=555+row*64+128*Math.sin(x/1600*Math.PI)
+      group(x,y,()=>{
+        box(-64,0,128,112,26,grad(0,0,0,106,'#391936','#1d1029','#0d0a19'),'#722947',2)
+        box(-54,8,108,97,21,grad(0,6,0,70,'#481c3d','#130e21'))
+        box(-73,72,17,50,6,'#281328')
+      },1,0,.49)
+    }
+  }
+  box(0,485,1600,415,0,grad(0,485,0,900,'#0c0b1c00','#0c0b1c88','#0c0b1ce8','#0c0b1c'))
+  // Cartouche Distopia et numéro de l’épisode
+  group(270,66,()=>{
+    oval(-9,-12,6,6,null,lilac,3)
+    oval(7,-13,7,7,null,lilac,3)
+    box(-16,-3,31,20,4,null,lilac,3)
+    path('M16 4L26 -1V15L16 10Z',null,lilac,3)
+    label('Distopia',38,0,30,750,white,-.8,'left')
+  })
+  label('ÉPISODE',1210,67,18,700,'#d7ccef',2.2)
+  oval(1274,67,3,3,gold)
+  label('11',1310,66,25,750,gold,1)
+  label('LES COULISSES DE DISTOPIA',800,69,20,700,lilac,3.2)
+  for(const side of [-1,1]) group(800,69,()=>{
+    ctx.scale(side,1)
+    star(223,0,8,gold)
+    box(240,-1,66,2,1,grad(240,0,306,0,'#ffd583b5','#ffd58300'))
+  })
+  label('La bande-annonce se fait attendre',800,151,67,800,white,-2.5)
+}
+
+const background=layer(1600,900,theatre)
+const dark='#211831', blue='#86cdff'
+function reel(x,y,turn) {
+  const metal=grad(-35,-60,32,55,'#fff7c0','#f49d48','#9c492c','#ffcc7b')
+  group(x,y,()=>{
+    oval(0,6,61,61,'#3b2140','#190f2e',3)
+    oval(0,0,61,61,metal,'#ffdea0',2.2)
+    oval(0,0,53,53,'#552b3d','#912946',2)
+    oval(0,0,48,48,metal,'#fae69c',1.8)
+    for(let i=0;i<6;i++) group(0,0,()=>{
+      oval(0,-30,11.8,11.8,'#241730','#ffe699',1.8)
+      oval(0,-30,9,9,'#171229')
+    },1,turn+i*Math.PI/3)
+    oval(0,0,13,13,'#39243c','#89402e',2)
+    oval(0,0,8,8,gold)
+    oval(-2,-2,3,3,white)
+  })
+}
+function projector(t,run) {
+  group(0,0,()=>{
+    oval(0,119,135,13,'#0b092666')
+    for(const x of [-68,68]) group(x,0,()=>{
+      box(-14,80,28,40,4,'#282341','#1e132e',3)
+      box(-21,107,42,12,4,'#895342','#ffbd6a',2)
+    })
+    for(const x of [-60,72]) {
+      path(`M${x} -74L${x*.6} -21`,null,'#21152f',15)
+      reel(x,-78,t*1.6)
+    }
+    const steel=grad(0,-29,0,55,'#1c112b','#876389','#44315a','#19152e')
+    box(-135,-17,60,55,7,steel,'#241635',3)
+    box(-143,-25,19,70,6,grad(0,-27,0,45,'#ffdd8a','#c07e43','#824035'),'#ffde91',2)
+    oval(-143,10,8,34,run>.1?'#fffbd9':'#91c7fa','#47243c',3)
+    box(-98,-35,221,133,21,grad(0,-35,0,98,'#a479cc','#554388','#231c47'),'#c49bff',2.7)
+    box(-87,-23,199,109,14,grad(0,-21,0,86,'#33254d','#241c40'),'#e5bf7d',2)
+    box(-77,-13,179,89,10,grad(-77,-13,110,65,'#614a88','#423261','#3b305c'))
+    for(let j=0;j<5;j++) box(42,1+j*15,44,6,3,'#21182e')
+    oval(-26,30,38,38,steel,'#1c1232',2)
+    oval(-26,30,33,33,'#17152a','#fdc883',3)
+    if(run>.1) path('M-16 13L-16 47L-43 30Z',mint)
+    else for(const x of [-38,-23]) box(x,16,9,28,2,gold)
+    for(const x of [-74,99]) for(const y of [-10,74]) oval(x,y,3,3,gold)
+  })
+}
+
+// Le même paysage sert d’aperçu et de décor à la bande-annonce
+function sky() {
+  box(0,0,800,360,0,grad(0,0,0,260,'#110f36','#393277','#a4529e','#f09088','#ffd588'))
+  box(0,0,800,360,0,radial(535,212,260,'#ffec9fbb','#ff7b8500'))
+  for(let i=1;i<=180;i++) {
+    const x=(i*173.89)%800, y=(i*i*31.4)%184
+    oval(x,y,.5+i%3*.38,.5+i%3*.38,i%2?'#fff5d5ba':'#efe2ff99')
+  }
+  for(const [x,y,r] of [[420,47,5],[738,82,6],[319,98,4],[114,45,4],[668,29,4]]) star(x,y,r,white)
+  // Planète et anneaux inclinés
+  group(550,143,()=>{
+    const ring=(front)=>{
+      for(const [r,w,c] of [[180,2,'#ffd9a3'],[166,12,'#ffc985c9'],[155,4,'#fffada'],[144,1.5,'#fefaff']]) {
+        const p=new Path2D()
+        p.ellipse(0,0,r,r*.146,0,front?0:Math.PI,front?Math.PI:Math.PI*2)
+        ink(p,null,c,w)
+      }
+    }
+    ring(false)
+    oval(0,0,100,100,radial(-64,-60,177,'#fff9b7','#ffc889','#f47d82','#ab4e85','#4a316e'),'#ffe3b2',2)
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(0,0,99,0,Math.PI*2)
+    ctx.clip()
+    for(let i=0;i<18;i++) {
+      const y=-94+11*i
+      path(`M-112 ${y} Q-24 ${y+28} 111 ${y+2}`,null,i%2?'#fff6b521':'#9630631c',3+i%5)
+    }
+    ctx.restore()
+    ring(true)
+  },1,-.34)
+  oval(380,141,16,16,grad(371,130,392,152,'#fff4c0','#f39691','#5e377b'))
+  // Lac et reflet
+  box(0,242,800,118,0,grad(0,242,0,360,'#ffbb86','#b15b99','#423075','#181638'))
+  for(let i=0;i<74;i++) {
+    const k=(i*63)%79
+    box(530+Math.sin(i*12)*(.6*k+18),245+k,13+i%32,1+i%2,1,i%3?'#ffe89a9c':'#fff4c1cc')
+  }
+}
+const backdrop=layer(800,360,sky)
+function landscape(u=0) {
+  backdrop()
+  // Trois plans défilent à des vitesses différentes quand le film démarre
+  group(-10*u,0,()=>{
+    path('M0 247V175L150 207L288 153L320 188L388 203L421 193L486 224L533 240L592 215L627 218L684 174L755 202L880 147V247Z','#954788')
+    path('M0 250V166L135 113L220 174L246 161L331 223L404 214L491 250Z M598 250L655 222L687 226L770 142L920 180V250Z','#513573')
+    path('M135 113L220 174L246 161L331 223L246 175L210 188Z M770 142L687 226L737 200Z','#ed9992')
+  })
+  group(-23*u,0,()=>{
+    path('M0 340V130L85 90L191 202L215 197L280 244L374 266L432 284L250 287Z M648 272L757 225L841 128L920 152V278Z','#2e225a')
+    path('M85 90L191 202L215 197L280 244L228 224L192 227Z M757 225L841 128L802 188Z','#8d4484')
+  })
+  group(-44*u,0,()=>{
+    path('M0 360V136L85 213L153 230L200 285L301 301L340 316L460 327L547 360Z M580 360L681 319L737 314L850 221L1050 212V360Z','#110f2b')
+    for(let i=0;i<80;i++) {
+      const x=i*9+12, h=4+(i*19)%28
+      if(x>420&&x<650) continue
+      const y=x<420?213+x*.31:345-(x-650)*.29
+      path(`M${x-6} ${y+6}l6 -${h} 6 ${h}Z`,'#110f2b')
+    }
+  })
+}
+const still=layer(800,360,()=>landscape())
+function preview(t) {
+  const away=ease(t,3.54,4.52)-ease(t,11.45,12.4)
+  const intro=ease(t,0,.74), warning=ease(t,12.05,12.6)
+  const click=ease(t,14.18,14.33)-ease(t,14.33,14.56)
+  const load=ease(t,14.36,14.58)
+  const size=(.88+.12*intro)*(1-.4*away-.07*warning)
+  group(800-366*away,439+22*(1-intro)-27*away-34*warning,()=>{
+    box(-411,-203,822,422,24,'#0b092668')
+    box(-408,-207,816,414,21,grad(0,-207,0,207,'#5e4d8c','#211735'),lilac,2.4)
+    for(let i=0;i<3;i++) oval(-378+21*i,-188,5.6,5.6,[coral,gold,mint][i])
+    box(-106,-195,212,14,7,'#261e44aa')
+    ctx.save()
+    const frame=new Path2D()
+    frame.roundRect(-400,-161,800,360,14)
+    ctx.clip(frame)
+    still(-400,-161)
+    box(-400,-161,800,360,0,grad(-400,0,158,0,'#100e29ee','#140d32c2','#17122c00'))
+    group(-190,4,()=>{
+      label('O R B I T E',0,-65,54,800,white,1)
+      label('Science-fiction   •   1 h 48',0,-8,23,550,'#f6d5bd')
+      group(0,71,()=>{
+        box(-173,-31,346,66,33,'#17102699')
+        box(-173,-35,346,66,33,grad(0,-35,0,31,'#ffedb4','#ffc65f'),'#ffedad',2)
+        if(load<1) group(0,0,()=>{
+          path('M-144 -15V12L-122 -2Z',dark)
+          label('Lire la bande-annonce',17,-3,25,700,dark,-.3)
+        },1,0,1-load)
+        if(load>0) group(0,-2,()=>{
+          group(-110,0,()=>{
+            const arc=new Path2D()
+            arc.arc(0,0,11,0,4.85)
+            ink(arc,null,dark,4)
+          },1,(t-14.4)*6)
+          label('Chargement',15,0,25,700,dark)
+        },1,0,load)
+      },1-.07*click-.1*(1-ease(t,.46,1.08)),0,ease(t,.46,1.08))
+    })
+    ctx.restore()
+    group(0,255,()=>{
+      oval(-254,0,16,16,null,gold,2.5)
+      label('i',-254,-1,22,800,gold)
+      label('YouTube peut déposer des cookies',20,0,28,600,white)
+    },1,0,warning)
+  },size)
+  if(away>.72) group(434,607,()=>label('Image fixe',0,0,34,700,white),1,0,ease(away,.72,1))
+  if(warning>0) {
+    const move=ease(t,12.65,14.04), ripple=ease(t,14.3,14.91)
+    group(1040-372*move,581-96*move,()=>{
+      if(ripple>0&&ripple<1) group(0,0,()=>oval(0,0,12+58*ripple,12+58*ripple,null,white,4),1,0,1-ripple)
+      path('M0 0L6 55L20 41L32 65L45 58L32 34L52 33Z','#fffdf7','#19122e',3.6)
+    },1-.18*click,0,warning*(1-ease(t,14.85,15.37)))
+  }
+}
+function waiting(t) {
+  const appear=ease(t,3.8,4.62)-ease(t,11.43,12.05)
+  const privacy=ease(t,7.77,8.48)
+  group(1193,423,()=>projector(0,0),1.04,0,appear)
+  group(1193,607,()=>label('Lecteur YouTube',0,0,34,700,white),1,0,appear)
+  group(855,418,()=>{
+    ctx.setLineDash([6,14])
+    path('M-159 0H-69 M69 0H151',null,'#b69cdcaa',4)
+    ctx.setLineDash([])
+    group(0,0,()=>{
+      oval(0,0,51,51,'#251a42',gold,3)
+      for(const x of [-10,10]) box(x-6,-20,12,40,4,gold)
+    },1-privacy*.25,0,1-privacy)
+    group(0,0,()=>{
+      oval(0,0,115,115,radial(0,0,115,'#50dfbe64','#50dfbe00'))
+      path('M0 -77Q27 -57 66 -55V-7Q66 45 0 80Q-66 45 -66 -7V-55Q-27 -57 0 -77Z',
+        grad(-44,-56,52,71,'#89ffe4','#289e9b','#133e58'),'#b6fff1',3)
+      path('M0 -62Q18 -49 53 -44V-8Q53 34 0 65Q-53 34 -53 -8V-44Q-18 -49 0 -62Z',
+        grad(0,-65,0,60,'#224c65','#122a44'),mint,2)
+      const close=ease(t,8.36,8.92)
+      group(0,-14*(1-close),()=>path('M-19 0V-16A19 19 0 0 1 19 -16V0',null,white,8))
+      box(-30,-9,60,46,8,grad(0,-9,0,37,'#fff5b4','#ffb54b'),gold,2)
+      oval(0,10,6,6,dark)
+      box(-3,10,6,15,3,dark)
+      group(0,125,()=>label('0 requête',0,0,30,750,mint),1,0,close)
+    },.72+.28*privacy,0,privacy)
+  },1,0,appear)
+}
+function ship(u) {
+  const x=30+702*u,y=229-150*u+25*Math.sin(u*4.5)
+  group(x,y,()=>{
+    path('M-205 0L-26 -6L-26 6Z',grad(-205,0,-28,0,'#a4faff00','#a4faffb8','#ffffff'))
+    oval(-29,0,20,20,radial(-29,0,20,'#ffffff','#6ff6ff00'))
+    path('M-34 -21L-5 -7L43 0L-5 7L-34 21L-23 0Z','#f4e3ba','#281b42',2)
+    path('M-34 21L-10 0H43L-5 7Z','#72638b')
+    path('M-21 -10L13 0L-21 10Z','#312954')
+    oval(-5,0,11,3,blue)
+  },.48+.85*Math.sin(u*Math.PI),Math.atan2(-150+112*Math.cos(u*4.5),702))
+}
+function projection(t) {
+  const run=ease(t,16,16.58), u=clamp((t-16)/4)
+  group(355,431,()=>{
+    ctx.scale(-1,1)
+    projector(t-16,run)
+  },1.08)
+  group(0,0,()=>{
+    path('M511 427L678 241V559L511 456Z',grad(512,0,678,0,'#fff6b8eb','#ffd28b55'))
+    oval(511,442,56,56,radial(511,442,56,'#fffbd9','#fffbd900'))
+    for(let i=0;i<18;i++) {
+      const k=(i*.618+t*.44)%1
+      oval(516+157*k,441-43*k+(11+130*k)*Math.sin(i*47),1.8,1.8,'#fffbdccc')
+    }
+  },1,0,run)
+  group(675,236,()=>{
+    box(-9,-7,796,374,14,'#110e23','#876b99',3)
+    group(0,0,()=>{
+      ctx.save()
+      const screen=new Path2D()
+      screen.rect(0,0,800,360)
+      ctx.clip(screen)
+      landscape(u)
+      ship(u)
+      box(0,302,800,58,0,grad(0,302,0,360,'#140c2a00','#0a091aeb'))
+      for(const x of [22,34]) box(x,326,7,21,2,white)
+      box(64,333,710,6,3,'#ffffff57')
+      box(64,333,710*u,6,3,gold)
+      oval(64+710*u,336,7,7,gold)
+      ctx.restore()
+    },.97,0,run)
+    for(const y of [-3,354]) box(-19,y-8,814,16,8,grad(0,y-8,0,y+8,'#fff8c0','#ffc46b','#ab5f4a'))
+  },.95)
+  label('Lecteur YouTube',355,622,32,700,white)
+  label('Bande-annonce en cours',1043,622,32,700,mint)
+}
+function sequence(t) {
+  const cut=ease(t,15.78,16.13)
+  if(cut<1) group(0,0,()=>{
+    preview(t)
+    if(t>3.8&&t<12.05) waiting(t)
+  },1,0,1-cut)
+  if(cut>0) group(0,0,()=>projection(t),1,0,cut)
+}
+
+function draw(t) {
+  ctx.setTransform(scale,0,0,scale,0,0)
+  ctx.lineJoin=ctx.lineCap='round'
+  background()
+  for(let i=1;i<=86;i++) {
+    const x=(i*293)%1400+100+8*Math.sin(i+0.6*t)
+    const y=219+((i*177+500-7*t)%455)
+    group(x,y,()=>oval(0,0,1.6,1.6,i%3?white:gold),.5+i%4*.19,0,.18+.14*Math.sin(i+t))
+  }
+  for(const [x,y,i] of [[622,223,1],[978,223,2],[191,481,3],[1410,481,4]]) {
+    star(x,y,8+3*Math.sin(t*2+i),gold)
+  }
+  sequence(t)
+  const i=scenes.findLastIndex(([at])=>t>=at)
+  const [start,title,detail]=scenes[i]
+  const alpha=i===0?1:.6+.4*ease(t,start,start+.22)
+  group(800,717+9*(1-alpha),()=>{
+    label(title,0,0,48,750,white,-1.2)
+    label(detail,0,65,30,450,'#d7d4ed')
+  },1,0,alpha)
+  scenes.forEach(([at],i)=>{
+    const x=555+i*100, u=clamp((t-at)/((scenes[i+1]?.[0]??duration)-at))
+    box(x,850,90,6,3,'#39354f')
+    if(u>0) box(x,850,90*u,6,3,gold)
+  })
+  return i
+}
+
+const $=s=>document.querySelector(s)
+const range=$('input')
+range.max=duration
+let time=0, playing=false, previous=-1, last=0, frame
+function render() {
+  const index=draw(time)
+  if(previous!==index) {
+    $('#caption').textContent=scenes[index].slice(1).join('. ')
+    previous=index
+  }
+  range.value=time
+  $('output').textContent='0:'+String(Math.floor(time)).padStart(2,'0')+' / 0:'+duration
+}
+function tick(now) {
+  time=Math.min(duration,time+Math.max(0,now-last)/1000)
+  last=now
+  render()
+  if(time<duration) frame=requestAnimationFrame(tick)
+  else play(false)
+}
+function play(run) {
+  cancelAnimationFrame(frame)
+  playing=run
+  $('main').classList.toggle('paused',!run)
+  $('#play').title=run?'Pause':'Lecture'
+  $('#play').setAttribute('aria-label',$('#play').title)
+  $('#play path').setAttribute('d',run?'M5 4h5v16H5zm9 0h5v16h-5z':'M6 3l15 9-15 9z')
+  if(run) {
+    if(time>=duration) time=0
+    last=performance.now()
+    frame=requestAnimationFrame(tick)
+  }
+}
+function step(dir) {
+  const index=Math.max(0,Math.min(previous+dir,scenes.length-1))
+  time=scenes[index][0]+[2.7,2.4,3.2,3.25,2.77][index]
+  play(false)
+  render()
+}
+$('#play').onclick=canvas.onclick=()=>play(!playing)
+$('#restart').onclick=()=>{time=0;play(true)}
+$('#prev').onclick=()=>step(-1)
+$('#next').onclick=()=>step(1)
+range.oninput=()=>{time=range.valueAsNumber;play(false);render()}
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('button,input')) return
+  if(e.key===' ') { e.preventDefault();play(!playing) }
+  if(e.key==='ArrowRight') step(1)
+  if(e.key==='ArrowLeft') step(-1)
+})
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+document.addEventListener('visibilitychange',()=>{if(document.hidden) play(false)})
+render()
+play(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+</script>
+</html>

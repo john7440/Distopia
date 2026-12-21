@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>De l’affiche à la séance | Les coulisses de Distopia</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #070712; color: #f7f5ff; font: 16px system-ui, sans-serif;
+    min-height: 100svh; display: grid; place-items: center }
+  main { width: min(100%, calc((100svh - 68px) * 16 / 9)); margin: auto }
+  canvas { width: 100%; display: block; cursor: pointer; aspect-ratio: 16 / 9 }
+  nav { display:flex; align-items:center; gap: clamp(2px,1vw,14px); height:64px; padding: 0 2% }
+  button { background: transparent; color:inherit; border: 0; border-radius: 50%; width:42px; height:42px;
+    flex-shrink:0; cursor:pointer; padding:10px }
+  button:hover { background:#272442 }
+  :focus-visible { outline:2px solid #ffc96a }
+  svg { width: 100%; fill:currentColor }
+  #play { color:#141128; background:#c1b6ff }
+  input { flex: 1; width:0; min-width:35px; cursor:pointer; accent-color:#b4a4ff }
+  output { font-variant-numeric:tabular-nums; color:#d5d3eb; font-size:14px }
+  #caption { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  @media (max-width:540px) { output { display:none } }
+  @media (max-height:510px) and (orientation:landscape) {
+    main { width:min(100%,177.7778svh) }
+    nav { position:fixed; bottom:0; left:0; right:0; background:#070712ef; opacity:0 }
+    nav:is(:focus-within,:hover), main.paused nav { opacity:1 }
+  }
+</style>
+<main>
+  <canvas width="1920" height="1080" role="img" aria-label="Distopia — De l’affiche à la séance, la génération automatique du programme"></canvas>
+  <div id="caption" aria-live="polite"></div>
+  <nav aria-label="Lecture de l’infographie">
+    <button id="restart" title="Rejouer" aria-label="Rejouer"><svg viewBox="0 0 24 24"><path d="M5 6a9 9 0 1 1-2 8h2.5a6.6 6.6 0 1 0 1.3-6.4L10 11H2V3Z"/></svg></button>
+    <button id="prev" title="Étape précédente" aria-label="Étape précédente"><svg viewBox="0 0 24 24"><path d="M4 5h3v14H4zm16 0L8 12l12 7z"/></svg></button>
+    <button id="play"><svg viewBox="0 0 24 24"><path/></svg></button>
+    <button id="next" title="Étape suivante" aria-label="Étape suivante"><svg viewBox="0 0 24 24"><path d="M17 5h3v14h-3zM4 5l12 7-12 7z"/></svg></button>
+    <input type="range" min="0" step="0.01" value="0" aria-label="Position de lecture">
+    <output></output>
+    <button id="full" title="Plein écran" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zm11 0h7v7h-2V5h-5zM3 14h2v5h5v2H3zm16 0h2v7h-7v-2h5z"/></svg></button>
+  </nav>
+</main>
+<script>
+'use strict'
+// SeanceGeneratorService importe la fiche, associe les cinémas puis complète les créneaux manquants
+// Exemple fictif avec un programme initialement vide et un premier jour qui tombe un lundi
+const scenes = [
+  [0, 'Les films à l’affiche', 'Distopia récupère les films du moment via l’API de TMDB'],
+  [4, 'Un nouveau film au catalogue', 'Distopia importe la fiche du film et son affiche'],
+  [8, 'Quels cinémas vont le diffuser ?', 'Distopia associe ce nouveau film à tous les cinémas actifs'],
+  [12, 'Une semaine de séances fictives', 'Dès demain, trois séances par jour dans chaque cinéma'],
+  [16, '21 séances, aucun doublon', 'À chaque relance, Distopia crée uniquement les séances manquantes']
+]
+const duration = 20
+const canvas = document.querySelector('canvas')
+let ctx = canvas.getContext('2d', {alpha:false})
+const scale = canvas.width / 1600
+const white='#fff9f1', lilac='#c2abff', mint='#68edce', gold='#ffd177', coral='#ff8c90'
+const clamp = x => Math.max(0,Math.min(x,1))
+function ease(t,a,b) { const u=clamp((t-a)/(b-a)); return u*u*(3-2*u) }
+function group(x,y,paint,s=1,angle=0,opacity=1) {
+  if(opacity<=0 || s<=0) return
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate(angle)
+  ctx.scale(s,s)
+  ctx.globalAlpha*=opacity
+  paint()
+  ctx.restore()
+}
+function stops(g,colors) {
+  colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c))
+  return g
+}
+const grad=(x,y,u,v,...colors)=>stops(ctx.createLinearGradient(x,y,u,v),colors)
+const radial=(x,y,r,...colors)=>stops(ctx.createRadialGradient(x,y,0,x,y,r),colors)
+function ink(p,fill,border,w) {
+  if(fill) {ctx.fillStyle=fill;ctx.fill(p)}
+  if(border) {ctx.lineWidth=w;ctx.strokeStyle=border;ctx.stroke(p)}
+}
+const path=(d,...style)=>ink(new Path2D(d),...style)
+function box(x,y,w,h,r,...style) {
+  const p=new Path2D()
+  p.roundRect(x,y,w,h,r)
+  ink(p,...style)
+}
+function oval(x,y,rx,ry,...style) {
+  const p=new Path2D()
+  p.ellipse(x,y,rx,ry,0,0,2*Math.PI)
+  ink(p,...style)
+}
+function label(str,x,y,size,weight=600,color=white,tracking=0,align='center') {
+  ctx.font=weight+' '+size+'px "Segoe UI",system-ui,sans-serif'
+  ctx.letterSpacing=tracking+'px'
+  ctx.textAlign=align
+  ctx.textBaseline='middle'
+  ctx.fillStyle=color
+  ctx.fillText(str,x,y)
+}
+function layer(w,h,paint) {
+  const img=document.createElement('canvas')
+  img.width=w*scale
+  img.height=h*scale
+  const screen=ctx
+  ctx=img.getContext('2d')
+  ctx.scale(scale,scale)
+  ctx.lineJoin=ctx.lineCap='round'
+  paint()
+  ctx=screen
+  return (x=0,y=0)=>ctx.drawImage(img,x,y,w,h)
+}
+function star(x,y,r,color) {
+  group(x,y,()=>path('M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12',color),r/12)
+}
+function theatre() {
+  box(0,0,1600,900,0,grad(0,0,0,900,'#0e0e22','#211941','#100e24','#0b0c1c'))
+  box(0,0,1600,740,0,radial(800,350,620,'#61457e','#302657aa','#14152b00'))
+  // Faisceaux de projection et rideaux de velours
+  for(const side of [1,-1]) group(800,0,()=>{
+    ctx.scale(side,1)
+    path('M-100 -30 L-338 600 H190 L32 -30Z',grad(0,0,0,600,'#f1d8ff09','#f1d8ff0d','#f1d8ff00'))
+    path('M-623 -20 L-290 610 H10 L-568 -20Z',grad(0,0,0,600,'#b8b2ff07','#bbb0ff11','#bab1ff00'))
+    for(let i=0;i<8;i++) {
+      const x=-800+29*i, q=11*i
+      path(`M${x} -5 H${x+48} Q${-772+q} 365 -801 460 H-920Z`,
+        grad(x,0,x+40,19,'#110e23','#341432','#671e40','#32112a','#120a1a'))
+      path(`M-815 390 Q${-775+q} 550 ${-785+q} 775 H-930Z`,
+        grad(-806+q,520,-777+q,517,'#1c1027','#581732','#2d0c20'))
+    }
+    path('M-547 -5 Q-695 365 -801 460',null,'#f5af7059',3)
+    path('M-554 -5 Q-704 365 -801 452',null,'#ffc98d4a',1)
+  })
+  // Fauteuils dans la pénombre au premier plan
+  for(let row=0;row<3;row++) {
+    for(let i=-1;i<=13;i++) {
+      const x=i*141+(row%2)*70, y=555+row*64+128*Math.sin(x/1600*Math.PI)
+      group(x,y,()=>{
+        box(-64,0,128,112,26,grad(0,0,0,106,'#391936','#1d1029','#0d0a19'),'#722947',2)
+        box(-54,8,108,97,21,grad(0,6,0,70,'#481c3d','#130e21'))
+        box(-73,72,17,50,6,'#281328')
+      },1,0,.49)
+    }
+  }
+  box(0,485,1600,415,0,grad(0,485,0,900,'#0c0b1c00','#0c0b1c88','#0c0b1ce8','#0c0b1c'))
+  // Cartouche Distopia et numéro de l’épisode
+  group(270,66,()=>{
+    oval(-9,-12,6,6,null,lilac,3)
+    oval(7,-13,7,7,null,lilac,3)
+    box(-16,-3,31,20,4,null,lilac,3)
+    path('M16 4L26 -1V15L16 10Z',null,lilac,3)
+    label('Distopia',38,0,30,750,white,-.8,'left')
+  })
+  label('ÉPISODE',1210,67,18,700,'#d7ccef',2.2)
+  oval(1274,67,3,3,gold)
+  label('02',1310,66,25,750,gold,1)
+  label('LES COULISSES DE DISTOPIA',800,69,20,700,lilac,3.2)
+  for(const side of [-1,1]) group(800,69,()=>{
+    ctx.scale(side,1)
+    star(223,0,8,gold)
+    box(240,-1,66,2,1,grad(240,0,306,0,'#ffd583b5','#ffd58300'))
+  })
+  label('De l’affiche à la séance',800,151,82,800,white,-3)
+}
+
+
+
+// Affiches originales dans la pellicule, dessinées dans un repère de 220 × 320
+function artwork(index) {
+  const titles=['MINUIT','AZUR','ORBITE 7','SILLAGE','ÉCHO','ENVOL']
+  const skies=[
+    ['#180f42','#ea407b','#ffbb77'],['#182776','#37acd2','#fff4ba'],
+    ['#090d38','#4738a3','#fe7585'],['#68276e','#ff6957','#ffe488'],['#10304b','#149993','#ceffbe'],
+    ['#29308a','#ed578a','#ffce7e']
+  ]
+  const foreground=['#231034','#102863','#13143e','#431837','#103041','#401a44'][index]
+  const clip=new Path2D()
+  clip.roundRect(-110,-160,220,320,8)
+  ctx.save()
+  ctx.clip(clip)
+  box(-110,-160,220,320,0,grad(0,-160,0,103,...skies[index]))
+  for(let i=0;i<76;i++) {
+    oval((91*i)%221-110,(i*31)%176-160,i%2+.26,i%2+.26,'#fffada88')
+  }
+  if(index===2) {
+    // Une planète annelée et un explorateur sur la crête
+    group(0,-55,()=>{
+      oval(0,0,131,19,null,'#ffb286',7)
+      oval(0,0,143,23,null,'#ffdea4',1.5)
+      oval(0,0,69,69,radial(-30,-45,116,'#fff5ad','#ffa66c','#ed526b','#8e396c','#421d5d'))
+      ctx.save()
+      const circle=new Path2D()
+      circle.arc(0,0,69,0,Math.PI*2)
+      ctx.clip(circle)
+      for(let j=0;j<13;j++) {
+        const y=j*9-71
+        path(`M-75 ${y}q70 32 150 0`,null,j%2?'#ffcd931e':'#c12a6633',j%3*3+1)
+      }
+      ctx.restore()
+      path('M-140 0C-134 27 134 27 140 0',null,'#fdb673',8)
+      path('M-140 0C-134 24 134 24 140 0',null,'#fffad7',3.3)
+      path('M-148 0C-145 36 144 36 148 0',null,'#ffc079',1.8)
+    },1,-.38)
+    star(66,-124,11,white)
+    star(-73,-87,6,white)
+    path('M-112 -14L-87 -2L-64 23L-41 15L-6 44L51 13L69 16L110 -16V172H-110Z','#753d88')
+    path('M-110 8L-84 16L-40 49L-11 53L40 41L91 6L115 3V162H-111Z','#36265e')
+    path('M-113 53L-74 64L-18 46L7 43L46 58L112 24V162H-112Z',foreground)
+    group(0,30,()=>{
+      oval(0,-18,6.6,7,'#131237','#ffca87',1)
+      path('M-6 -12L-11 -7L-10 5L-7 1L-8 16H-3L0 4L4 16H9L7 -1L11 4L10 -8L5 -12Z','#111237')
+      box(-5,-10,10,12,2,'#432357','#ffab74',1)
+      path('M-8 -8L-10 2M8 -8L10 2',null,gold,1)
+    })
+  } else {
+    oval(index===1?35:-16,-49,55,55,grad(0,-104,0,6,'#fffdea','#ffce79'))
+    if(index===0) {
+      for(let i=0;i<14;i++) {
+        const x=i*17-112,y=22-(i*137)%78
+        box(x,y,16,160,1,'#46174c')
+        for(let n=0;n<6;n++) box(x+3,y+n*8+5,9,3,0,n%3?gold:'#922a5b')
+      }
+      path('M-110 41L-76 25L-38 48L1 23L57 29L90 10L110 0V162H-110Z',foreground)
+    } else if(index===3) {
+      for(let j=0;j<7;j++) {
+        const y=j*16-7
+        path(`M-112 ${y}q34 15 83 0t142 -2V159H-112Z`,j%2?'#aa4053':foreground,'#ffb464',1)
+      }
+      path('M-64 18H27L13 34H-50ZM-19 13V-83L-55 13ZM-13 13V-76L18 13Z',foreground)
+      path('M27 -97q6 -6 15 4q6 -12 16 -9M47 -67q4 -3 9 2q6 -8 12 -5',null,foreground,2.4)
+    } else if(index===4) {
+      for(let j=0;j<3;j++) {
+        for(let i=0;i<11;i++) {
+          const x=i*24-120+j*8, y=12+j*32
+          const h=34+(i*29+j*17)%65
+          path(`M${x-29} ${y+28}L${x} ${y-h}L${x+29} ${y+28}Z`,['#2c8689','#1a5859',foreground][j])
+        }
+      }
+      path('M-110 56Q-25 91 110 47V160H-110Z',foreground)
+    } else if(index===5) {
+      path('M-110 47Q-44 19 13 55Q94 11 110 30V166H-110Z',foreground)
+      group(18,-45,()=>{
+        path('M-10 48Q-85 -42 0 -57Q85 -42 10 48Z',foreground)
+        path('M-7 46Q-52 -42 0 -57Q52 -42 7 46Z','#dc385e')
+        path('M-2 46Q-21 -48 0 -57Q21 -48 2 46Z',gold)
+        box(-8,53,16,12,2,foreground)
+      })
+    } else {
+      path('M-110 18L-73 -45L-59 -23L-28 -63L4 -17L29 -43L74 17L111 -23V100H-110Z','#367893')
+      path('M-53 -30L-28 -63L-3 -28L-20 -37L-30 -30L-34 -40Z','#ffedcf')
+      path('M-110 9L-49 32L-25 16L32 51L100 -8L113 4V161H-110Z',foreground)
+      for(let i=0;i<10;i++) {
+        const h=21+(i*29)%44,x=i*24-110
+        path(`M${x-16} 71L${x} ${60-h}L${x+16} 71Z`,foreground)
+      }
+    }
+  }
+  box(-110,55,220,105,0,grad(0,55,0,160,foreground+'00',foreground,'#090d20'))
+  label(titles[index],0,102,index===2?33:34,800,white,3)
+  star(0,133,6,gold)
+  for(const x of [-53,13]) box(x,132,40,1.5,1,'#ffd177aa')
+  ctx.restore()
+  ink(clip,null,'#fff4d175',2)
+}
+const background=layer(1600,900,theatre)
+const posters=Array.from({length:6},(_,i)=>layer(240,340,()=>group(120,170,()=>artwork(i))))
+function poster(i,x,y,s,angle=0,alpha=1) {
+  group(x,y,()=>{
+    box(-112,-153,224,323,9,'#0c072798')
+    posters[i](-120,-170)
+  },s,angle,alpha)
+}
+function strip(t) {
+  const fade=1-ease(t,3.35,4.14)
+  if(!fade) return
+  const offset=302*(1-ease(t,0,1.78))
+  group(800,442,()=>{
+    box(-860,-176,1720,352,0,'#100d22','#463653',3)
+    for(let i=-43;i<32;i++) for(const y of [-162,146]) {
+      box(i*29+offset-12,y,16,14,2,'#78688d')
+    }
+    for(const i of [-1,0,1,3,4]) {
+      const x=(i-2)*302+offset
+      poster(i<0?5:i,x,0,.81,0,.92-.42*clamp(Math.abs(x)/700))
+    }
+    box(-820,-180,1640,360,0,grad(-820,0,820,0,'#120c20','#120c2000','#120c2000','#120c2000','#120c20'))
+  },1,0,fade)
+}
+function check(x,y,r,fill=mint) {
+  group(x,y,()=>{
+    oval(0,0,16,16,fill)
+    path('M-7 0l5 5 10 -11',null,'#14283e',3.8)
+  },r/16)
+}
+function fileCard(t) {
+  const a=ease(t,3.77,4.48)-ease(t,7.44,8.1)
+  group(967,435+30*(1-a),()=>{
+    const dark='#25203d'
+    box(-258,-158,516,332,20,'#0d092966')
+    box(-258,-164,516,326,20,grad(0,-164,0,162,'#fff5d9','#ffefd5','#f8d7ac'))
+    box(-258,-164,516,64,[20,20,0,0],dark,'#d9b786',2)
+    for(let i=-6;i<=6;i++) oval(i*38,-132,4,4,gold)
+    box(-159,-143,318,22,0,dark)
+    label('CATALOGUE DISTOPIA',0,-133,19,750,gold,2.6)
+    label('Orbite 7',-216,-54,46,800,dark,-1,'left')
+    group(198,-50,()=>check(0,0,25,'#57d8b5'),ease(t,5.8,6.2))
+    label('Science-fiction    /    1 h 52',-215,-3,26,650,'#5d4260',0,'left')
+    ctx.setLineDash([6,7])
+    path('M-240 39H240',null,'#b59277',2)
+    ctx.setLineDash([])
+    for(const x of [-258,258]) oval(x,39,12,12,'#271d42')
+    label('Une pilote capte un étrange signal',-215,80,24,500,dark,0,'left')
+    label('au-delà des anneaux',-215,116,24,500,dark,0,'left')
+  },1,0,a)
+}
+
+
+// Façades de cinéma Art déco, avec une affiche de part et d’autre de l’entrée
+function cinema(name,accent) {
+  const cream='#fff1ca', shade='#191738'
+  oval(0,158,222,22,'#100d2499')
+  box(-171,-76,342,229,6,grad(0,-76,0,150,'#2f2461','#130f30','#503464'))
+  box(-145,-101,290,53,5,'#433169',accent,2)
+  box(-120,-115,240,40,4,'#312550',accent,2)
+  for(const x of [-94,-70,-46,46,70,94]) box(x-3,-110,6,25,2,gold)
+  for(let i=0;i<3;i++) box(-30+i*7,-126-i*11,60-i*14,40,4,'#312550',accent,2)
+  star(0,-126,14,gold)
+  for(const side of [-1,1]) group(0,0,()=>{
+    ctx.scale(side,1)
+    box(87,-17,73,154,4,grad(87,0,160,0,'#2d2058','#7f4466','#2d2058'))
+    for(let i=0;i<3;i++) box(161-6*i,-22,3,155,1,accent)
+    box(89,22,57,90,3,'#20162e',gold,3)
+    box(87,115,62,7,2,gold)
+    box(73,5,7,138,3,accent)
+    box(4,27,60,112,3,grad(0,20,0,138,'#ffb156','#df4869','#64295b'),gold,3)
+    box(10,33,48,66,2,grad(0,33,0,99,'#4e3059','#261c44'),cream,1.3)
+    path('M10 55L31 33H47L10 73Z M10 82L58 34V41L10 90Z','#fff2dd26')
+    box(15,76,5,23,2,gold)
+  })
+  box(-166,131,332,11,3,'#705275')
+  box(-179,142,358,11,3,'#503458')
+  box(-193,153,386,10,3,'#352844')
+  for(let i=0;i<3;i++) box(-165-13*i,131+11*i,330+26*i,3,2,'#ede1f0a0')
+  path('M-196 -72H196L164 13H-164Z',shade,accent,4)
+  box(-198,-87,396,85,11,grad(0,-87,0,-2,'#c42d52','#611439','#da4953'),gold,2)
+  box(-178,-71,356,54,4,grad(0,-71,0,-17,'#ffe0a2','#fff8d6','#ffd691'))
+  label(name,0,-46,33,850,'#3b1b38',3.2)
+}
+const facades=['LUMIÈRE','LE RIALTO'].map((name,i)=>layer(460,380,()=>{
+  group(230,190,()=>cinema(name,i?mint:lilac))
+}))
+function venue(i,x,y,s,t) {
+  group(x,y,()=>{
+    facades[i](-230,-190)
+    for(let j=0;j<=18;j++) for(const row of [0,1]) {
+      const lit=(Math.floor(t*4)+j+row)%3
+      oval(-180+j*20,row?-9:-79,4,4,lit?'#fff5b4':'#eb9452')
+    }
+    for(const side of [-1,1]) poster(2,118*side,67,.225,0,ease(t,9.52,10.05))
+  },s)
+}
+function distribution(t) {
+  const enter=ease(t,7.55,8.35), move=ease(t,11.38,12.42)
+  if(enter===0) return
+  const exit=ease(t,15.48,16.42)
+  for(const i of [0,1]) {
+    const side=i*2-1
+    const x=i===0?365-20*move-580*exit:1235+move*600
+    venue(i,x+side*210*(1-enter),443+22*(1-enter),enter*(1.07-.14*move),t)
+    const p=ease(t,8.7,9.95)
+    if(p>0 && p<1) {
+      poster(2,800+side*309*p,440+72*p-111*Math.sin(Math.PI*p),
+        .52-.28*p,side*Math.sin(Math.PI*p)*.18,Math.sin(Math.PI*p)**.45)
+    }
+  }
+}
+function hero(t) {
+  const select=ease(t,1.42,2.23)
+  const catalog=ease(t,3.35,4.35)
+  const link=ease(t,7.44,8.35)
+  const leave=ease(t,11.4,12.12)
+  if(leave===1) return
+  const x=800+302*(1-ease(t,0,1.78))-295*(catalog-link)
+  const y=442-7*catalog-58*leave
+  const s=.81+.37*select-.06*catalog-.17*link
+  group(x,y,()=>{
+    if(select>0) {
+      box(-116,-166,232,332,12,null,gold,2.3*select)
+      for(const side of [-1,1]) star(side*125,side*124,select*(10+4*Math.sin(t*4)),gold)
+    }
+    poster(2,0,0,1)
+  },s,0,1-leave)
+}
+
+// Un ticket représente une séance pour un film et un cinéma
+function slot(x,y,p,scan) {
+  if(!p) return
+  group(x,y,()=>{
+    const color=scan>.04?gold:mint
+    const d='M-29 -22H29Q35 -22 35 -16V-6Q25 0 35 6V16Q35 22 29 22H-29Q-35 22 -35 16V6Q-25 0 -35 -6V-16Q-35 -22 -29 -22Z'
+    path(d,grad(0,-22,0,22,white,color,color))
+    path('M-10 0L-3 7L11 -8',null,'#1c2741',4.5)
+  },p*(1+.12*scan),0,p)
+}
+function calendar(t) {
+  const enter=ease(t,11.64,12.45)
+  if(!enter) return
+  const settle=ease(t,15.48,16.42)
+  const x=1018-218*settle
+  group(x,435+45*(1-enter),()=>{
+    box(-418,-172,836,355,23,'#0e0b22aa')
+    box(-418,-182,836,354,22,grad(0,-182,0,172,'#45356d','#211d44','#181632'),'#9580ca',2.4)
+    box(-418,-182,836,75,[22,22,0,0],grad(-418,0,418,0,'#6c4a99','#544286','#45336b'))
+    box(-418,-108,836,2,0,'#b3a5fd77')
+    for(const x of [-350,-310,310,350]) {
+      oval(x,-161,8,8,'#171334')
+      box(x-4,-193,8,35,4,grad(x-4,0,x+4,0,'#d98761','#fffabf','#ffc967'))
+    }
+    if(settle<.5) label('ORBITE 7    /    LUMIÈRE',0,-145,26,750,white,2.4)
+    else label('7 jours   ×   3 séances par jour',0,-145,28,750,white,.4)
+    const times=['14 h','17 h 30','20 h 45']
+    const days=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim']
+    for(let j=0;j<3;j++) {
+      const y=-18+j*69
+      label(times[j],-324,y,25,700,gold)
+      box(-245,y-20,2,40,1,'#cbbafa4d')
+    }
+    for(let i=0;i<7;i++) {
+      const x=-193+i*92
+      label(days[i],x,-78,23,650,'#e1d8fc')
+      for(let j=0;j<3;j++) {
+        const y=-18+j*69
+        const at=12.52+(i*3+j)*.12
+        box(x-35,y-22,70,44,6,'#0f102a','#afa4ec44',1.5)
+        const sweep=16.56+i*.29
+        slot(x,y,ease(t,at,at+.32),ease(t,sweep,sweep+.21)-ease(t,sweep+.34,sweep+.65))
+      }
+    }
+  },1+.15*settle,0,enter)
+}
+
+
+function draw(t) {
+  ctx.setTransform(scale,0,0,scale,0,0)
+  ctx.lineJoin=ctx.lineCap='round'
+  background()
+  for(let i=1;i<=86;i++) {
+    const x=(i*293)%1400+100+8*Math.sin(i+0.6*t)
+    const y=219+((i*177+500-7*t)%455)
+    group(x,y,()=>oval(0,0,1.6,1.6,i%3?white:gold),.5+i%4*.19,0,.18+.14*Math.sin(i+t))
+  }
+  for(const [x,y,i] of [[552,231,1],[1015,241,2],[561,528,3],[1063,485,4]]) {
+    star(x,y,8+3*Math.sin(t*2+i),gold)
+  }
+  strip(t)
+  fileCard(t)
+  distribution(t)
+  hero(t)
+  calendar(t)
+  const i=scenes.findLastIndex(([at])=>t>=at)
+  const [start,title,detail]=scenes[i]
+  const alpha=i===0?1:.6+.4*ease(t,start,start+.22)
+  group(800,717+9*(1-alpha),()=>{
+    label(title,0,0,48,750,white,-1.2)
+    label(detail,0,65,30,450,'#d7d4ed')
+  },1,0,alpha)
+  scenes.forEach(([at],i)=>{
+    const x=555+i*100, u=clamp((t-at)/((scenes[i+1]?.[0]??duration)-at))
+    box(x,850,90,6,3,'#39354f')
+    if(u>0) box(x,850,90*u,6,3,gold)
+  })
+  return i
+}
+
+const $=s=>document.querySelector(s)
+const range=$('input')
+range.max=duration
+let time=0, playing=false, previous=-1, last=0, frame
+function render() {
+  const index=draw(time)
+  if(previous!==index) {
+    $('#caption').textContent=scenes[index].slice(1).join('. ')
+    previous=index
+  }
+  range.value=time
+  $('output').textContent='0:'+String(Math.floor(time)).padStart(2,'0')+' / 0:'+duration
+}
+function tick(now) {
+  time=Math.min(duration,time+Math.max(0,now-last)/1000)
+  last=now
+  render()
+  if(time<duration) frame=requestAnimationFrame(tick)
+  else play(false)
+}
+function play(run) {
+  cancelAnimationFrame(frame)
+  playing=run
+  $('main').classList.toggle('paused',!run)
+  $('#play').title=run?'Pause':'Lecture'
+  $('#play').setAttribute('aria-label',$('#play').title)
+  $('#play path').setAttribute('d',run?'M5 4h5v16H5zm9 0h5v16h-5z':'M6 3l15 9-15 9z')
+  if(run) {
+    if(time>=duration) time=0
+    last=performance.now()
+    frame=requestAnimationFrame(tick)
+  }
+}
+function step(dir) {
+  const index=Math.max(0,Math.min(previous+dir,scenes.length-1))
+  time=scenes[index][0]+(index===3 ? 3.35 : 2.45)
+  play(false)
+  render()
+}
+$('#play').onclick=canvas.onclick=()=>play(!playing)
+$('#restart').onclick=()=>{time=0;play(true)}
+$('#prev').onclick=()=>step(-1)
+$('#next').onclick=()=>step(1)
+range.oninput=()=>{time=range.valueAsNumber;play(false);render()}
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('button,input')) return
+  if(e.key===' ') { e.preventDefault();play(!playing) }
+  if(e.key==='ArrowRight') step(1)
+  if(e.key==='ArrowLeft') step(-1)
+})
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+document.addEventListener('visibilitychange',()=>{if(document.hidden) play(false)})
+render()
+play(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+</script>
+</html>
+
+

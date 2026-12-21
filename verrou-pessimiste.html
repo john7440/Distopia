@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La dernière place — Le verrou pessimiste | Distopia</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #070712; color: #f7f5ff; font: 16px system-ui, sans-serif;
+    min-height: 100svh; display: grid; place-items: center }
+  main { width: min(100%, calc((100svh - 68px) * 16 / 9)); margin: auto }
+  canvas { width: 100%; display: block; cursor: pointer; aspect-ratio: 16 / 9 }
+  nav { display:flex; align-items:center; gap: clamp(2px,1vw,14px); height:64px; padding: 0 2% }
+  button { background: transparent; color:inherit; border: 0; border-radius: 50%; width:42px; height:42px;
+    flex-shrink:0; cursor:pointer; padding:10px }
+  button:hover { background:#272442 }
+  :focus-visible { outline:2px solid #ffc96a }
+  svg { width: 100%; fill:currentColor }
+  #play { color:#141128; background:#c1b6ff }
+  input { flex: 1; width:0; min-width:35px; cursor:pointer; accent-color:#b4a4ff }
+  output { font-variant-numeric:tabular-nums; color:#d5d3eb; font-size:14px }
+  #caption { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  @media (max-width:540px) { output { display:none } }
+  @media (max-height:510px) and (orientation:landscape) {
+    main { width:min(100%,177.7778svh) }
+    nav { position:fixed; bottom:0; left:0; right:0; background:#070712ef; opacity:0 }
+    nav:is(:focus-within,:hover), main.paused nav { opacity:1 }
+  }
+</style>
+<main>
+  <canvas width="1920" height="1080" role="img" aria-label="Distopia — La dernière place, une démonstration du verrou pessimiste"></canvas>
+  <div id="caption" aria-live="polite"></div>
+  <nav aria-label="Lecture de l’infographie">
+    <button id="restart" title="Rejouer" aria-label="Rejouer"><svg viewBox="0 0 24 24"><path d="M5 6a9 9 0 1 1-2 8h2.5a6.6 6.6 0 1 0 1.3-6.4L10 11H2V3Z"/></svg></button>
+    <button id="prev" title="Étape précédente" aria-label="Étape précédente"><svg viewBox="0 0 24 24"><path d="M4 5h3v14H4zm16 0L8 12l12 7z"/></svg></button>
+    <button id="play"><svg viewBox="0 0 24 24"><path/></svg></button>
+    <button id="next" title="Étape suivante" aria-label="Étape suivante"><svg viewBox="0 0 24 24"><path d="M17 5h3v14h-3zM4 5l12 7-12 7z"/></svg></button>
+    <input type="range" min="0" step="0.01" value="0" aria-label="Position de lecture">
+    <output></output>
+    <button id="full" title="Plein écran" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zm11 0h7v7h-2V5h-5zM3 14h2v5h5v2H3zm16 0h2v7h-7v-2h5z"/></svg></button>
+  </nav>
+</main>
+<script>
+'use strict'
+// La séance est verrouillée par findByIdForUpdate avant validateReservationRequest
+// Les temps sont en secondes et les positions dans un repère de 1600 × 900
+const sent=1.4, locked=3.6, booked=7.6, confirmed=11.6, checked=confirmed+1.2, refused=16
+const scenes = [
+  [0, 'Deux clics en même temps', 'Alice et Sami veulent la dernière place'],
+  [locked, 'La séance est verrouillée', 'La demande d’Alice passe en premier'],
+  [booked, 'Le compteur passe à zéro', 'Distopia garde le verrou jusqu’à la validation'],
+  [confirmed, 'La place d’Alice est confirmée', 'Sami obtient le verrou et vérifie le compteur'],
+  [refused, 'Une seule réservation confirmée', 'Faute de place, Distopia refuse la demande de Sami']
+]
+const duration = 20
+const canvas = document.querySelector('canvas')
+let ctx = canvas.getContext('2d', {alpha:false})
+const scale = canvas.width / 1600
+const white='#fff9f1', lilac='#c2abff', mint='#68edce', gold='#ffd177', coral='#ff8c90'
+const clamp = x => Math.max(0,Math.min(x,1))
+function ease(t,a,b) { const u=clamp((t-a)/(b-a)); return u*u*(3-2*u) }
+function group(x,y,paint,s=1,angle=0,opacity=1) {
+  if(opacity<=0 || s<=0) return
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate(angle)
+  ctx.scale(s,s)
+  ctx.globalAlpha*=opacity
+  paint()
+  ctx.restore()
+}
+function stops(g,colors) {
+  colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c))
+  return g
+}
+const grad=(x,y,u,v,...colors)=>stops(ctx.createLinearGradient(x,y,u,v),colors)
+const radial=(x,y,r,...colors)=>stops(ctx.createRadialGradient(x,y,0,x,y,r),colors)
+function ink(p,fill,border,w) {
+  if(fill) {ctx.fillStyle=fill;ctx.fill(p)}
+  if(border) {ctx.lineWidth=w;ctx.strokeStyle=border;ctx.stroke(p)}
+}
+const path=(d,...style)=>ink(new Path2D(d),...style)
+function box(x,y,w,h,r,...style) {
+  const p=new Path2D()
+  p.roundRect(x,y,w,h,r)
+  ink(p,...style)
+}
+function oval(x,y,rx,ry,...style) {
+  const p=new Path2D()
+  p.ellipse(x,y,rx,ry,0,0,2*Math.PI)
+  ink(p,...style)
+}
+function label(str,x,y,size,weight=600,color=white,tracking=0,align='center') {
+  ctx.font=weight+' '+size+'px "Segoe UI",system-ui,sans-serif'
+  ctx.letterSpacing=tracking+'px'
+  ctx.textAlign=align
+  ctx.textBaseline='middle'
+  ctx.fillStyle=color
+  ctx.fillText(str,x,y)
+}
+function layer(w,h,paint) {
+  const img=document.createElement('canvas')
+  img.width=w*scale
+  img.height=h*scale
+  const screen=ctx
+  ctx=img.getContext('2d')
+  ctx.scale(scale,scale)
+  ctx.lineJoin=ctx.lineCap='round'
+  paint()
+  ctx=screen
+  return (x=0,y=0)=>ctx.drawImage(img,x,y,w,h)
+}
+function star(x,y,r,color) {
+  group(x,y,()=>path('M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12',color),r/12)
+}
+function theatre() {
+  box(0,0,1600,900,0,grad(0,0,0,900,'#0e0e22','#211941','#100e24','#0b0c1c'))
+  box(0,0,1600,740,0,radial(800,350,620,'#61457e','#302657aa','#14152b00'))
+  // Faisceaux de projection et rideaux de velours
+  for(const side of [1,-1]) group(800,0,()=>{
+    ctx.scale(side,1)
+    path('M-100 -30 L-338 600 H190 L32 -30Z',grad(0,0,0,600,'#f1d8ff09','#f1d8ff0d','#f1d8ff00'))
+    path('M-623 -20 L-290 610 H10 L-568 -20Z',grad(0,0,0,600,'#b8b2ff07','#bbb0ff11','#bab1ff00'))
+    for(let i=0;i<8;i++) {
+      const x=-800+29*i, q=11*i
+      path(`M${x} -5 H${x+48} Q${-772+q} 365 -801 460 H-920Z`,
+        grad(x,0,x+40,19,'#110e23','#341432','#671e40','#32112a','#120a1a'))
+      path(`M-815 390 Q${-775+q} 550 ${-785+q} 775 H-930Z`,
+        grad(-806+q,520,-777+q,517,'#1c1027','#581732','#2d0c20'))
+    }
+    path('M-547 -5 Q-695 365 -801 460',null,'#f5af7059',3)
+    path('M-554 -5 Q-704 365 -801 452',null,'#ffc98d4a',1)
+  })
+  // Fauteuils dans la pénombre au premier plan
+  for(let row=0;row<3;row++) {
+    for(let i=-1;i<=13;i++) {
+      const x=i*141+(row%2)*70, y=555+row*64+128*Math.sin(x/1600*Math.PI)
+      group(x,y,()=>{
+        box(-64,0,128,112,26,grad(0,0,0,106,'#391936','#1d1029','#0d0a19'),'#722947',2)
+        box(-54,8,108,97,21,grad(0,6,0,70,'#481c3d','#130e21'))
+        box(-73,72,17,50,6,'#281328')
+      },1,0,.49)
+    }
+  }
+  box(0,485,1600,415,0,grad(0,485,0,900,'#0c0b1c00','#0c0b1c88','#0c0b1ce8','#0c0b1c'))
+  // Cartouche Distopia et horaire de la séance
+  group(270,66,()=>{
+    oval(-9,-12,6,6,null,lilac,3)
+    oval(7,-13,7,7,null,lilac,3)
+    box(-16,-3,31,20,4,null,lilac,3)
+    path('M16 4L26 -1V15L16 10Z',null,lilac,3)
+    label('Distopia',38,0,30,750,white,-.8,'left')
+  })
+  label('SALLE 03',1177,67,18,700,'#d7ccef',2.2)
+  oval(1244,67,3,3,gold)
+  label('20 h 30',1309,66,23,650)
+  label('LE VERROU PESSIMISTE',800,69,21,700,lilac,4.2)
+  for(const side of [-1,1]) group(800,69,()=>{
+    ctx.scale(side,1)
+    star(200,0,8,gold)
+    box(216,-1,88,2,1,grad(216,0,304,0,'#ffd583b5','#ffd58300'))
+  })
+  label('La dernière place',800,151,82,800,white,-3)
+}
+
+
+// Les deux portraits regardent le même fauteuil
+function portrait(alice) {
+  const edge=alice?lilac:mint
+  const hair=alice?'#391829':'#21172b'
+  const skin=alice?['#ffdebc','#ffa57f','#cd5860']:['#e39768','#ae5436','#653039']
+  const bg=alice?['#b28bfc','#554194']:['#40b8b2','#1b455c']
+  oval(0,0,124,124,radial(0,0,124,edge+'55',edge+'00'))
+  oval(0,0,108,108,'#13152e',edge,3)
+  const mask=new Path2D()
+  mask.arc(0,0,100,0,Math.PI*2)
+  ctx.clip(mask)
+  oval(0,0,100,100,grad(40,-90,-40,95,...bg))
+  ctx.scale(alice?1:-1,1)
+  if(alice) {
+    oval(-44,-56,31,31,radial(-55,-71,50,'#914047',hair))
+    path('M-67 -62Q-54 -85 -33 -78 M-69 -52Q-58 -76 -44 -75',null,'#b55850',2)
+    oval(-32,-42,24,17,'#f1a747')
+    path('M-50 -1C-88 -64 42 -101 50 -30L51 46Q39 64 -30 53Z',hair)
+  } else {
+    path('M-60 12Q-77 -58 -16 -62Q51 -79 49 15L20 46H-28Z',hair)
+    box(-75,42,124,70,30,grad(0,40,0,86,'#5ed5ca','#106473'))
+  }
+  path('M-83 110Q-81 70 -50 61L-20 50H22L45 60Q77 68 84 110Z',
+    alice?grad(-63,95,57,57,'#6141ac','#9363ed','#e1b4ff'):grad(-46,90,54,60,'#147080','#23afaa','#74e5cb'))
+  if(!alice) {
+    path('M-62 51Q-49 61 -28 64L1 83L40 61L29 90L-16 108Z','#157182')
+    path('M-26 77L-28 103 M33 74L36 99',null,'#ebdfce',3)
+  }
+  path('M-20 23V49L-28 56Q-4 86 24 56L17 51V24Z',grad(0,40,0,70,skin[2],skin[1]))
+  if(alice) path('M-30 55Q-2 84 27 55',null,'#ecd0ff',5)
+  path('M-43 -15C-44 -67 42 -66 47 -26L49 4C51 32 30 49 13 49Q-9 49 -35 24Z',
+    radial(32,-12,80,...skin))
+  oval(-37,10,12,15,skin[1])
+  path('M-42 9Q-41 0 -33 10',null,skin[2],2.7)
+  if(alice) {
+    path('M-40 0Q-48 -61 -2 -67Q49 -75 53 -16Q28 -18 15 -42Q6 -16 -28 -8L-31 13Z',
+      grad(-29,-58,10,-10,'#763039',hair))
+    path('M-31 -26Q-11 -30 1 -50 M-36 -35Q-20 -37 -11 -50 M23 -49Q29 -38 40 -32',null,'#ae4f48',3)
+    oval(-38,24,6,8,null,'#ffcf6a',3)
+    oval(-40,20,2,2,white)
+    oval(-9,19,10,5,'#ff787877')
+    oval(40,18,7,5,'#ff787877')
+  } else {
+    for(const [x,y,r] of [[-45,-16,17],[-47,-37,17],[-32,-48,20],[-11,-57,20],[9,-57,17],[25,-47,19],[38,-42,15],[14,-41,18],[-13,-37,17]]) {
+      oval(x,y,r,r,grad(x,y-r,x+4,y+r,'#503149',hair,'#201529'))
+    }
+    path('M-33 10Q-31 18 -15 30Q-3 36 4 28Q10 24 19 24L35 25L47 15Q45 50 16 53Q-24 47 -33 10Z','#361f2c')
+    path('M-30 -6L-32 13L-40 -5Z',hair)
+  }
+  path('M-14 -7Q-5 -13 5 -9 M29 -9Q36 -13 42 -8',null,hair,3.8)
+  for(const x of [-2,36]) {
+    oval(x,4,4,6.6,'#261626')
+    oval(x+1.4,1.3,1.5,1.7,'#fff')
+    if(alice) path(`M${x-6} 0l4 2`,null,hair,2)
+  }
+  path('M19 6L23 14Q22 17 16 16',null,skin[2],2.7)
+  if(!alice) {
+    box(-19,-5,31,23,9,'#ffeecc13','#28182a',3.3)
+    box(24,-5,25,23,9,'#ffeecc13','#28182a',3.3)
+    path('M12 2Q18 -2 24 2M-19 0L-34 2',null,'#28182a',3)
+    path('M-14 3L-9 -1 M29 3L34 -1',null,'#fff7',2)
+  }
+  path('M6 24Q16 30 30 23Q19 40 6 24Z',alice?'#922e48':'#431a2b')
+  path('M9 25Q18 28 27 24Q19 33 9 25Z',white)
+}
+
+function chair() {
+  // Socle, dossier capitonné et passepoil
+  oval(0,128,171,20,'#04041570')
+  oval(0,128,138,15,'#070517')
+  const metal=grad(-111,0,111,0,'#1b1428','#584256','#231a30','#614256','#1c1729')
+  box(-100,55,200,75,14,metal)
+  box(-72,84,144,51,7,'#120f22')
+  box(-63,99,126,5,2,'#48364c')
+  const back='M-105 50L-112 -82Q-114 -126 -78 -135Q0 -151 78 -135Q114 -126 112 -82L105 50Z'
+  path(back,grad(-111,0,111,0,'#a81a42','#8d0d2f','#bc1533','#800927','#b11943'),'#ff7875',2.4)
+  path('M-109 -99Q-108 -131 -66 -136Q0 -149 72 -134Q105 -128 110 -101',
+    null,grad(-89,0,90,0,'#ff8b89','#ffe0aa','#ff7779'),4)
+  path('M-89 25L-95 -86Q-96 -112 -64 -118Q0 -130 64 -118Q96 -112 95 -86L89 25Z',
+    grad(0,-124,0,33,'#ff6458','#e32943','#c21236','#6e092a'),'#8f102f',3)
+  path('M-92 -84Q-92 -111 -61 -115Q0 -126 63 -115Q90 -110 93 -84',null,'#ffb29c88',2)
+  for(const x of [-59,-30,0,30,59]) {
+    const y=-94+Math.abs(x)/6
+    path(`M${x} ${y}v104`,null,grad(0,y,0,10,'#6f0a1c00','#74092699','#6d072933'),3)
+    path(`M${x+3} ${y}v103`,null,grad(0,y,0,10,'#ff8b8900','#ff8b8944','#ff767600'),2)
+  }
+  for(const side of [-1,1]) group(0,0,()=>{
+    ctx.scale(side,1)
+    box(87,2,54,124,17,grad(93,0,141,0,'#180f26','#523548','#211729'),'#171127',2)
+    box(98,41,38,77,12,grad(101,0,136,0,'#44132d','#802039','#380f26'))
+    path('M88 25L91 -7Q92 -22 108 -22H119Q133 -22 137 -8L147 31Q149 47 132 51H107Q87 49 88 25Z',
+      grad(0,-24,0,52,'#ff8875','#fa4047','#c11937','#610d2c'),'#7d112e',2)
+    path('M93 25Q90 39 106 39H133Q145 38 143 26',null,'#ff8276',2)
+    oval(117,16,19,11,'#211624','#ff9376',2)
+    oval(117,16,14,7,'#110e1b','#665264',2)
+    box(103,71,26,4,2,'#cf7947')
+  })
+  box(-89,52,178,53,19,grad(0,63,0,105,'#ab0e2d','#640923','#2b1221'))
+  path('M-94 57L-84 23Q-81 11 -60 10Q0 6 60 10Q81 11 84 23L94 57Q100 86 72 88H-72Q-100 86 -94 57Z',
+    grad(0,7,0,87,'#a70c29','#eb2e3c','#ff6260','#d31835','#8b0d2c'),'#840a23',2.5)
+  path('M-92 59Q-89 50 -67 50Q0 46 67 50Q89 50 92 59',null,'#ffaf8a',2.5)
+  path('M-79 74Q0 79 79 74',null,'#f53a42',1.8)
+}
+
+function ticket(x,y,color,s,angle,ok=false) {
+  group(x,y,()=>{
+    const shape='M-38 -23H38Q43 -23 43 -18V-7C34 -6 34 6 43 7V18Q43 23 38 23H-38Q-43 23 -43 18V7C-34 6 -34 -6 -43 -7V-18Q-43 -23 -38 -23Z'
+    ctx.shadowColor='#08041aa0'
+    ctx.shadowBlur=12
+    ctx.shadowOffsetY=6
+    path(shape,grad(0,-23,0,23,white,color,color),'#fffa',1.8)
+    ctx.shadowColor='transparent'
+    ctx.setLineDash([3,5])
+    path('M17 -20V21',null,'#29204398',2.2)
+    ctx.setLineDash([])
+    if(ok) path('M-21 0l8 8 15 -17',null,'#211934',5)
+    else path('M-10 -14L-6 -5L4 -4L-3 3L-2 13L-10 8L-19 13L-17 3L-24 -4L-14 -5Z','#292043')
+    for(let i=0;i<5;i++) box(24,-12+i*5,7,i%2?1.5:3,0,'#292043')
+  },s,angle)
+}
+function lock(t) {
+  const appear=ease(t,locked-.2,locked+.18)-ease(t,refused-.1,refused+.3)
+  const open=1-ease(t,locked+.15,locked+.4)+ease(t,confirmed,confirmed+.3)
+    -ease(t,checked-.1,checked+.15)+ease(t,refused-.35,refused-.1)
+  const color=t<confirmed+.4?lilac:mint
+  group(800,374,()=>{
+    oval(0,0,88,88,radial(0,0,88,'#2c061dcd','#580c2899','#61092100'))
+    group(0,-22*open,()=>{
+      const loop='M-23 0V-21C-23 -54 23 -54 23 -21V0'
+      path(loop,null,'#59223a',17)
+      path(loop,null,grad(-28,0,28,0,'#f1a242','#fff5c3','#ffc250','#ffedb9'),12)
+      path('M-25 -14V-23Q-23 -38 -10 -42',null,'#fff6ca',2.6)
+    })
+    box(-41,-12,82,66,12,'#722139')
+    box(-41,-16,82,65,12,grad(0,-16,0,49,'#fff5b7','#ffd261','#efa338'),'#ffeb9b',2)
+    oval(0,9,10,10,'#4e2940')
+    path('M-4 13H4L7 32H-7Z','#4e2940')
+    box(-31,40,62,4,2,color)
+  },appear+.09*Math.sin(Math.PI*appear))
+}
+function icon(type,x,y,color,t) {
+  group(x,y,()=>{
+    if(type==='check') path('M-11 0L-3 8L12 -8',null,color,4.6)
+    if(type==='cross') path('M-9 -9L9 9 M9 -9L-9 9',null,color,4.5)
+    if(type==='clock') {
+      oval(0,0,12,12,null,color,2.7)
+      path('M0 0L-4 -5',null,color,2.6)
+      group(0,0,()=>path('M0 0V-9',null,color,2.4),1,t*2)
+    }
+    if(type==='lock') {
+      path('M-7 -1V-7A7 7 0 0 1 7 -7V-1',null,color,3)
+      box(-11,-3,22,17,4,color)
+      oval(0,4,2.3,2.3,'#151326')
+      box(-1,4,2,6,1,'#151326')
+    }
+    if(type==='send') path('M-13 0L12 -12L4 13L-2 4L5 -5L-5 2Z',color)
+  })
+}
+function status(x,t,entries) {
+  let [start,str,color,type]=entries.findLast(([at])=>t>=at)
+  const elapsed=t-start
+  group(x,589,()=>{
+    ctx.font='650 27px "Segoe UI",system-ui,sans-serif'
+    ctx.letterSpacing='0px'
+    const width=ctx.measureText(str).width
+    if(type==='button') {
+      const click=ease(t,sent-.3,sent-.2)-ease(t,sent-.2,sent)
+      group(0,0,()=>{
+        box(-110,-28,220,60,30,'#171127')
+        box(-110,-30,220,57,29,color)
+        label(str,0,-3,27,700,'#17132f')
+      },1-.08*click)
+      group(77,10+24*(1-ease(t,.15,sent-.3)),()=>{
+        path('M0 0L4 31L12 23L20 37L26 33L18 20L30 19Z',white,'#18112d',2.5)
+      },.9,-.08,ease(t,.25,.68))
+    } else {
+      icon(type,-width/2-9,1,color,t)
+      label(str,19,-1,27,650,color)
+    }
+  },1,0,start===0?1:.35+.65*ease(elapsed,0,.24))
+}
+
+const background=layer(1600,900,theatre)
+const seat=layer(340,320,()=>group(170,160,chair))
+const alice=layer(260,260,()=>group(130,130,()=>portrait(true)))
+const sami=layer(260,260,()=>group(130,130,()=>portrait(false)))
+const left=[
+  [0,'Réserver',lilac,'button'], [sent,'Demande envoyée',lilac,'send'],
+  [locked,'Séance verrouillée',lilac,'lock'], [booked,'Enregistrement',lilac,'clock'],
+  [confirmed,'Place confirmée',mint,'check']
+]
+const right=[
+  [0,'Réserver',mint,'button'], [sent,'Demande envoyée',mint,'send'],
+  [locked,'En attente',gold,'clock'], [checked,'Séance verrouillée',mint,'lock'],
+  [refused,'Séance complète',coral,'cross']
+]
+function connector(t,side) {
+  const isAlice=side<0
+  const color=isAlice?lilac:mint
+  const end=(isAlice?locked:checked)+.3
+  const fade=1-ease(t,end-.4,end)
+  const waiting=!isAlice && t>=locked && t<checked-.35
+  group(800,386,()=>{
+    ctx.scale(side,1)
+    ctx.setLineDash([4,13])
+    ctx.lineDashOffset=(waiting?locked:t)*19
+    path('M164 0H330',null,waiting?gold:color,3.8)
+    ctx.setLineDash([])
+    path('M177 -10L166 0L177 10',null,waiting?gold:color,3.5)
+  },1,0,.65*fade)
+  const launch=ease(t,sent,locked-.35)
+  const receive=isAlice?ease(t,locked-.26,locked+.2):ease(t,checked-.4,checked+.15)
+  const a=ease(t,sent-.05,sent+.25)-receive
+  const pos=331-(isAlice?119:95)*launch-72*receive
+  if(a>0) ticket(800+side*pos,386-15*Math.sin(launch*Math.PI)+(waiting?4*Math.sin(t*3):0),
+    waiting?gold:color,a,side*.13)
+  if(isAlice && t>=confirmed) {
+    const fly=ease(t,confirmed,confirmed+.85)
+    ticket(635-208*fly,386+62*fly-48*Math.sin(fly*Math.PI),gold,1.13*ease(t,confirmed,confirmed+.25),-.2,true)
+  }
+}
+function draw(t) {
+  ctx.setTransform(scale,0,0,scale,0,0)
+  ctx.lineJoin=ctx.lineCap='round'
+  background()
+  for(let i=1;i<=86;i++) {
+    const x=(i*293)%1400+100+8*Math.sin(i+0.6*t)
+    const y=219+((i*177+500-7*t)%455)
+    group(x,y,()=>oval(0,0,1.6,1.6,i%3?white:gold),.5+i%4*.19,0,.18+.14*Math.sin(i+t))
+  }
+  for(const [x,y,i] of [[552,264,1],[1015,298,2],[598,528,3],[1063,485,4]]) {
+    star(x,y,8+3*Math.sin(t*2+i),gold)
+  }
+  // La décision porte sur le nombre de places de la séance
+  const taken=ease(t,booked,booked+.35)
+  group(800,393,()=>{
+    oval(0,130,227,49,radial(0,135,229,'#eb9e9066','#d78cc82e','#c5a5fc00'))
+    seat(-170,-160)
+  })
+  lock(t)
+  group(800,591,()=>{
+    label(taken<.5?'1 place libre':'0 place libre',0,-2,36,750,taken<.5?gold:white,-.8)
+  },1+.15*Math.sin(taken*Math.PI))
+  for(const [x,image,name,entries,side] of [[325,alice,'Alice',left,-1],[1275,sami,'Sami',right,1]]) {
+    const bounce=ease(t,sent-.3,sent-.2)-ease(t,sent-.2,sent+.1)
+    group(x,386,()=>image(-130,-130),1-.04*bounce)
+    label(name,x,534,42,750,white,-1)
+    status(x,t,entries)
+    connector(t,side)
+  }
+  const i=scenes.findLastIndex(([at])=>t>=at)
+  const [start,title,detail]=scenes[i]
+  const alpha=i===0?1:.6+.4*ease(t,start,start+.22)
+  group(800,717+9*(1-alpha),()=>{
+    label(title,0,0,48,750,white,-1.2)
+    label(detail,0,65,30,450,'#d7d4ed')
+  },1,0,alpha)
+  scenes.forEach(([at],i)=>{
+    const x=555+i*100, u=clamp((t-at)/((scenes[i+1]?.[0]??duration)-at))
+    box(x,850,90,6,3,'#39354f')
+    if(u>0) box(x,850,90*u,6,3,gold)
+  })
+  return i
+}
+
+const $=s=>document.querySelector(s)
+const range=$('input')
+range.max=duration
+let time=0, playing=false, previous=-1, last=0, frame
+function render() {
+  const index=draw(time)
+  if(previous!==index) {
+    $('#caption').textContent=scenes[index].slice(1).join('. ')+
+      (index===1 || index===2 ? '. La demande de Sami attend' : '')
+    previous=index
+  }
+  range.value=time
+  $('output').textContent='0:'+String(Math.floor(time)).padStart(2,'0')+' / 0:'+duration
+}
+function tick(now) {
+  time=Math.min(duration,time+Math.max(0,now-last)/1000)
+  last=now
+  render()
+  if(time<duration) frame=requestAnimationFrame(tick)
+  else play(false)
+}
+function play(run) {
+  cancelAnimationFrame(frame)
+  playing=run
+  $('main').classList.toggle('paused',!run)
+  $('#play').title=run?'Pause':'Lecture'
+  $('#play').setAttribute('aria-label',$('#play').title)
+  $('#play path').setAttribute('d',run?'M5 4h5v16H5zm9 0h5v16h-5z':'M6 3l15 9-15 9z')
+  if(run) {
+    if(time>=duration) time=0
+    last=performance.now()
+    frame=requestAnimationFrame(tick)
+  }
+}
+function step(dir) {
+  const index=Math.max(0,Math.min(previous+dir,scenes.length-1))
+  time=scenes[index][0]+(index===0 ? 0.8 : 1.5)
+  play(false)
+  render()
+}
+$('#play').onclick=canvas.onclick=()=>play(!playing)
+$('#restart').onclick=()=>{time=0;play(true)}
+$('#prev').onclick=()=>step(-1)
+$('#next').onclick=()=>step(1)
+range.oninput=()=>{time=range.valueAsNumber;play(false);render()}
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('button,input')) return
+  if(e.key===' ') { e.preventDefault();play(!playing) }
+  if(e.key==='ArrowRight') step(1)
+  if(e.key==='ArrowLeft') step(-1)
+})
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+document.addEventListener('visibilitychange',()=>{if(document.hidden) play(false)})
+render()
+play(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+</script>
+</html>
