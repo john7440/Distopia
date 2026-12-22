@@ -9,7 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
-import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -28,6 +28,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -75,6 +76,9 @@ class ReservationFlowSeleniumTest {
         options.addArguments("--no-sandbox");
         options.addArguments("--disable-dev-shm-usage");
         options.addArguments("--window-size=1920,1080");
+        //évite signalement mdp connues des fuites, qui fait échouer le test parfois
+        options.setExperimentalOption("prefs", Map.of("credentials_enable_service", false,
+                "profile.password_manager_enabled", false, "profile.password_manager_leak_detection", false));
 
         driver = new ChromeDriver(options);
         wait = new WebDriverWait(driver, Duration.ofSeconds(10));
@@ -100,11 +104,8 @@ class ReservationFlowSeleniumTest {
         WebElement reserveButton = wait.until(ExpectedConditions.elementToBeClickable(
                         By.cssSelector("form[action='/reserve'] button[type='submit']")));
 
-        // défilement instantané : Bootstrap active scroll-behavior: smooth, et un clic pendant l'animation
-        // tombe à côté du bouton (le formulaire n'est alors jamais envoyé)
-        ((JavascriptExecutor) driver).executeScript(
-                "arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", reserveButton);
-        reserveButton.click();
+        // touche Entrée plutôt qu'un clic : le clic vise des coordonnées et peut tomber à côté
+        reserveButton.sendKeys(Keys.ENTER);
 
         wait.until(ExpectedConditions.urlContains("/my-reservations"));
 
@@ -194,7 +195,7 @@ class ReservationFlowSeleniumTest {
     }
 
     /**
-     * Helper to format the url with the (randomised) port and path
+     * Helper to format the url with the (randomized) port and path
      * @param path the path to add to the url
      * @return the formated url
      */
