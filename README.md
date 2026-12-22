@@ -9,7 +9,6 @@ Concepteur Développeur d'Applications (CDA) - Spring Boot / JPA / Thymeleaf
 
 ## Table des matières
 - [Présentation](#présentation)
-- [Les coulisses de Distopia](#les-coulisses-de-distopia)
 - [Fonctionnalités](#fonctionnalités)
 - [Architecture](#architecture)
 - [Technologies](#technologies)
@@ -35,17 +34,6 @@ L'administrateur dispose d'une interface complète pour gérer les villes, les c
 imports depuis TMDB (API) et CSV.
 
 > L'authentification est gérée avec Spring Security, session HTTP et hachage des mots de passe avec BCrypt
----
-
-## Les coulisses de Distopia
-
-Que se passe-t-il quand deux spectateurs réservent la dernière place au même instant ?
-En **11 infographies animées de 20 secondes**, découvrez comment Distopia gère les réservations, prépare les séances et protège les données des spectateurs
-
-[![Ouvrir le programme interactif des Coulisses de Distopia](docs/09-Infographies/apercu.jpg)](https://john7440.github.io/Distopia/)
-
-[Lire les explications dans le wiki](https://github.com/john7440/Distopia/wiki/Les-coulisses-de-Distopia) · [Retrouver les fichiers MP4 et HTML](docs/09-Infographies/README.md) · 3 min 40 s au total
-
 ---
 
 ## Fonctionnalités
