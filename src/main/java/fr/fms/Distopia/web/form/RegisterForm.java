@@ -1,10 +1,13 @@
 package fr.fms.Distopia.web.form;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.nio.charset.StandardCharsets;
 
 /**
  * Form object used to validate user registration input
@@ -35,6 +38,11 @@ public class RegisterForm {
      * The raw password submitted during registration
      */
     @NotBlank(message = "Le mot de passe est obligatoire")
-    @Size(min = 6, max = 100, message = "Le mot de passe doit contenir au moins 6 caractères")
+    @Size(min = 6, message = "Le mot de passe doit contenir au moins 6 caractères")
     private String password;
+
+    @AssertTrue(message = "Le mot de passe est trop long (72 caractères max)")
+    public boolean isPasswordWithinBcryptLimit() {
+        return password == null || password.getBytes(StandardCharsets.UTF_8).length <= 72;
+    }
 }
