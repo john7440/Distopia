@@ -33,6 +33,22 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    //bouton oeil
+    document.querySelectorAll('[data-password-toggle]').forEach(function (button) {
+        const input = document.getElementById(button.dataset.passwordToggle);
+        const icon = button.querySelector('i');
+
+        function setVisible(visible) {
+            input.type = visible ? 'text' : 'password';
+            button.setAttribute('aria-pressed', String(visible));
+            icon.className = visible ? 'bi bi-eye-slash' : 'bi bi-eye';
+        }
+
+        button.addEventListener('click', function () { setVisible(input.type === 'password'); });
+        input.form.addEventListener('submit', function () { setVisible(false); });
+        button.closest('.modal').addEventListener('hidden.bs.modal', function () { setVisible(false); });
+    });
+
     if (params.has('loginError'))    { showModal('loginModal');    showToast('toastLoginError'); }
     if (params.has('openLogin'))     { showModal('loginModal'); }
     if (params.has('loginBlocked'))  { showModal('loginModal'); }

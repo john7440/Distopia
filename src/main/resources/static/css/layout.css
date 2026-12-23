@@ -451,7 +451,29 @@ main:focus {
     }
 }
 
-/* Largeur de lecture : évite les lignes de texte trop longues sur grand écran */
 .reading-width {
     max-width: 75ch;
+}
+
+/* bouton qui affiche ou masque le mot de passe */
+.password-toggle {
+    border: var(--bs-border-width) solid var(--bs-border-color);
+    background: var(--bs-body-bg);
+    color: var(--bs-secondary-color);
+}
+
+.password-toggle:hover {
+    border-color: var(--bs-border-color);
+    color: var(--bs-body-color);
+}
+
+.password-toggle:focus-visible {
+    outline: 3px solid var(--dp-accent-text);
+    outline-offset: 1px;
+    box-shadow: none;
+}
+
+/* masque celui de edge */
+input[type="password"]::-ms-reveal {
+    display: none;
 }
