@@ -74,7 +74,7 @@ Données fictives, à créer pour les tests manuels :
 
 Lecture des résultats :
 - **Conforme (CI)** : test automatisé réussi dans l'exécution n° 50 de GitHub Actions, sur le commit testé
-- **Conforme (SQL)** : requête exécutée le 22 décembre 2026 sur le schéma `schema.sql` (MariaDB 10.11), message obtenu indiqué
+- **Conforme (SQL)** : requête exécutée le 23 décembre 2026 sur le schéma `schema.sql` (MariaDB 11.4), message obtenu indiqué
 
 ### 5.1. Fonctionnalité représentative : réserver des places
 
@@ -93,7 +93,8 @@ Lecture des résultats :
 | R11 | **Deux demandes simultanées** | 1 place restante, 2 utilisateurs en même temps | Une demande acceptée, l'autre refusée, il reste 0 place | Conforme (CI) | `reservations_ShouldPreventConcurrentOverselling` |
 | R12 | Parcours complet | Utilisateur connecté, clic sur Réserver | « Reservation bien enregistrée », séance visible dans « Mes réservations » à 9,50 € | Conforme (CI) | `reservation_ShouldCreateReservation_WhenUserIsLoggedIn` |
 
-Le cas R11 a aussi été rejoué directement en SQL avec deux connexions : la seconde transaction a attendu la fin de la première (`SELECT … FOR UPDATE`), a lu 0 place restante et n'a rien enregistré.
+Le cas R11 a aussi été rejoué directement en SQL avec deux connexions. Avec le verrou (`SELECT … FOR UPDATE`), la seconde transaction a attendu 17 secondes la fin de la première, puis a lu 0 place restante : rien n'est enregistré. 
+Sans le verrou, les deux transactions ont lu 1 place et la base contient 2 réservations pour une seule place : la contrainte CHECK ne suffit pas, car la seconde écrit 0 et non -1.
 
 ### 5.2. Comptes et sécurité
 
@@ -134,7 +135,7 @@ Ces cas contournent l'application et vérifient que la base refuse elle-même le
 
 | N° | Cas | Résultat attendu | Résultat obtenu |
 |---|---|---|---|
-| B01 | Nom `ALICE` alors que `alice` existe | Refus | Conforme (SQL) : `Duplicate entry` (`uk_users_username`) |
+| B01 | Nom `JONATHAN` alors que `jonathan` existe | Refus | Conforme (SQL) : `Duplicate entry` (`uk_users_username`) |
 | B02 | E-mail déjà utilisé | Refus | Conforme (SQL) : `Duplicate entry` (`uk_users_email`) |
 | B03 | Rôle `ROOT` | Refus | Conforme (SQL) : `ck_users_role` |
 | B04 | Séance avec 501 places | Refus | Conforme (SQL) : `ck_seance_available_seats` |
@@ -153,7 +154,7 @@ Ces cas contournent l'application et vérifient que la base refuse elle-même le
 | N° | Cas | Étapes | Résultat attendu | Résultat obtenu |
 |---|---|---|---|---|
 | M01 | Mot de passe trop court | S'inscrire avec 5 caractères, après avoir retiré `minlength` dans les outils du navigateur | Refus côté serveur | À exécuter |
-| M02 | Mot de passe de 80 caractères | S'inscrire avec 80 caractères | Message clair, ou compte créé | À exécuter (échec probable, voir section 7) |
+| M02 | Mot de passe de 80 caractères | S'inscrire avec 80 caractères, après avoir retiré `maxlength` dans les outils du navigateur | Refus côté serveur, «Le mot de passe est trop long (72 caractères max)» | A exécuter |
 | M03 | Injection de script (XSS) | Créer un film nommé `<script>alert(1)</script>`, afficher sa fiche | Le texte s'affiche, aucun script ne s'exécute | À exécuter |
 | M04 | Cloisonnement des réservations | Réserver avec `alice`, puis se connecter avec `bob` | `bob` ne voit pas la réservation d'`alice` | À exécuter |
 | M05 | Déconnexion | Se déconnecter, puis ouvrir `/my-reservations` | Redirection vers la connexion | À exécuter |
@@ -175,7 +176,5 @@ Ces cas contournent l'application et vérifient que la base refuse elle-même le
 
 | Constat | Action |
 |---|---|
-| Le formulaire accepte 100 caractères pour le mot de passe, alors que BCrypt est limité à 72 octets : l'inscription échoue avec un message générique | Limiter la saisie à 72 octets et ajouter un test |
-| La validation de `RegisterForm` n'est pas testée directement : le test du contrôleur simule l'erreur | Ajouter `RegisterFormTest`, sur le modèle de `CinemaFormTest` |
-| Deux exécutions de la CI ont échoué le 21 décembre (n° 44 et n° 47) | Consulter les journaux pour savoir s'il s'agit d'un test instable |
-| Pas de test de charge ni d'analyse automatique des dépendances | Ajouter Dependabot, puis un test de charge simple |
+| Dependabot n'est actif que depuis le 23 décembre 2026 (44 alertes traitées) | L'activer dès la création du prochain dépôt |
+| Pas de test de charge | Ajouter un test de charge simple |
