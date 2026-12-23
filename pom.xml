@@ -24,6 +24,7 @@
         <tomcat.version>10.1.63</tomcat.version>
         <jackson-bom.version>2.21.10</jackson-bom.version>
         <mariadb.version>3.5.11</mariadb.version>
+        <log4j2.version>2.25.5</log4j2.version>
     </properties>
 
     <dependencies>
