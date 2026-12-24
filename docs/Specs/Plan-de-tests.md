@@ -153,14 +153,23 @@ Ces cas contournent l'application et vérifient que la base refuse elle-même le
 
 | N° | Cas | Étapes | Résultat attendu | Résultat obtenu |
 |---|---|---|---|---|
-| M01 | Mot de passe trop court | S'inscrire avec 5 caractères, après avoir retiré `minlength` dans les outils du navigateur | Refus côté serveur | À exécuter |
-| M02 | Mot de passe de 80 caractères | S'inscrire avec 80 caractères, après avoir retiré `maxlength` dans les outils du navigateur | Refus côté serveur, «Le mot de passe est trop long (72 caractères max)» | A exécuter |
-| M03 | Injection de script (XSS) | Créer un film nommé `<script>alert(1)</script>`, afficher sa fiche | Le texte s'affiche, aucun script ne s'exécute | À exécuter |
-| M04 | Cloisonnement des réservations | Réserver avec `alice`, puis se connecter avec `bob` | `bob` ne voit pas la réservation d'`alice` | À exécuter |
-| M05 | Déconnexion | Se déconnecter, puis ouvrir `/my-reservations` | Redirection vers la connexion | À exécuter |
-| M06 | Persistance | `docker compose down`, puis `docker compose up -d` | Les données sont conservées | À exécuter |
-| M07 | Clavier seul | Réserver une place sans la souris | Parcours possible, focus toujours visible | À exécuter |
-| M08 | TMDB indisponible | Lancer sans jeton TMDB, ouvrir l'accueil | La page s'affiche, sans les films TMDB | À exécuter |
+| M01 | Mot de passe trop court | S'inscrire avec 3 caractères, après avoir retiré `minlength` dans les outils du navigateur | Refus côté serveur | Conforme le 23/12/2026 : « Le mot de passe doit contenir au moins 6 caractères » |
+| M02 | Mot de passe de 80 caractères | S'inscrire avec 80 caractères, après avoir retiré `maxlength` dans les outils du navigateur | Refus côté serveur | Conforme le 23/12/2026 : « Le mot de passe est trop long (72 caractères max) » |
+| M03 | Injection de script (XSS) | Créer un film nommé `<script>alert(1)</script>`, afficher sa fiche | Le texte s'affiche, aucun script ne s'exécute | Conforme le 23/12/2026 : titre affiché avec ses balises |
+| M04 | Cloisonnement des réservations | Réserver avec `jonathan2`, puis se connecter avec `rafael` | `rafael` ne voit pas la réservation de `jonathan2` | Conforme le 23/12/2026 : page vide pour `rafael` |
+| M05 | Déconnexion | Se déconnecter, puis ouvrir `/my-reservations` | Redirection vers la connexion | Conforme le 24/12/2026 |
+| M06 | Persistance | `docker compose down`, puis `docker compose up -d` | Les données sont conservées | Conforme le 24/12/2026 : 5 utilisateurs, 37 films, 2 réservations avant et après |
+| M07 | Clavier seul | Réserver une place sans la souris | Parcours possible, focus toujours visible | Conforme le 24/12/2026 |
+| M08 | TMDB indisponible | Lancer sans jeton TMDB, ouvrir l'accueil | La page s'affiche, sans les films TMDB | Conforme le 23/12/2026 : message d'indisponibilité, reste du site utilisable |
+
+### Anomalies trouvées pendant les tests manuels
+
+| Anomalie | Cause | Correction |
+|---|---|---|
+| Boutons invisibles en bas des modales de film et de cinéma | Un formulaire entre `.modal-content` et `.modal-body` bloquait le défilement | Hauteur transmise par le formulaire (CSS) |
+| Heure de réservation en retard d'une heure | Conteneurs à l'heure UTC | `TZ: Europe/Paris` pour l'application et la base |
+| URL de film acceptée jusqu'à 500 caractères, colonne limitée à 255 | Validation et schéma différents | Limite à 255, test ajouté |
+| Prix affichés avec un point | Séparateur décimal par défaut de Thymeleaf | Virgule imposée |
 
 ## 7. Bilan
 
@@ -170,7 +179,7 @@ Ces cas contournent l'application et vérifient que la base refuse elle-même le
 | Couverture | 98 % des instructions, 86 % des branches | Rapport JaCoCo (`docs/05-Test-Coverage`) |
 | Intégration continue | Réussie sur la version testée | GitHub Actions, exécution n° 50 |
 | Accessibilité | 0 erreur axe-core sur 35 écrans | `docs/lighthouse/lighthouse-README.md` |
-| Cas de ce jeu d'essai | 46 conformes, 8 manuels à exécuter | Sections 5 et 6 |
+| Cas de ce jeu d'essai | 54 conformes sur 54 | Sections 5 et 6 |
 
 ### Points à améliorer
 
