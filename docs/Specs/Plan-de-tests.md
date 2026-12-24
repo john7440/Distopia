@@ -1,7 +1,7 @@
 # Distopia - Plan de tests et jeu d'essai
 
 **Stratégie de test, cas d'essai et résultats**  
-Version testée : `main`, commit `8445398` (21 décembre 2026)
+Version testée : v2.2.0, (24 décembre 2026)
 
 ## Sommaire
 
@@ -185,5 +185,5 @@ Ces cas contournent l'application et vérifient que la base refuse elle-même le
 
 | Constat | Action |
 |---|---|
-| Dependabot n'est actif que depuis le 23 décembre 2026 (44 alertes traitées) | L'activer dès la création du prochain dépôt |
+| Dependabot n'est actif que depuis le 23 décembre 2026 (49 alertes traitées) | L'activer dès la création du prochain dépôt |
 | Pas de test de charge | Ajouter un test de charge simple |

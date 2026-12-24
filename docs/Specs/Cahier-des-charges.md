@@ -154,7 +154,7 @@ Distopia est une application web Java utilisant une architecture MVC multicouche
 | Technologie        | Version ou outil retenu                                          |
 |--------------------|------------------------------------------------------------------|
 | Langage            | Java 17                                                          |
-| Framework          | Spring Boot 3.5.14, Spring MVC, Spring Security, Spring Data JPA |
+| Framework          | Spring Boot 3.5.16, Spring MVC, Spring Security, Spring Data JPA |
 | Interface          | Thymeleaf, HTML, CSS, JavaScript et Bootstrap                    |
 | Base de données    | MariaDB 11.4 (image Docker)                                      |
 | Compilation        | Maven 3.9.14                                                     |

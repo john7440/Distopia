@@ -117,7 +117,7 @@ Les formulaires utilisent aussi `BindingResult` pour rediriger l'utilisateur ave
 | Composant           | Technologie                                |
 |---------------------|--------------------------------------------|
 | **Langage**         | Java 17                                    |
-| **Framework**       | Spring Boot 3.5.14                         |
+| **Framework**       | Spring Boot 3.5.16                         |
 | **Web**             | Spring MVC                                 |
 | **Vue**             | Thymeleaf + Thymeleaf Layout               |
 | **ORM**             | Spring Data JPA / Hibernate                |
@@ -436,7 +436,7 @@ Les sources PlantUML (`.puml`) sont à côté de chaque image dans `docs/`.
 
 ## Tests
 
-Le projet contient des tests unitaires et MVC
+Le projet contient 491 tests : unitaires, contrôleurs et sécurité (MockMvc), intégration (H2, MariaDB, MongoDB) et e2e (Selenium) :
 
 ### Pour lancer les tests
 ```bash
@@ -583,7 +583,8 @@ Les réservations verrouillent la séance (verrou pessimiste) pour ne jamais ven
 Les identifiants (base, TMDB, administrateur) sont lus depuis des variables d'environnement, jamais depuis le code.  
 Le tri et la pagination des listes d'administration n'acceptent que des valeurs autorisées, et les erreurs 403 et 500 ont leurs propres pages.  
 Dans l'image Docker, l'application ne tourne pas en root.  
-L'analyse SpotBugs + FindSecBugs (règles OWASP) est lancée à chaque build de la CI.
+L'analyse **SpotBugs** + **FindSecBugs** (règles OWASP) est lancée à chaque build de la CI.
+**Dependabot** surveille les dépendances : chaque alerte est corrigée, ou écartée avec une justification.
 
 ## Données personnelles
 
