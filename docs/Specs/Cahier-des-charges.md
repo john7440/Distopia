@@ -169,7 +169,7 @@ Les versions effectives des bibliothèques, les détails d'architecture, les con
 
 Le projet couvre la consultation, la gestion des cinémas et de leur programmation ainsi que la réservation de places fictives. Il ne comprend pas le paiement en ligne, l'émission de billets, la sélection de fauteuils ni l'annulation des réservations par un utilisateur.
 
-Les horaires générés ne correspondent pas aux programmations réelles des cinémas. Les contenus issus de TMDB dépendent de la disponibilité du service externe. Les éléments illustratifs de l'interface, tels que la newsletter et les liens légaux non fonctionnels, ne constituent pas des fonctionnalités livrées.
+Les horaires générés ne correspondent pas aux programmations réelles des cinémas. Les contenus issus de TMDB dépendent de la disponibilité du service externe. Les éléments illustratifs de l'interface, tels que la newsletter et les icônes des réseaux sociaux, ne constituent pas des fonctionnalités livrées.
 
 Aucun budget, délai contractuel ni objectif de disponibilité commerciale n'a été fixé. La mise en production commerciale n'entre pas dans le périmètre de l'évaluation.
 
