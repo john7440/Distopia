@@ -96,7 +96,7 @@ public class ReservationController {
 
         try {
             reservationService.createReservation(seanceId, user.getId(), quantity);
-            redirectAttributes.addFlashAttribute("message", "Reservation bien enregistrée");
+            redirectAttributes.addFlashAttribute("message", "Réservation bien enregistrée");
         } catch (NoSeatsAvailableException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         } catch (NoSuchElementException e) {

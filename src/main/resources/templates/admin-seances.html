@@ -295,7 +295,7 @@
 
                         <!--price -->
                         <td>
-                            <span th:text="${s.price + ' €'}"></span>
+                            <span th:text="${#numbers.formatDecimal(s.price, 1, 2, 'COMMA')} + ' €'"></span>
                         </td>
 
                         <!-- status -->

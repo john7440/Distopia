@@ -91,7 +91,7 @@ Lecture des résultats :
 | R09 | Ajout de places confirmé | 2 places déjà réservées, quantité 3 | Une seule réservation de 5 places | Conforme (CI) | `should_update_existing_reservation_instead_of_creating_new` |
 | R10 | Prix conservé | Réservation à 8,50 €, ajout de 3 places | Le prix unitaire reste 8,50 € | Conforme (CI) | `createReservation_shouldPreserveOriginalUnitPrice` |
 | R11 | **Deux demandes simultanées** | 1 place restante, 2 utilisateurs en même temps | Une demande acceptée, l'autre refusée, il reste 0 place | Conforme (CI) | `reservations_ShouldPreventConcurrentOverselling` |
-| R12 | Parcours complet | Utilisateur connecté, clic sur Réserver | « Reservation bien enregistrée », séance visible dans « Mes réservations » à 9,50 € | Conforme (CI) | `reservation_ShouldCreateReservation_WhenUserIsLoggedIn` |
+| R12 | Parcours complet | Utilisateur connecté, clic sur Réserver | « Réservation bien enregistrée », séance visible dans « Mes réservations » à 9,50 € | Conforme (CI) | `reservation_ShouldCreateReservation_WhenUserIsLoggedIn` |
 
 Le cas R11 a aussi été rejoué directement en SQL avec deux connexions. Avec le verrou (`SELECT … FOR UPDATE`), la seconde transaction a attendu 17 secondes la fin de la première, puis a lu 0 place restante : rien n'est enregistré. 
 Sans le verrou, les deux transactions ont lu 1 place et la base contient 2 réservations pour une seule place : la contrainte CHECK ne suffit pas, car la seconde écrit 0 et non -1.

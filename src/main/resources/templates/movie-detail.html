@@ -155,7 +155,7 @@
                                 <span class="seance-hour"
                                       th:text="${#temporals.format(seance.dateTime, 'HH:mm')}">20:30</span>
                                 <span class="seance-price"
-                                      th:text="${#numbers.formatDecimal(seance.price, 1, 2)} + ' €'">9.50 €</span>
+                                      th:text="${#numbers.formatDecimal(seance.price, 1, 2, 'COMMA')} + ' €'">9.50 €</span>
                             </div>
 
                             <div class="seance-seats">

@@ -105,12 +105,12 @@
                 </div>
                 <div>
                     <dt>Prix unitaire</dt>
-                    <dd th:text="${#numbers.formatDecimal(resa.unitPriceAtBooking, 1, 2)} + ' €'">9.50 €</dd>
+                    <dd th:text="${#numbers.formatDecimal(resa.unitPriceAtBooking, 1, 2, 'COMMA')} + ' €'">9.50 €</dd>
                 </div>
                 <div>
                     <dt>Total</dt>
                     <dd class="reservation-total"
-                        th:text="${#numbers.formatDecimal(resa.unitPriceAtBooking * resa.quantity, 1, 2)} + ' €'">19.00 €</dd>
+                        th:text="${#numbers.formatDecimal(resa.unitPriceAtBooking * resa.quantity, 1, 2,'COMMA')} + ' €'">19.00 €</dd>
                 </div>
             </dl>
 
