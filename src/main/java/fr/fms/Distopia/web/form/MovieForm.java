@@ -56,13 +56,14 @@ public class MovieForm {
     /**
      * The movie poster image URL
      */
-    @Size(max = 500, message = "L'URL de l'image ne doit pas dépasser 500 caractères")
+    @Size(max = 255, message = "L'URL de l'image ne doit pas dépasser 255 caractères")
     private String imageUrl;
 
     /**
      * The movie trailer URL
      */
-    @Size(max = 500, message = "L'URL du trailer ne doit pas dépasser 500 caractères")
+    @Size(max = 255, message = "L'URL du trailer ne doit pas dépasser 255 caractères")
+    @Pattern(regexp = "^(https?://\\S+)?$", message = "L'URL du trailer doit commencer par http:// ou https://")
     private String trailerUrl;
 
     /**

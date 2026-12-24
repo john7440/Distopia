@@ -140,7 +140,7 @@
                                                 <div class="input-group">
                                                     <span class="input-group-text"><i class="bi bi-image" aria-hidden="true"></i></span>
                                                     <input id="addMovieImage" type="text" name="imageUrl" class="form-control"
-                                                           maxlength="500" placeholder="https://...">
+                                                           maxlength="255" placeholder="https://...">
                                                 </div>
                                             </div>
                                             <div class="col-md-6">
@@ -148,7 +148,7 @@
                                                 <div class="input-group">
                                                     <span class="input-group-text"><i class="bi bi-youtube" aria-hidden="true"></i></span>
                                                     <input id="addMovieTrailer" type="text" name="trailerUrl" class="form-control"
-                                                           maxlength="500" placeholder="https://youtube.com/...">
+                                                           maxlength="255" placeholder="https://youtube.com/...">
                                                 </div>
                                             </div>
                                             <div class="col-12">
@@ -457,7 +457,7 @@
                                                                     <div class="input-group">
                                                                         <span class="input-group-text"><i class="bi bi-image" aria-hidden="true"></i></span>
                                                                         <input th:id="'movieImage' + ${m.id}" type="text" name="imageUrl" class="form-control"
-                                                                               th:value="${m.imageUrl}" maxlength="500">
+                                                                               th:value="${m.imageUrl}" maxlength="255">
                                                                     </div>
                                                                 </div>
                                                                 <div class="col-md-6">
@@ -465,7 +465,7 @@
                                                                     <div class="input-group">
                                                                         <span class="input-group-text"><i class="bi bi-youtube" aria-hidden="true"></i></span>
                                                                         <input th:id="'movieTrailer' + ${m.id}" type="text" name="trailerUrl" class="form-control"
-                                                                               th:value="${m.trailerUrl}" maxlength="500">
+                                                                               th:value="${m.trailerUrl}" maxlength="255">
                                                                     </div>
                                                                 </div>
                                                                 <div class="col-12">
