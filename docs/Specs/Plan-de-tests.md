@@ -54,20 +54,20 @@ Tous les tests automatisés sont relancés par GitHub Actions à chaque push sur
 | Intégration continue | H2, MariaDB 11.4, MongoDB 8.0 | Validation de chaque push |
 | Conteneurs (`compose.yaml`) | MariaDB 11.4, MongoDB 8.0 | Tests manuels et démonstration |
 
-Les tests n'utilisent jamais la base de développement. L'API TMDB est simulée : les tests ne dépendent pas d'Internet.
+Les tests automatisés n'utilisent jamais la base de développement. L'API TMDB est simulée : ces tests ne dépendent pas d'Internet.
 
 ## 4. Jeu de données
 
-Données fictives, à créer pour les tests manuels :
+Les tests manuels ont été faits sur la base de `compose.yaml`, avec ces données :
 
 | Donnée | Valeur |
 |---|---|
 | Ville | Dax |
 | Cinéma | Cinema Test, 12 rue test, 40100 Dax |
-| Films | Inception (148 min, associé au cinéma), Dune (155 min, non associé) |
-| Séance S1 | Inception, date future à 20 h 45, 10 places, 9,50 € |
+| Film et cinéma | Angry Birds : La grande envolée, CGR Bordeaux |
+| Séance réservée (M04) | 24 décembre 2026 à 14 h 00, 1 place, 9,00 € |
 | Séance S2 | Inception, date future à 18 h 00, 1 place, 9,50 € |
-| Utilisateurs | `alice` / `alice@test.fr`, `bob` / `bob@test.fr` (rôle USER) |
+| Utilisateurs | `jonathan2` et `rafael` (rôle USER) |
 | Administrateur | Compte créé au démarrage par les variables d'environnement |
 
 ## 5. Jeu d'essai
@@ -149,7 +149,7 @@ Ces cas contournent l'application et vérifient que la base refuse elle-même le
 
 ## 6. Tests manuels
 
-À exécuter avec `docker compose up -d --build`, le jeu de données de la section 4, puis à compléter (résultat, date, capture).
+Exécutés les 23 et 24 décembre 2026 sur les conteneurs de `compose.yaml`, lancés avec `docker compose up -d --build`.
 
 | N° | Cas | Étapes | Résultat attendu | Résultat obtenu |
 |---|---|---|---|---|
@@ -175,7 +175,7 @@ Ces cas contournent l'application et vérifient que la base refuse elle-même le
 
 | Indicateur | Résultat | Source |
 |---|---|---|
-| Tests exécutés | 461, dont 0 échec | Exécution locale du 7 décembre 2026 (`docs/05-Test-Coverage`) |
+| Tests exécutés | 491, dont 0 échec | Exécution locale du 24 décembre 2026 (`docs/05-Test-Coverage`) |
 | Couverture | 98 % des instructions, 86 % des branches | Rapport JaCoCo (`docs/05-Test-Coverage`) |
 | Intégration continue | Réussie sur la version testée | GitHub Actions, exécution n° 50 |
 | Accessibilité | 0 erreur axe-core sur 35 écrans | `docs/lighthouse/lighthouse-README.md` |
