@@ -27,6 +27,17 @@
         <log4j2.version>2.25.5</log4j2.version>
     </properties>
 
+    <!-- correctif de sécurité : (note: ognl est une dépendance de Thymeleaf) -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>ognl</groupId>
+                <artifactId>ognl</artifactId>
+                <version>3.3.6</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
 
         <!-- ===================== WEB ===================== -->
