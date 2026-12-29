@@ -19,6 +19,7 @@ Concepteur Développeur d'Applications (CDA) - Spring Boot / JPA / Thymeleaf
 - [Documentation](#documentation)
 - [Tests](#tests)
 - [Intégration continue](#intégration-continue)
+- [Sauvegarde et retour arrière](#sauvegarde-et-retour-arrière)
 - [Accessibilité et qualité](#accessibilité-et-qualité)
 - [Screenshots](#screenshots)
 - [Sécurité](#sécurité)
@@ -511,6 +512,29 @@ Le workflow GitHub Actions `.github/workflows/ci.yml` se lance à chaque push su
 - **Tests d'intégration MongoDB** : une base MongoDB 8.0 est démarrée en service pour les tests `Mongo*`
 - **Analyse statique** : SpotBugs avec l'extension FindSecBugs (bugs probables et failles de sécurité OWASP), le build échoue si une alerte apparaît. Les alertes écartées sont justifiées dans `spotbugs-exclude.xml`
 - **Image Docker** : `docker compose up -d --build` construit l'image de l'application, puis le job vérifie que la page d'accueil répond
+
+## Sauvegarde et retour arrière
+
+Avant chaque mise à jour, sauvegarder la base MariaDB :
+```powershell
+docker compose exec db sh -c 'MYSQL_PWD=$MARIADB_ROOT_PASSWORD mariadb-dump -u root --single-transaction distopia2 > /tmp/sauvegarde.sql'
+docker compose cp db:/tmp/sauvegarde.sql ./sauvegarde.sql
+```
+
+En cas de problème, revenir à la version précédente (les données restent dans les volumes) :
+```powershell
+git checkout v2.1.0
+docker compose up -d --build
+```
+
+Si les données sont abîmées, restaurer la sauvegarde (elle remplace les données actuelles) :
+```powershell
+docker compose stop app
+docker compose cp ./sauvegarde.sql db:/tmp/sauvegarde.sql
+docker compose exec db sh -c 'MYSQL_PWD=$MARIADB_ROOT_PASSWORD mariadb -u root distopia2 < /tmp/sauvegarde.sql'
+docker compose start app
+```
+> Si une version modifie le schéma, revenir en arrière demande aussi de restaurer la sauvegarde. Le journal des imports (MongoDB) n'est pas sauvegardé : il n'est pas indispensable au site
 
 ## Accessibilité et qualité
 
