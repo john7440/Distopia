@@ -62,11 +62,8 @@ Les tests manuels ont été faits sur la base de `compose.yaml`, avec ces donné
 
 | Donnée | Valeur |
 |---|---|
-| Ville | Dax |
-| Cinéma | Cinema Test, 12 rue test, 40100 Dax |
 | Film et cinéma | Angry Birds : La grande envolée, CGR Bordeaux |
 | Séance réservée (M04) | 24 décembre 2026 à 14 h 00, 1 place, 9,00 € |
-| Séance S2 | Inception, date future à 18 h 00, 1 place, 9,50 € |
 | Utilisateurs | `jonathan2` et `rafael` (rôle USER) |
 | Administrateur | Compte créé au démarrage par les variables d'environnement |
 
