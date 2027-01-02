@@ -2,7 +2,7 @@
 title User Registration Sequence
 
 actor Visitor
-participant "AuthController" as Controller
+participant "UserController" as Controller
 participant "RegisterForm" as Form
 participant "UserService" as Service
 participant "UserRepository" as Repository

@@ -2,7 +2,7 @@
 title TMDB Movie Import Sequence
 
 actor Administrator
-participant "TmbdController" as Controller
+participant "TmdbController" as Controller
 participant "TmdbClient" as TMDB
 participant "MovieService" as MovieService
 participant "MovieRepository" as MovieRepo
