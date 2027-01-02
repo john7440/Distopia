@@ -74,6 +74,10 @@ imports depuis TMDB (API) et CSV.
 
 L'application suit une **architecture MVC multi-couches** :
 
+![Schéma d'architecture](docs/06-Architecture/Architecture-Distopia.png)
+
+Une version interactive est disponible dans `docs/06-Architecture/Architecture-Distopia.html` (à télécharger puis à ouvrir dans un navigateur)
+
 ### Couches principales
 
 - **Web Layer** : contrôleurs Spring MVC
@@ -433,7 +437,8 @@ La documentation du projet contient les diagrammes suivants :
 - Maquette (`docs/04-Maquette`) et schéma d'enchaînement des écrans (`Enchainement-maquettes.puml`)
 - Rapports Lighthouse (`docs/lighthouse`)
 
-Les sources PlantUML (`.puml`) sont à côté de chaque image dans `docs/`.
+Les sources PlantUML (`.puml`) sont à côté de chaque image dans `docs/`.  
+Le schéma d'architecture est généré avec [archify](https://github.com/tt-a1i/archify) : sa source est le fichier JSON `docs/06-Architecture/Architecture-Distopia.json`.
 
 ## Tests
 

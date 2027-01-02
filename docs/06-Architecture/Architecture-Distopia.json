@@ -1,0 +1,327 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Distopia - Architecture applicative",
+  "output": "Architecture-Distopia.html",
+  "quality_profile": "standard",
+  "legend": {
+   "mode": "hidden"
+  },
+  "repository": {
+   "url": "https://github.com/john7440/Distopia",
+   "revision": "9018366defae509b7a7aa558ae8ec1cfe4b7a30e"
+  }
+ },
+ "layout": {
+  "mode": "grid"
+ },
+ "components": [
+  {
+   "id": "nav",
+   "type": "frontend",
+   "icon": "globe",
+   "label": "Navigateur",
+   "sublabel": "Pages Thymeleaf, Bootstrap",
+   "row": 0,
+   "col": 0,
+   "sources": [
+    {
+     "path": "src/main/resources/templates/index.html"
+    }
+   ]
+  },
+  {
+   "id": "sec",
+   "type": "security",
+   "icon": "lock",
+   "label": "Spring Security",
+   "sublabel": "Rôles USER et ADMIN, BCrypt",
+   "row": 0,
+   "col": 1,
+   "sources": [
+    {
+     "path": "src/main/java/fr/fms/Distopia/config/SecurityConfig.java"
+    }
+   ],
+   "detail": "/admin/** et /actuator/** : rôle ADMIN. /reserve et /my-reservations : connexion obligatoire. Le reste est public."
+  },
+  {
+   "id": "login",
+   "type": "security",
+   "icon": "key",
+   "label": "Blocage après 5 échecs",
+   "sublabel": "LoginAttemptFilter et Service",
+   "row": 0,
+   "col": 2,
+   "sources": [
+    {
+     "path": "src/main/java/fr/fms/Distopia/config/LoginAttemptFilter.java"
+    },
+    {
+     "path": "src/main/java/fr/fms/Distopia/service/LoginAttemptService.java"
+    }
+   ]
+  },
+  {
+   "id": "web",
+   "type": "backend",
+   "icon": "server",
+   "label": "Contrôleurs web",
+   "sublabel": "8 dont LegalController",
+   "row": 1,
+   "col": 1,
+   "sources": [
+    {
+     "path": "src/main/java/fr/fms/Distopia/web/ReservationController.java"
+    },
+    {
+     "path": "src/main/java/fr/fms/Distopia/web/MovieController.java"
+    },
+    {
+     "path": "src/main/java/fr/fms/Distopia/web/SeanceController.java"
+    }
+   ],
+   "detail": "IndexController, MovieController, CinemaController, SeanceController, TownController, ReservationController, UserController, LegalController"
+  },
+  {
+   "id": "svc",
+   "type": "backend",
+   "icon": "gateway",
+   "label": "Services métier",
+   "sublabel": "Règles et transactions",
+   "row": 1,
+   "col": 2,
+   "sources": [
+    {
+     "path": "src/main/java/fr/fms/Distopia/service/ReservationService.java"
+    },
+    {
+     "path": "src/main/java/fr/fms/Distopia/service/SeanceService.java"
+    },
+    {
+     "path": "src/main/java/fr/fms/Distopia/service/MovieService.java"
+    }
+   ],
+   "detail": "ReservationService pose un verrou pessimiste sur la séance pour ne jamais vendre deux fois la même place."
+  },
+  {
+   "id": "sql",
+   "type": "database",
+   "icon": "database",
+   "label": "MariaDB",
+   "sublabel": "Données du site",
+   "row": 1,
+   "col": 3,
+   "sources": [
+    {
+     "path": "compose.yaml"
+    },
+    {
+     "path": "src/main/java/fr/fms/Distopia/dao/SeanceRepository.java"
+    }
+   ],
+   "detail": "Accès par les repositories Spring Data JPA."
+  },
+  {
+   "id": "adm",
+   "type": "backend",
+   "icon": "download",
+   "label": "Import TMDB (admin)",
+   "sublabel": "TmdbController",
+   "row": 2,
+   "col": 1,
+   "sources": [
+    {
+     "path": "src/main/java/fr/fms/Distopia/tmdb/web/TmdbController.java"
+    }
+   ]
+  },
+  {
+   "id": "log",
+   "type": "backend",
+   "icon": "doc",
+   "label": "ImportLogService",
+   "sublabel": "ImportLogRepository",
+   "row": 3,
+   "col": 2,
+   "sources": [
+    {
+     "path": "src/main/java/fr/fms/Distopia/service/ImportLogService.java"
+    },
+    {
+     "path": "src/main/java/fr/fms/Distopia/dao/ImportLogRepository.java"
+    }
+   ]
+  },
+  {
+   "id": "mongo",
+   "type": "database",
+   "icon": "bucket",
+   "label": "MongoDB",
+   "sublabel": "Journal : ImportLog",
+   "row": 3,
+   "col": 3,
+   "sources": [
+    {
+     "path": "compose.yaml"
+    },
+    {
+     "path": "src/main/java/fr/fms/Distopia/entities/ImportLog.java"
+    }
+   ]
+  },
+  {
+   "id": "api",
+   "type": "external",
+   "icon": "cloud",
+   "label": "API TMDB",
+   "sublabel": "Service externe",
+   "row": 3,
+   "col": 0,
+   "sources": [
+    {
+     "path": "src/main/java/fr/fms/Distopia/tmdb/TmdbClient.java"
+    }
+   ]
+  },
+  {
+   "id": "tmdb",
+   "type": "backend",
+   "icon": "cache",
+   "label": "TmdbClient",
+   "sublabel": "CacheConfig : cache 6 h",
+   "row": 3,
+   "col": 1,
+   "sources": [
+    {
+     "path": "src/main/java/fr/fms/Distopia/tmdb/TmdbClient.java"
+    },
+    {
+     "path": "src/main/java/fr/fms/Distopia/config/CacheConfig.java"
+    }
+   ]
+  },
+  {
+   "id": "gen",
+   "type": "backend",
+   "icon": "calendar",
+   "label": "Générateur de séances",
+   "sublabel": "SeanceGeneratorService",
+   "row": 2,
+   "col": 2,
+   "sources": [
+    {
+     "path": "src/main/java/fr/fms/Distopia/service/SeanceGeneratorService.java"
+    }
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "nav-sec",
+   "from": "nav",
+   "to": "sec",
+   "label": "Requête HTTP",
+   "variant": "emphasis"
+  },
+  {
+   "id": "sec-login",
+   "from": "sec",
+   "to": "login",
+   "label": "Compte bloqué ?",
+   "variant": "security"
+  },
+  {
+   "id": "sec-web",
+   "from": "sec",
+   "to": "web",
+   "label": "Accès autorisé",
+   "variant": "emphasis"
+  },
+  {
+   "id": "web-svc",
+   "from": "web",
+   "to": "svc",
+   "label": "Appelle",
+   "variant": "emphasis"
+  },
+  {
+   "id": "svc-sql",
+   "from": "svc",
+   "to": "sql",
+   "label": "JPA",
+   "variant": "emphasis"
+  },
+  {
+   "id": "sec-adm",
+   "from": "sec",
+   "to": "adm",
+   "label": "Rôle ADMIN",
+   "variant": "security"
+  },
+  {
+   "id": "adm-log",
+   "from": "adm",
+   "to": "log",
+   "label": "Trace import"
+  },
+  {
+   "id": "log-mongo",
+   "from": "log",
+   "to": "mongo",
+   "label": "Écrit et lit"
+  },
+  {
+   "id": "adm-tmdb",
+   "from": "adm",
+   "to": "tmdb",
+   "label": "Recherche, détail"
+  },
+  {
+   "id": "adm-gen",
+   "from": "adm",
+   "to": "gen",
+   "label": "Crée les séances"
+  },
+  {
+   "id": "tmdb-api",
+   "from": "tmdb",
+   "to": "api",
+   "label": "HTTPS + jeton"
+  },
+  {
+   "id": "gen-svc",
+   "from": "gen",
+   "to": "svc",
+   "label": "Enregistre"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Réservation",
+   "items": [
+    "La séance est verrouillée en base pendant la réservation.",
+    "Une place ne peut pas être vendue deux fois."
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Contrôleurs web",
+   "items": [
+    "Index, Movie, Cinema, Seance, Town",
+    "Reservation, User et Legal"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Non dessiné",
+   "items": [
+    "TmdbController enregistre aussi le film avec MovieService.",
+    "L'accueil et la fiche film lisent aussi TMDB via TmdbClient.",
+    "L'import CSV des cinémas écrit aussi dans le journal MongoDB."
+   ]
+  }
+ ]
+}
